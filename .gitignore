@@ -1,0 +1,30 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# Generated model artifacts
+models/*.pkl
+models/*.joblib
+models/*.onnx
+
+# Local raw datasets; track documentation and schemas instead
+data/raw/*
+!data/raw/**/.gitkeep
