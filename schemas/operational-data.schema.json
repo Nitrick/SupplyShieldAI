@@ -1,0 +1,303 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://supplyshield.ai/schemas/operational-data.schema.json",
+  "title": "SupplyShield AI Operational Data Schema",
+  "description": "Validation contract for SupplyShield AI operational supply-chain data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "suppliers",
+    "products",
+    "supplierProducts",
+    "locations",
+    "inventory",
+    "inventoryTransactions",
+    "purchaseOrders",
+    "shipments",
+    "customers",
+    "customerOrders",
+    "productionOrders",
+    "billOfMaterials",
+    "demandAllocations",
+    "riskEvents",
+    "impactAssessments",
+    "recoveryOptions",
+    "evidenceDocuments"
+  ],
+  "properties": {
+    "suppliers": { "type": "array", "items": { "$ref": "#/$defs/supplier" } },
+    "products": { "type": "array", "items": { "$ref": "#/$defs/product" } },
+    "supplierProducts": { "type": "array", "items": { "$ref": "#/$defs/supplierProduct" } },
+    "locations": { "type": "array", "items": { "$ref": "#/$defs/location" } },
+    "inventory": { "type": "array", "items": { "$ref": "#/$defs/inventory" } },
+    "inventoryTransactions": { "type": "array", "items": { "$ref": "#/$defs/inventoryTransaction" } },
+    "purchaseOrders": { "type": "array", "items": { "$ref": "#/$defs/purchaseOrder" } },
+    "shipments": { "type": "array", "items": { "$ref": "#/$defs/shipment" } },
+    "customers": { "type": "array", "items": { "$ref": "#/$defs/customer" } },
+    "customerOrders": { "type": "array", "items": { "$ref": "#/$defs/customerOrder" } },
+    "productionOrders": { "type": "array", "items": { "$ref": "#/$defs/productionOrder" } },
+    "billOfMaterials": { "type": "array", "items": { "$ref": "#/$defs/billOfMaterials" } },
+    "demandAllocations": { "type": "array", "items": { "$ref": "#/$defs/demandAllocation" } },
+    "riskEvents": { "type": "array", "items": { "$ref": "#/$defs/riskEvent" } },
+    "impactAssessments": { "type": "array", "items": { "$ref": "#/$defs/impactAssessment" } },
+    "recoveryOptions": { "type": "array", "items": { "$ref": "#/$defs/recoveryOption" } },
+    "evidenceDocuments": { "type": "array", "items": { "$ref": "#/$defs/evidenceDocument" } }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "quantity": {
+      "type": "number",
+      "minimum": 0
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "supplier": {
+      "type": "object",
+      "required": ["supplierId", "name"],
+      "properties": {
+        "supplierId": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "country": { "type": "string" },
+        "status": { "type": "string" },
+        "riskCategory": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "product": {
+      "type": "object",
+      "required": ["productId", "name"],
+      "properties": {
+        "productId": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "sku": { "type": "string" },
+        "category": { "type": "string" },
+        "unitOfMeasure": { "type": "string" },
+        "isFinishedGood": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "supplierProduct": {
+      "type": "object",
+      "required": ["supplierProductId", "supplierId", "productId"],
+      "properties": {
+        "supplierProductId": { "$ref": "#/$defs/id" },
+        "supplierId": { "$ref": "#/$defs/id" },
+        "productId": { "$ref": "#/$defs/id" },
+        "leadTimeDays": { "type": "integer", "minimum": 0 },
+        "unitCost": { "$ref": "#/$defs/quantity" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "isPreferred": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "location": {
+      "type": "object",
+      "required": ["locationId", "name"],
+      "properties": {
+        "locationId": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "locationType": { "type": "string" },
+        "country": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "inventory": {
+      "type": "object",
+      "required": ["inventoryId", "productId", "locationId", "onHandQuantity"],
+      "properties": {
+        "inventoryId": { "$ref": "#/$defs/id" },
+        "productId": { "$ref": "#/$defs/id" },
+        "locationId": { "$ref": "#/$defs/id" },
+        "onHandQuantity": { "$ref": "#/$defs/quantity" },
+        "reservedQuantity": { "$ref": "#/$defs/quantity" },
+        "reorderPoint": { "$ref": "#/$defs/quantity" },
+        "lastUpdated": { "$ref": "#/$defs/timestamp" }
+      },
+      "additionalProperties": true
+    },
+    "inventoryTransaction": {
+      "type": "object",
+      "required": ["transactionId", "productId", "locationId", "transactionType", "quantity", "occurredAt"],
+      "properties": {
+        "transactionId": { "$ref": "#/$defs/id" },
+        "productId": { "$ref": "#/$defs/id" },
+        "locationId": { "$ref": "#/$defs/id" },
+        "transactionType": { "enum": ["receipt", "issue", "reservation", "release", "adjustment", "transfer_in", "transfer_out"] },
+        "quantity": { "type": "number", "exclusiveMinimum": 0 },
+        "occurredAt": { "$ref": "#/$defs/timestamp" },
+        "referenceId": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "purchaseOrder": {
+      "type": "object",
+      "required": ["purchaseOrderId", "supplierId", "status"],
+      "properties": {
+        "purchaseOrderId": { "$ref": "#/$defs/id" },
+        "supplierId": { "$ref": "#/$defs/id" },
+        "status": { "type": "string" },
+        "orderDate": { "$ref": "#/$defs/timestamp" },
+        "expectedDeliveryDate": { "$ref": "#/$defs/timestamp" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/orderItem" } }
+      },
+      "additionalProperties": true
+    },
+    "shipment": {
+      "type": "object",
+      "required": ["shipmentId", "status"],
+      "properties": {
+        "shipmentId": { "$ref": "#/$defs/id" },
+        "purchaseOrderId": { "$ref": "#/$defs/id" },
+        "status": { "type": "string" },
+        "dispatchDate": { "$ref": "#/$defs/timestamp" },
+        "estimatedArrivalDate": { "$ref": "#/$defs/timestamp" },
+        "actualArrivalDate": { "$ref": "#/$defs/timestamp" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/orderItem" } }
+      },
+      "additionalProperties": true
+    },
+    "customer": {
+      "type": "object",
+      "required": ["customerId", "name"],
+      "properties": {
+        "customerId": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "priority": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "orderItem": {
+      "type": "object",
+      "required": ["productId", "quantity"],
+      "properties": {
+        "productId": { "$ref": "#/$defs/id" },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "unitPrice": { "$ref": "#/$defs/quantity" }
+      },
+      "additionalProperties": true
+    },
+    "customerOrder": {
+      "type": "object",
+      "required": ["customerOrderId", "customerId", "status", "items"],
+      "properties": {
+        "customerOrderId": { "$ref": "#/$defs/id" },
+        "customerId": { "$ref": "#/$defs/id" },
+        "status": { "type": "string" },
+        "orderDate": { "$ref": "#/$defs/timestamp" },
+        "requiredDeliveryDate": { "$ref": "#/$defs/timestamp" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/orderItem" } }
+      },
+      "additionalProperties": true
+    },
+    "productionOrder": {
+      "type": "object",
+      "required": ["productionOrderId", "productId", "plannedQuantity", "status"],
+      "properties": {
+        "productionOrderId": { "$ref": "#/$defs/id" },
+        "productId": { "$ref": "#/$defs/id" },
+        "plannedQuantity": { "$ref": "#/$defs/quantity" },
+        "status": { "type": "string" },
+        "demandSource": { "enum": ["customer_order", "forecast", "stock_replenishment"] },
+        "customerOrderId": { "$ref": "#/$defs/id" },
+        "plannedStartDate": { "$ref": "#/$defs/timestamp" },
+        "plannedEndDate": { "$ref": "#/$defs/timestamp" }
+      },
+      "additionalProperties": true
+    },
+    "billOfMaterials": {
+      "type": "object",
+      "required": ["bomId", "finishedProductId", "componentProductId", "quantityPerUnit"],
+      "properties": {
+        "bomId": { "$ref": "#/$defs/id" },
+        "finishedProductId": { "$ref": "#/$defs/id" },
+        "componentProductId": { "$ref": "#/$defs/id" },
+        "quantityPerUnit": { "type": "number", "exclusiveMinimum": 0 },
+        "effectiveFrom": { "$ref": "#/$defs/timestamp" },
+        "effectiveTo": { "$ref": "#/$defs/timestamp" }
+      },
+      "additionalProperties": true
+    },
+    "demandAllocation": {
+      "type": "object",
+      "required": ["allocationId", "productId", "quantity", "demandType", "demandReferenceId"],
+      "properties": {
+        "allocationId": { "$ref": "#/$defs/id" },
+        "productId": { "$ref": "#/$defs/id" },
+        "locationId": { "$ref": "#/$defs/id" },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "demandType": { "enum": ["customer_order", "production_order", "forecast"] },
+        "demandReferenceId": { "$ref": "#/$defs/id" },
+        "allocationDate": { "$ref": "#/$defs/timestamp" }
+      },
+      "additionalProperties": true
+    },
+    "riskEvent": {
+      "type": "object",
+      "required": ["riskEventId", "eventType", "severity", "status"],
+      "properties": {
+        "riskEventId": { "$ref": "#/$defs/id" },
+        "eventType": { "type": "string" },
+        "severity": { "enum": ["low", "medium", "high", "critical"] },
+        "status": { "type": "string" },
+        "description": { "type": "string" },
+        "supplierId": { "$ref": "#/$defs/id" },
+        "locationId": { "$ref": "#/$defs/id" },
+        "detectedAt": { "$ref": "#/$defs/timestamp" }
+      },
+      "additionalProperties": true
+    },
+    "impactAssessment": {
+      "type": "object",
+      "required": ["assessmentId", "riskEventId", "impactLevel"],
+      "properties": {
+        "assessmentId": { "$ref": "#/$defs/id" },
+        "riskEventId": { "$ref": "#/$defs/id" },
+        "impactLevel": { "enum": ["low", "medium", "high", "critical"] },
+        "affectedProductIds": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "shortageQuantity": { "$ref": "#/$defs/quantity" },
+        "estimatedFinancialImpact": { "$ref": "#/$defs/quantity" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "assessedAt": { "$ref": "#/$defs/timestamp" }
+      },
+      "additionalProperties": true
+    },
+    "recoveryOption": {
+      "type": "object",
+      "required": ["recoveryOptionId", "riskEventId", "optionType", "status"],
+      "properties": {
+        "recoveryOptionId": { "$ref": "#/$defs/id" },
+        "riskEventId": { "$ref": "#/$defs/id" },
+        "optionType": { "type": "string" },
+        "description": { "type": "string" },
+        "estimatedCost": { "$ref": "#/$defs/quantity" },
+        "currency": { "$ref": "#/$defs/currency" },
+        "estimatedRecoveryDays": { "type": "integer", "minimum": 0 },
+        "status": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "evidenceDocument": {
+      "type": "object",
+      "required": ["documentId", "title", "sourceType"],
+      "properties": {
+        "documentId": { "$ref": "#/$defs/id" },
+        "title": { "type": "string" },
+        "sourceType": { "type": "string" },
+        "sourceReference": { "type": "string" },
+        "documentDate": { "$ref": "#/$defs/timestamp" },
+        "content": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}
