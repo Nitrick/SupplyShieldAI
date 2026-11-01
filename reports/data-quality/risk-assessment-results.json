@@ -1,0 +1,61 @@
+{
+  "project": "SupplyShield AI",
+  "generatedAt": "2026-10-31T11:56:16.390980+00:00",
+  "assessmentCount": 1,
+  "assessments": [
+    {
+      "assessmentId": "IA-001",
+      "riskEventId": "RISK-GENERATED-001",
+      "productId": "RM-001",
+      "locationId": "LOC-001",
+      "impactLevel": "high",
+      "firstShortageDate": "2026-11-01",
+      "totalIncrementalShortage": 40.0,
+      "maximumCumulativeShortage": 40.0,
+      "currency": null,
+      "affectedProductionOrders": [
+        {
+          "productionOrderId": "PROD-001",
+          "finishedProductId": "FG-001",
+          "plannedQuantity": 60,
+          "demandSource": "customer_order",
+          "customerOrderId": "CO-001",
+          "requiredDeliveryDate": "2026-11-10T09:00:00Z",
+          "customerId": "CUS-001",
+          "customerName": "ABC Industrial Solutions",
+          "customerPriority": "high"
+        },
+        {
+          "productionOrderId": "PROD-002",
+          "finishedProductId": "FG-001",
+          "plannedQuantity": 10,
+          "demandSource": "forecast",
+          "customerOrderId": null,
+          "requiredDeliveryDate": null,
+          "customerId": null,
+          "customerName": null,
+          "customerPriority": null
+        }
+      ],
+      "shortageTimeline": [
+        {
+          "date": "2026-11-01",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-001",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 20.0
+        },
+        {
+          "date": "2026-11-05",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-002",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 40.0
+        }
+      ],
+      "assessedAt": "2026-10-31T11:56:16.390964+00:00"
+    }
+  ]
+}
