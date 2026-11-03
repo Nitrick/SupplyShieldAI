@@ -25,6 +25,4 @@ models/*.pkl
 models/*.joblib
 models/*.onnx
 
-# Local raw datasets; track documentation and schemas instead
-data/raw/*
-!data/raw/**/.gitkeep
+

@@ -4,7 +4,10 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from inventory_projection import InventoryProjectionEngine
+try:
+    from .inventory_projection import InventoryProjectionEngine
+except ImportError:
+    from inventory_projection import InventoryProjectionEngine
 
 ROOT = Path(__file__).resolve().parent.parent
 

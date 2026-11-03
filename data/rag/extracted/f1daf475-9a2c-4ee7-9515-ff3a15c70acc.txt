@@ -1,0 +1,9 @@
+SUPPLIER POLICY
+
+Supplier: Reliable Components Inc
+Material: Industrial Steel
+Standard Lead Time: 7 days
+Expedited Lead Time: 4 days
+Minimum Order Quantity: 200 kg
+Expedited Order Availability: Subject to stock confirmation
+Delivery Region: India and Europe
