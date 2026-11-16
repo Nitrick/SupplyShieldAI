@@ -32,11 +32,15 @@ def test_document_chunks_are_persisted_and_replaced(tmp_path):
 
     first_result = chunking_service.chunk_document(document_id)
 
+    assert repository.get_by_id(document_id)["index_status"] == "PENDING"
+
     assert first_result["chunkCount"] == 1
 
     first_chunk_id = first_result["chunks"][0]["chunk_id"]
 
     second_result = chunking_service.chunk_document(document_id)
+
+    assert repository.get_by_id(document_id)["index_status"] == "PENDING"
 
     assert second_result["chunkCount"] == 1
 
@@ -44,6 +48,7 @@ def test_document_chunks_are_persisted_and_replaced(tmp_path):
 
     assert first_chunk_id == second_chunk_id
     assert repository.count_chunks(document_id) == 1
+
 
 
 def test_missing_document_is_rejected(tmp_path):

@@ -56,41 +56,65 @@ class IndexingService:
                 "Document has no chunks. Chunk it before indexing."
             )
 
-        texts = [
-            chunk["content"]
-            for chunk in chunks
-        ]
+        # Block retrieval while the latest version is being indexed.
+        self.document_repository.update_index_status(
+            document_id,
+            "INDEXING",
+        )
 
-        embeddings = self.embedding_service.embed_texts(texts)
-
-        if len(embeddings) != len(chunks):
-            raise RuntimeError(
-                "Embedding count does not match document chunk count."
-            )
-
-        indexed_count = self.vector_repository.upsert_chunks(
-            [
+        try:
+            prepared_chunks = [
                 {
                     **chunk,
                     "document_id": document_id,
                 }
                 for chunk in chunks
-            ],
-            embeddings,
-        )
+            ]
 
-        return {
-            "document_id": document_id,
-            "filename": document["filename"],
-            "indexed_chunks": indexed_count,
-            "embedding_model": self.embedding_service.model,
-            "embedding_dimension": len(embeddings[0]),
-            "vector_database": "ChromaDB",
-        }
+            texts = [
+                chunk["content"]
+                for chunk in prepared_chunks
+            ]
+
+            embeddings = self.embedding_service.embed_texts(texts)
+
+            if len(embeddings) != len(prepared_chunks):
+                raise RuntimeError(
+                    "Embedding count does not match document chunk count."
+                )
+
+            indexed_count = self.vector_repository.sync_document_chunks(
+                document_id=document_id,
+                chunks=prepared_chunks,
+                embeddings=embeddings,
+            )
+
+            # Mark indexed only after ChromaDB synchronization succeeds.
+            self.document_repository.update_index_status(
+                document_id,
+                "INDEXED",
+            )
+
+            return {
+                "document_id": document_id,
+                "filename": document["filename"],
+                "indexed_chunks": indexed_count,
+                "embedding_model": self.embedding_service.model,
+                "embedding_dimension": len(embeddings[0]),
+                "vector_database": "ChromaDB",
+                "index_status": "INDEXED",
+            }
+
+        except Exception:
+            self.document_repository.update_index_status(
+                document_id,
+                "FAILED",
+            )
+            raise
 
     def get_index_status(self):
         return {
             "vector_database": "ChromaDB",
-            "collection_count": self.vector_repository.count(),
+            "vector_count": self.vector_repository.count(),
             "embedding_model": self.embedding_service.model,
         }

@@ -31,17 +31,41 @@ class RetrievalService:
             raise ValueError("top_k must be between 1 and 20.")
 
         if document_id:
-            document = self.document_repository.get_by_id(document_id)
+            document = self.document_repository.get_by_id(
+                document_id
+            )
 
             if document is None:
                 raise ValueError("Document not found.")
 
-        query_embedding = self.embedding_service.embed_query(query.strip())
+            if document["index_status"] != "INDEXED":
+                raise ValueError(
+                    "Document is not indexed. Index it before searching."
+                )
+
+            allowed_document_ids = None
+
+        else:
+            allowed_document_ids = (
+                self.document_repository.list_indexed_document_ids()
+            )
+
+            if not allowed_document_ids:
+                return {
+                    "query": query.strip(),
+                    "result_count": 0,
+                    "results": [],
+                }
+
+        query_embedding = self.embedding_service.embed_query(
+            query.strip()
+        )
 
         matches = self.vector_repository.search(
             query_embedding=query_embedding,
             top_k=top_k,
             document_id=document_id,
+            allowed_document_ids=allowed_document_ids,
         )
 
         results = []
@@ -54,12 +78,17 @@ class RetrievalService:
                 source_document_id
             )
 
+            # Defensive check in case vector metadata is inconsistent.
+            if (
+                document is None
+                or document["index_status"] != "INDEXED"
+            ):
+                continue
+
             results.append({
                 "chunk_id": match["chunk_id"],
                 "document_id": source_document_id,
-                "filename": (
-                    document["filename"] if document else None
-                ),
+                "filename": document["filename"],
                 "chunk_index": metadata["chunk_index"],
                 "page_number": (
                     metadata["page_number"]

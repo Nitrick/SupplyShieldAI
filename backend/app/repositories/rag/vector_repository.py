@@ -86,6 +86,7 @@ class VectorRepository:
         query_embedding: list[float],
         top_k: int = 5,
         document_id: str | None = None,
+        allowed_document_ids: list[str] | None = None,
     ) -> list[dict]:
 
         if not query_embedding:
@@ -94,11 +95,21 @@ class VectorRepository:
         if top_k < 1:
             raise ValueError("top_k must be greater than zero.")
 
-        query_filter = (
-            {"document_id": document_id}
-            if document_id
-            else None
-        )
+        if document_id:
+            query_filter = {"document_id": document_id}
+
+        elif allowed_document_ids is not None:
+            if not allowed_document_ids:
+                return []
+
+            query_filter = {
+                "document_id": {
+                    "$in": allowed_document_ids
+                }
+            }
+
+        else:
+            query_filter = None
 
         results = self.collection.query(
             query_embeddings=[query_embedding],
@@ -131,3 +142,61 @@ class VectorRepository:
             })
 
         return matches
+
+    def sync_document_chunks(
+        self,
+        document_id: str,
+        chunks: list[dict],
+        embeddings: list[list[float]],
+    ) -> int:
+        """
+        Synchronize all vectors belonging to one document.
+
+        New/current chunks are upserted first.
+        Vectors belonging to old chunks are then deleted.
+
+        This operation is retry-safe, but ChromaDB upsert and delete
+        are not one atomic transaction.
+        """
+
+        if not document_id:
+            raise ValueError("Document ID cannot be empty.")
+
+        if len(chunks) != len(embeddings):
+            raise ValueError(
+                "Chunk count and embedding count must match."
+            )
+
+        if any(
+            chunk.get("document_id") != document_id
+            for chunk in chunks
+        ):
+            raise ValueError(
+                "All chunks must belong to the specified document."
+            )
+
+        # Identify the vectors currently stored for this document.
+        existing = self.collection.get(
+            where={"document_id": document_id},
+            include=["metadatas"],
+        )
+
+        existing_ids = set(existing["ids"])
+
+        # Identify the chunk IDs that should remain after synchronization.
+        current_ids = {
+            chunk["chunk_id"]
+            for chunk in chunks
+        }
+
+        # Store the current chunks before removing old vectors.
+        if chunks:
+            self.upsert_chunks(chunks, embeddings)
+
+        # Remove vectors that no longer exist in the SQLite chunk records.
+        stale_ids = list(existing_ids - current_ids)
+
+        if stale_ids:
+            self.collection.delete(ids=stale_ids)
+
+        return len(chunks)

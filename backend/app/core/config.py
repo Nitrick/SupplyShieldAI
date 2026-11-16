@@ -48,5 +48,29 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # GDELT intelligence
+    gdelt_input_path: Path = (
+        PROJECT_ROOT
+        / "data"
+        / "external"
+        / "gdelt"
+        / "extracted"
+        / "20261114.export.CSV"
+    )
+
+    gdelt_database_path: Path = (
+        PROJECT_ROOT
+        / "data"
+        / "external"
+        / "gdelt"
+        / "gdelt_intelligence.db"
+    )
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
 
 settings = Settings()

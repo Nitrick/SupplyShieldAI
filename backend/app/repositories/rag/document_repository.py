@@ -42,9 +42,25 @@ class DocumentRepository:
                     extracted_path TEXT NOT NULL,
                     page_count INTEGER,
                     extraction_status TEXT NOT NULL,
+                    index_status TEXT NOT NULL DEFAULT 'PENDING',
                     created_at TEXT NOT NULL
                 )
             """)
+
+            # Backward-compatible migration for existing databases.
+            columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(documents)"
+                ).fetchall()
+            }
+
+            if "index_status" not in columns:
+                connection.execute("""
+                    ALTER TABLE documents
+                    ADD COLUMN index_status TEXT NOT NULL
+                    DEFAULT 'PENDING'
+                """)
 
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS document_chunks (
@@ -63,6 +79,46 @@ class DocumentRepository:
                         ON DELETE CASCADE
                 )
             """)
+
+    def update_index_status(
+        self,
+        document_id: str,
+        status: str,
+    ):
+        allowed_statuses = {
+            "PENDING",
+            "INDEXING",
+            "INDEXED",
+            "FAILED",
+        }
+
+        if status not in allowed_statuses:
+            raise ValueError("Invalid indexing status.")
+
+        with self.get_connection() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE documents
+                SET index_status = ?
+                WHERE document_id = ?
+                """,
+                (status, document_id),
+            )
+
+            if cursor.rowcount == 0:
+                raise ValueError("Document not found.")
+
+    def list_indexed_document_ids(self) -> list[str]:
+        with self.get_connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT document_id
+                FROM documents
+                WHERE index_status = 'INDEXED'
+                """
+            ).fetchall()
+
+        return [row["document_id"] for row in rows]
 
     def create(self, document: dict[str, Any]):
         columns = ", ".join(document.keys())
@@ -147,6 +203,15 @@ class DocumentRepository:
                 (document_id,),
             )
 
+            connection.execute(
+                """
+                UPDATE documents
+                SET index_status = 'PENDING'
+                WHERE document_id = ?
+                """,
+                (document_id,),
+            )
+
             created_at = datetime.now(
                 timezone.utc
             ).isoformat()
@@ -217,3 +282,57 @@ class DocumentRepository:
             ).fetchone()
 
         return row["total"]
+
+    def list_indexed_documents_with_chunks(self) -> list[dict[str, Any]]:
+        """
+        Return every indexed document, including documents without chunks.
+
+        All chunks are returned in ascending chunk-index order.
+        This method supports complete evidence inspection rather than
+        similarity-based retrieval.
+        """
+        with self.get_connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT
+                    d.document_id,
+                    d.filename,
+                    d.index_status,
+                    c.chunk_id,
+                    c.chunk_index,
+                    c.content,
+                    c.page_number
+                FROM documents AS d
+                LEFT JOIN document_chunks AS c
+                    ON c.document_id = d.document_id
+                WHERE d.index_status = 'INDEXED'
+                ORDER BY d.document_id, c.chunk_index
+                """
+            ).fetchall()
+
+        documents_by_id: dict[str, dict[str, Any]] = {}
+
+        for row in rows:
+            document_id = row["document_id"]
+
+            if document_id not in documents_by_id:
+                documents_by_id[document_id] = {
+                    "document_id": document_id,
+                    "filename": row["filename"],
+                    "index_status": row["index_status"],
+                    "chunks": [],
+                }
+
+            if row["chunk_id"] is not None:
+                documents_by_id[document_id]["chunks"].append({
+                    "document_id": document_id,
+                    "chunk_id": row["chunk_id"],
+                    "filename": row["filename"],
+                    "chunk_index": row["chunk_index"],
+                    "page_number": row["page_number"],
+                    "content": row["content"],
+                    "distance": None,
+                    "similarity": None,
+                })
+
+        return list(documents_by_id.values())
