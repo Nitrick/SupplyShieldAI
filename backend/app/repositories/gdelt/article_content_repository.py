@@ -52,15 +52,41 @@ class GdeltArticleContentRepository:
         limit: int = 25,
         retry_failed: bool = False,
     ) -> list[dict[str, Any]]:
-        statuses = ["PENDING"]
+        """
+        Return articles eligible for content fetching, prioritized by
+        their latest article-level relevance assessment.
+
+        Priority:
+        1. POTENTIAL_RELEVANCE
+        2. INSUFFICIENT_EVIDENCE
+
+        NOT_SUPPLY_CHAIN_RELEVANT and unassessed articles are excluded.
+
+        Failed fetches are included only when retry_failed=True.
+        """
+        if limit < 1:
+            raise ValueError("Fetch limit must be greater than zero.")
+
+        relevance_statuses = [
+            "POTENTIAL_RELEVANCE",
+            "INSUFFICIENT_EVIDENCE",
+        ]
+
+        fetch_statuses = ["PENDING"]
+
         if retry_failed:
-            statuses.extend([
+            fetch_statuses.extend([
                 "FETCH_FAILED",
                 "EXTRACTION_FAILED",
                 "HTTP_ERROR",
             ])
 
-        placeholders = ",".join("?" for _ in statuses)
+        relevance_placeholders = ",".join(
+            "?" for _ in relevance_statuses
+        )
+        fetch_placeholders = ",".join(
+            "?" for _ in fetch_statuses
+        )
 
         query = f"""
             SELECT
@@ -68,18 +94,39 @@ class GdeltArticleContentRepository:
                 a.canonical_url,
                 a.source_domain
             FROM gdelt_source_articles a
+            INNER JOIN gdelt_article_relevance r
+                ON r.article_id = a.article_id
             LEFT JOIN gdelt_article_content c
                 ON c.article_id = a.article_id
-            WHERE c.article_id IS NULL
-               OR c.fetch_status IN ({placeholders})
-            ORDER BY a.article_id
+            WHERE r.relevance_status IN (
+                {relevance_placeholders}
+            )
+            AND (
+                c.article_id IS NULL
+                OR c.fetch_status IN ({fetch_placeholders})
+            )
+            ORDER BY
+                CASE r.relevance_status
+                    WHEN 'POTENTIAL_RELEVANCE' THEN 1
+                    WHEN 'INSUFFICIENT_EVIDENCE' THEN 2
+                    ELSE 3
+                END,
+                r.supporting_event_count DESC,
+                r.insufficient_event_count DESC,
+                a.article_id ASC
             LIMIT ?
         """
+
+        parameters = [
+            *relevance_statuses,
+            *fetch_statuses,
+            limit,
+        ]
 
         with self._connect() as connection:
             rows = connection.execute(
                 query,
-                [*statuses, limit],
+                parameters,
             ).fetchall()
 
         return [dict(row) for row in rows]
@@ -134,6 +181,77 @@ class GdeltArticleContentRepository:
                 item.get("error_code"),
                 item.get("error_message"),
             ))
+
+    def get_contents(
+        self,
+        limit: int = 25,
+        offset: int = 0,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        query = """
+            SELECT
+                c.article_id,
+                a.canonical_url,
+                a.source_domain,
+                c.fetch_status,
+                c.final_url,
+                c.http_status,
+                c.content_type,
+                c.title,
+                SUBSTR(c.extracted_text, 1, 500) AS content_preview,
+                c.content_hash,
+                c.fetched_at,
+                c.extractor_version,
+                c.error_code,
+                c.error_message
+            FROM gdelt_article_content c
+            INNER JOIN gdelt_source_articles a
+                ON a.article_id = c.article_id
+        """
+
+        parameters = []
+
+        if status:
+            query += " WHERE c.fetch_status = ?"
+            parameters.append(status)
+
+        query += """
+            ORDER BY c.fetched_at DESC, c.article_id DESC
+            LIMIT ? OFFSET ?
+        """
+
+        parameters.extend([limit, offset])
+
+        with self._connect() as connection:
+            rows = connection.execute(
+                query,
+                parameters,
+            ).fetchall()
+
+        return [dict(row) for row in rows]
+
+    def get_contents_count(
+        self,
+        status: str | None = None,
+    ) -> int:
+        query = """
+            SELECT COUNT(*)
+            FROM gdelt_article_content c
+        """
+
+        parameters = []
+
+        if status:
+            query += " WHERE c.fetch_status = ?"
+            parameters.append(status)
+
+        with self._connect() as connection:
+            total = connection.execute(
+                query,
+                parameters,
+            ).fetchone()[0]
+
+        return total
 
     def get_content(self, article_id: int) -> dict[str, Any] | None:
         with self._connect() as connection:

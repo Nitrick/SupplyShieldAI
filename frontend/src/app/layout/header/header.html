@@ -1,0 +1,27 @@
+
+<header class="app-header">
+  <div class="header-left">
+    <button class="menu-button" type="button"
+      aria-label="Open navigation" (click)="menuToggle.emit()">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 6H20M4 12H20M4 18H20"/>
+      </svg>
+    </button>
+
+    <div class="heading-copy">
+      <div class="breadcrumb">SUPPLYSHIELD AI / WORKSPACE</div>
+      <h1>{{ pageTitle() }}</h1>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="environment">
+      <span></span>
+      DEVELOPMENT
+    </div>
+
+    <div class="header-divider"></div>
+
+    <div class="user-avatar">SS</div>
+  </div>
+</header>

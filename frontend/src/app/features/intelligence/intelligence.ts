@@ -1,0 +1,208 @@
+
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Observable, of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
+
+import { IntelligenceService } from '../../core/services/intelligence';
+import {
+  GdeltEvent,
+  GdeltArticle,
+  ArticleRelevance,
+  ArticleRelevanceStatus,
+  IncidentSummary
+} from '../../core/models/intelligence.models';
+
+type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
+
+@Component({
+  selector: 'app-intelligence',
+  standalone: true,
+  imports: [DatePipe],
+  templateUrl: './intelligence.html',
+  styleUrl: './intelligence.scss',
+})
+export class Intelligence implements OnInit {
+  private readonly service = inject(IntelligenceService);
+
+  protected readonly activeTab = signal<IntelligenceTab>('events');
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly events = signal<GdeltEvent[]>([]);
+  protected readonly articles = signal<GdeltArticle[]>([]);
+  protected readonly relevanceArticles = signal<ArticleRelevance[]>([]);
+  protected readonly incidentSummary = signal<IncidentSummary | null>(null);
+
+  protected readonly total = signal(0);
+  protected readonly pageSize = 10;
+  protected readonly offset = signal(0);
+
+  protected readonly eventClassification = signal('');
+  protected readonly eventCountry = signal('');
+  protected readonly eventCode = signal('');
+
+  protected readonly articleClassification = signal('');
+  protected readonly relevanceStatus = signal('');
+
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.total() / this.pageSize))
+  );
+
+  protected readonly currentPage = computed(() =>
+    Math.floor(this.offset() / this.pageSize) + 1
+  );
+
+  ngOnInit(): void {
+    this.loadTab('events');
+    this.loadIncidentSummary();
+  }
+
+  protected selectTab(tab: IntelligenceTab): void {
+    if (this.activeTab() === tab) {
+      return;
+    }
+
+    this.activeTab.set(tab);
+    this.offset.set(0);
+    this.error.set(null);
+    this.loadTab(tab);
+  }
+
+
+  protected loadTab(tab: IntelligenceTab = this.activeTab()): void {
+    this.loading.set(true);
+    this.error.set(null);
+
+    const offset = this.offset();
+    const limit = this.pageSize;
+
+    switch (tab) {
+      case 'events':
+        this.loadRequest(
+          this.service.getEvents({
+            limit,
+            offset,
+            classification: this.eventClassification() || undefined,
+            actionCountry: this.eventCountry().trim().toUpperCase() || undefined,
+            eventCode: this.eventCode().trim() || undefined
+          }),
+          result => {
+            this.total.set(result.total);
+            this.events.set(result.events);
+          }
+        );
+        break;
+
+      case 'articles':
+        this.loadRequest(
+          this.service.getArticles({
+            limit,
+            offset,
+            classification: this.articleClassification() || undefined
+          }),
+          result => {
+            this.total.set(result.total);
+            this.articles.set(result.articles);
+          }
+        );
+        break;
+
+      case 'relevance':
+        this.loadRequest(
+          this.service.getRelevance({
+            limit,
+            offset,
+            status: (this.relevanceStatus() || undefined) as
+              ArticleRelevanceStatus | undefined
+          }),
+          result => {
+            this.total.set(result.total);
+            this.relevanceArticles.set(result.articles);
+          }
+        );
+        break;
+
+      case 'incidents':
+        this.loadRequest(
+          this.service.getIncidents({
+            limit,
+            offset
+          }),
+          result => {
+            this.total.set(result.total);
+          }
+        );
+        break;
+    }
+  }
+
+  private loadRequest<T>(
+    request: Observable<T>,
+    onSuccess: (result: T) => void
+  ): void {
+    request.pipe(
+      catchError(() => {
+        this.error.set(
+          'Unable to load this intelligence data. Please try again.'
+        );
+        return of(null);
+      }),
+      finalize(() => this.loading.set(false))
+    ).subscribe(result => {
+      if (result !== null) {
+        onSuccess(result);
+      }
+    });
+  }
+
+
+  protected loadIncidentSummary(): void {
+    this.service.getIncidentSummary().subscribe({
+      next: result => this.incidentSummary.set(result),
+      error: () => this.incidentSummary.set(null)
+    });
+  }
+
+  protected applyFilters(): void {
+    this.offset.set(0);
+    this.loadTab();
+  }
+
+  protected clearFilters(): void {
+    this.eventClassification.set('');
+    this.eventCountry.set('');
+    this.eventCode.set('');
+    this.articleClassification.set('');
+    this.relevanceStatus.set('');
+    this.offset.set(0);
+    this.loadTab();
+  }
+
+  protected changePage(direction: number): void {
+    const nextOffset = this.offset() + direction * this.pageSize;
+
+    if (nextOffset < 0 || nextOffset >= this.total()) {
+      return;
+    }
+
+    this.offset.set(nextOffset);
+    this.loadTab();
+  }
+
+  protected formatDate(value: string): string {
+    if (!value || value.length !== 8) {
+      return value || '—';
+    }
+
+    return `${value.substring(0, 4)}-${value.substring(4, 6)}-${value.substring(6, 8)}`;
+  }
+
+  protected openSource(url: string | null): void {
+    if (!url) {
+      return;
+    }
+
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}

@@ -98,4 +98,4 @@ def test_result_contains_rule_version():
 
     result = service.assess("Example", "Some article text.")
 
-    assert result["rule_version"] == "GDELT-CONTENT-QUALITY-1.1"
+    assert result["rule_version"] == "GDELT-CONTENT-QUALITY-1.2"

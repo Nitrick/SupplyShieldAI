@@ -1,0 +1,300 @@
+
+<div class="dashboard">
+
+  <section class="dashboard-welcome">
+    <div>
+      <div class="eyebrow">SUPPLY CHAIN CONTROL TOWER</div>
+      <h1>Supply Chain Overview</h1>
+      <p>Monitor global intelligence, operational exposure and recovery readiness from one place.</p>
+    </div>
+
+    <button class="refresh-button" type="button"
+      [disabled]="loading()" (click)="loadDashboard()">
+      <span class="refresh-icon">↻</span>
+      {{ loading() ? 'Refreshing...' : 'Refresh data' }}
+    </button>
+  </section>
+
+  @if (loading()) {
+    <div class="loading-panel">
+      <div class="loader"></div>
+      <span>Loading supply chain intelligence...</span>
+    </div>
+  } @else {
+
+    @if (errors().length > 0) {
+      <div class="error-banner">
+        <strong>Some dashboard data could not be loaded.</strong>
+        <span>{{ errors().join(', ') }}</span>
+        <button type="button" (click)="loadDashboard()">Retry</button>
+      </div>
+    }
+
+    <section class="kpi-grid">
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span>Inventory Positions</span>
+          <div class="kpi-icon blue">▦</div>
+        </div>
+        <div class="kpi-value">
+          {{ formatNumber(operationalData()?.inventoryPositionCount) }}
+        </div>
+        <div class="kpi-description">Tracked product-location positions</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span>Assessed Risks</span>
+          <div class="kpi-icon red">◇</div>
+        </div>
+        <div class="kpi-value">
+          {{ formatNumber(riskData()?.riskCount) }}
+        </div>
+        <div class="kpi-description">Currently recorded supply-chain risks</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span>Potentially Relevant Articles</span>
+          <div class="kpi-icon amber">◎</div>
+        </div>
+        <div class="kpi-value">{{ formatNumber(potentialArticles()) }}</div>
+        <div class="kpi-description">Awaiting further investigation</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-top">
+          <span>Extracted Incidents</span>
+          <div class="kpi-icon purple">⌁</div>
+        </div>
+        <div class="kpi-value">
+          {{ formatNumber(incidentData()?.total_incidents) }}
+        </div>
+        <div class="kpi-description">Incidents extracted from evidence</div>
+      </article>
+
+    </section>
+
+    <section class="content-grid">
+
+      <article class="panel intelligence-panel">
+        <div class="panel-header">
+          <div>
+            <span class="section-eyebrow">GLOBAL MONITORING</span>
+            <h2>Intelligence Assessment</h2>
+            <p>Article relevance classification</p>
+          </div>
+          <div class="total-count">
+            <strong>{{ formatNumber(assessedArticles()) }}</strong>
+            <span>Assessed articles</span>
+          </div>
+        </div>
+
+        <div class="assessment-list">
+
+          <div class="assessment-item">
+            <div class="assessment-label">
+              <span><i class="dot potential"></i> Potentially relevant</span>
+              <strong>{{ formatNumber(potentialArticles()) }}</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill potential-fill"
+                [style.width.%]="percentage(potentialArticles())"></div>
+            </div>
+          </div>
+
+          <div class="assessment-item">
+            <div class="assessment-label">
+              <span><i class="dot review"></i> Insufficient evidence</span>
+              <strong>{{ formatNumber(reviewArticles()) }}</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill review-fill"
+                [style.width.%]="percentage(reviewArticles())"></div>
+            </div>
+          </div>
+
+          <div class="assessment-item">
+            <div class="assessment-label">
+              <span><i class="dot irrelevant"></i> Not supply-chain relevant</span>
+              <strong>{{ formatNumber(irrelevantArticles()) }}</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill irrelevant-fill"
+                [style.width.%]="percentage(irrelevantArticles())"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="assessment-footer">
+          <span>Source: GDELT article relevance assessment</span>
+          <span>Rule v1.0</span>
+        </div>
+      </article>
+
+      <article class="panel operational-panel">
+        <div class="panel-header">
+          <div>
+            <span class="section-eyebrow">OPERATIONS</span>
+            <h2>Operational Position</h2>
+            <p>Current inventory overview</p>
+          </div>
+          <span class="status-indicator">
+            {{ operationalData()?.operationalStatus ?? 'Unavailable' }}
+          </span>
+        </div>
+
+        <div class="operational-stats">
+          <div>
+            <span>Projected positions</span>
+            <strong>{{ inventoryPositions().length }}</strong>
+          </div>
+          <div>
+            <span>Shortages</span>
+            <strong>{{ formatNumber(operationalData()?.shortageCount) }}</strong>
+          </div>
+        </div>
+
+        <div class="inventory-list">
+          @for (item of inventoryPositions(); track item.productId + '-' + item.locationId) {
+            <div class="inventory-row">
+              <div class="inventory-info">
+                <strong>{{ item.productId }}</strong>
+                <span>{{ item.locationId }}</span>
+              </div>
+              <div class="inventory-quantity">
+                {{ item.projectedQuantity }}
+                <small>Projected quantity</small>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">No projected inventory positions available.</div>
+          }
+        </div>
+      </article>
+
+    </section>
+
+    <section class="content-grid lower-grid">
+
+      <article class="panel pipeline-panel">
+        <div class="panel-header">
+          <div>
+            <span class="section-eyebrow">INTELLIGENCE PIPELINE</span>
+            <h2>Signal to Incident</h2>
+            <p>Current processing stages</p>
+          </div>
+        </div>
+
+        <div class="pipeline-stages">
+          <div class="pipeline-stage">
+            <div class="stage-number">01</div>
+            <div>
+              <strong>Article collection</strong>
+              <span>{{ formatNumber(intelligenceData()?.articles?.total_articles) }} source articles</span>
+            </div>
+            <span class="stage-check">✓</span>
+          </div>
+
+          <div class="pipeline-stage">
+            <div class="stage-number">02</div>
+            <div>
+              <strong>Relevance assessment</strong>
+              <span>{{ formatNumber(assessedArticles()) }} assessed articles</span>
+            </div>
+            <span class="stage-check">✓</span>
+          </div>
+
+          <div class="pipeline-stage">
+            <div class="stage-number">03</div>
+            <div>
+              <strong>Incident extraction</strong>
+              <span>{{ formatNumber(incidentData()?.total_incidents) }} extracted incidents</span>
+            </div>
+            <span class="stage-pending">Pending</span>
+          </div>
+
+          <div class="pipeline-stage">
+            <div class="stage-number">04</div>
+            <div>
+              <strong>Risk assessment</strong>
+              <span>{{ formatNumber(riskData()?.riskCount) }} recorded risks</span>
+            </div>
+            <span class="stage-pending">Pending</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel activity-panel">
+        <div class="panel-header">
+          <div>
+            <span class="section-eyebrow">SYSTEM OVERVIEW</span>
+            <h2>Data Sources</h2>
+            <p>Dashboard data availability</p>
+          </div>
+        </div>
+
+        <div class="source-row">
+          <div class="source-icon">G</div>
+          <div class="source-info">
+            <strong>GDELT Intelligence</strong>
+            <span>Global event and article data</span>
+          </div>
+          <span class="source-state"
+            [class.source-error]="!intelligenceData()">
+            {{ intelligenceData() ? 'Available' : 'Unavailable' }}
+          </span>
+        </div>
+
+        <div class="source-row">
+          <div class="source-icon">R</div>
+          <div class="source-info">
+            <strong>Risk Assessment</strong>
+            <span>Recorded supply-chain risks</span>
+          </div>
+          <span class="source-state"
+            [class.source-error]="!riskData()">
+            {{ riskData() ? 'Available' : 'Unavailable' }}
+          </span>
+        </div>
+
+        <div class="source-row">
+          <div class="source-icon">I</div>
+          <div class="source-info">
+            <strong>Inventory Operations</strong>
+            <span>Projected inventory positions</span>
+          </div>
+          <span class="source-state"
+            [class.source-error]="!operationalData()">
+            {{ operationalData() ? 'Available' : 'Unavailable' }}
+          </span>
+        </div>
+
+        <div class="source-row">
+          <div class="source-icon">E</div>
+          <div class="source-info">
+            <strong>Incident Intelligence</strong>
+            <span>Extracted incident evidence</span>
+          </div>
+          <span class="source-state"
+            [class.source-error]="!incidentData()">
+            {{ incidentData() ? 'Available' : 'Unavailable' }}
+          </span>
+        </div>
+      </article>
+
+    </section>
+
+    <footer class="dashboard-footer">
+      <span>SUPPLYSHIELD AI · EXECUTIVE INTELLIGENCE</span>
+      <span>
+        @if (lastUpdated()) {
+          Updated {{ lastUpdated() | date:'mediumTime' }}
+        }
+      </span>
+    </footer>
+
+  }
+</div>

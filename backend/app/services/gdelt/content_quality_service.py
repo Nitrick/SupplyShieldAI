@@ -11,7 +11,7 @@ class GdeltContentQualityService:
     Detects duplicated sentences rather than penalizing normal word reuse.
     """
 
-    RULE_VERSION = "GDELT-CONTENT-QUALITY-1.1"
+    RULE_VERSION = "GDELT-CONTENT-QUALITY-1.2"
 
     MIN_ACCEPTABLE_WORDS = 150
     MIN_REVIEW_WORDS = 80
@@ -30,6 +30,15 @@ class GdeltContentQualityService:
         "cookie policy",
         "privacy policy",
         "all rights reserved",
+    )
+
+    PAYWALL_PHRASES = (
+        "to continue reading, please subscribe",
+        "subscribe to continue reading",
+        "unlock this article",
+        "subscriber-only content",
+        "subscribe now to continue reading",
+        "sign in to continue reading",
     )
 
     STOP_WORDS = {
@@ -88,6 +97,12 @@ class GdeltContentQualityService:
             if phrase in lowered_text
         ]
 
+        paywall_matches = [
+            phrase
+            for phrase in self.PAYWALL_PHRASES
+            if phrase in lowered_text
+        ]
+
         title_tokens = {
             token
             for token in re.findall(r"\b[a-zA-Z]{3,}\b", title.lower())
@@ -112,13 +127,23 @@ class GdeltContentQualityService:
 
         reasons = []
 
+        if paywall_matches:
+            reasons.append("PAYWALL_OR_SUBSCRIPTION_CONTENT")
+
         if word_count < self.MIN_REVIEW_WORDS:
+            reasons.append("INSUFFICIENT_WORD_COUNT")
+
             return self._result(
                 "LOW_QUALITY_CONTENT",
                 "Extracted text is too short for reliable article analysis.",
                 word_count,
                 unique_word_ratio,
-                ["INSUFFICIENT_WORD_COUNT"],
+                reasons,
+                title_match_ratio,
+                title_matches,
+                boilerplate_matches,
+                duplicate_sentence_ratio,
+                paywall_matches=paywall_matches,
             )
 
         if unique_word_ratio < self.MIN_UNIQUE_WORD_RATIO:
@@ -153,6 +178,7 @@ class GdeltContentQualityService:
                 title_matches,
                 boilerplate_matches,
                 duplicate_sentence_ratio,
+                paywall_matches=paywall_matches,
             )
 
         return self._result(
@@ -210,6 +236,7 @@ class GdeltContentQualityService:
         title_matches: list[str] | None = None,
         boilerplate_matches: list[str] | None = None,
         duplicate_sentence_ratio: float | None = None,
+        paywall_matches: list[str] | None = None,
     ) -> dict[str, Any]:
 
         return {
@@ -228,9 +255,9 @@ class GdeltContentQualityService:
                 if duplicate_sentence_ratio is not None
                 else None
             ),
+            "paywall_matches": paywall_matches or [],
             "quality_flags": quality_flags,
             "boilerplate_matches": boilerplate_matches or [],
             "rule_version": self.RULE_VERSION,
         }
 
-        return result

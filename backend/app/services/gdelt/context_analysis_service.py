@@ -120,8 +120,13 @@ class GdeltContextAnalysisService:
         "football parade",
     ]
 
-    def __init__(self, repository):
+    def __init__(
+        self,
+        repository,
+        quality_assessment_service,
+    ):
         self.repository = repository
+        self.quality_assessment_service = quality_assessment_service
 
     @staticmethod
     def _find_evidence(text, groups):
@@ -262,11 +267,87 @@ class GdeltContextAnalysisService:
             "reason": reason,
         }
 
+    def analyze_articles(self, article_ids):
+        if not article_ids:
+            raise ValueError("At least one article ID is required.")
+
+        normalized_ids = []
+        for article_id in article_ids:
+            if (
+                isinstance(article_id, bool)
+                or not isinstance(article_id, int)
+                or article_id < 1
+            ):
+                raise ValueError("Article IDs must be positive integers.")
+
+            if article_id not in normalized_ids:
+                normalized_ids.append(article_id)
+
+        if len(normalized_ids) > 100:
+            raise ValueError("A maximum of 100 article IDs is allowed.")
+
+        quality_version = (
+            self.quality_assessment_service.quality_service.RULE_VERSION
+        )
+
+        articles = self.repository.get_articles_by_ids(
+            article_ids=normalized_ids,
+            quality_version=quality_version,
+        )
+
+        found_ids = {article["article_id"] for article in articles}
+        missing_ids = [
+            article_id
+            for article_id in normalized_ids
+            if article_id not in found_ids
+        ]
+
+        if missing_ids:
+            raise ValueError(
+                "These articles are missing or do not have a current "
+                "acceptable content-quality assessment: "
+                + ", ".join(map(str, missing_ids))
+            )
+
+        assessments = [
+            self.analyze_article(article)
+            for article in articles
+        ]
+
+        saved = self.repository.save_assessments(assessments)
+
+        counts = {}
+        for item in assessments:
+            status = item["context_status"]
+            counts[status] = counts.get(status, 0) + 1
+
+        return {
+            "rule_version": self.RULE_VERSION,
+            "analysis_mode": "TARGETED",
+            "quality_assessment": "REUSED_CURRENT_ACCEPTABLE_ASSESSMENTS",
+            "requested_article_ids": normalized_ids,
+            "articles_read": len(articles),
+            "assessments_saved": saved,
+            "by_status": counts,
+        }
+
+
     def analyze_batch(self, limit=100):
         if limit < 1 or limit > 500:
             raise ValueError("Limit must be between 1 and 500.")
 
-        articles = self.repository.get_articles_for_analysis(limit)
+        quality_version = (
+            self.quality_assessment_service.quality_service.RULE_VERSION
+        )
+
+        quality_batch = self.quality_assessment_service.assess_batch(
+            limit=500
+        )
+
+        articles = self.repository.get_articles_for_analysis(
+            limit=limit,
+            quality_version=quality_version,
+        )
 
         assessments = [
             self.analyze_article(article)
@@ -283,6 +364,7 @@ class GdeltContextAnalysisService:
 
         return {
             "rule_version": self.RULE_VERSION,
+            "quality_assessment": quality_batch,
             "articles_read": len(articles),
             "assessments_saved": saved,
             "by_status": counts,

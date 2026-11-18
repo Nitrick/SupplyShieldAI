@@ -2,9 +2,16 @@
 from datetime import datetime
 from typing import Any
 
+from backend.app.services.gdelt import content_quality_assessment_service
 from fastapi import APIRouter, HTTPException, Query
 
 from app.core.config import settings
+
+from backend.app.services.gdelt import content_quality_assessment_service
+
+from app.services.gdelt.content_quality_assessment_service import (
+    GdeltContentQualityAssessmentService,
+)
 
 from app.repositories.gdelt.gdelt_repository import (
     GdeltRepository,
@@ -56,6 +63,14 @@ from app.services.gdelt.incident_pipeline_service import (
     GdeltIncidentPipelineService,
 )
 
+from app.repositories.gdelt.content_quality_repository import (
+    GdeltContentQualityRepository,
+)
+
+from app.services.gdelt.content_quality_assessment_service import (
+    GdeltContentQualityAssessmentService,
+)
+
 
 router = APIRouter(
     prefix="/gdelt",
@@ -104,8 +119,18 @@ article_content_repository = GdeltArticleContentRepository(
     settings.gdelt_database_path
 )
 
+content_quality_repository = GdeltContentQualityRepository(
+    settings.gdelt_database_path
+)
+
 article_fetch_service = GdeltArticleFetchService(
     article_content_repository
+)
+
+content_quality_assessment_service = (
+    GdeltContentQualityAssessmentService(
+        content_quality_repository
+    )
 )
 
 context_analysis_repository = GdeltContextAnalysisRepository(
@@ -113,7 +138,8 @@ context_analysis_repository = GdeltContextAnalysisRepository(
 )
 
 context_analysis_service = GdeltContextAnalysisService(
-    context_analysis_repository
+    context_analysis_repository,
+    content_quality_assessment_service,
 )
 
 incident_repository = GdeltIncidentRepository(
@@ -121,8 +147,10 @@ incident_repository = GdeltIncidentRepository(
 )
 
 incident_pipeline_service = GdeltIncidentPipelineService(
-    article_content_repository,
-    incident_repository,
+    content_repository=article_content_repository,
+    incident_repository=incident_repository,
+    quality_assessment_service=content_quality_assessment_service,
+    context_repository=context_analysis_repository,
 )
 
 
@@ -372,6 +400,47 @@ def get_article_content_summary() -> dict[str, Any]:
     return article_content_repository.get_summary()
 
 
+@router.get("/articles/content/records")
+def get_article_content_records(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    status: str | None = Query(default=None),
+) -> dict[str, Any]:
+
+    allowed_statuses = {
+        "FETCHED",
+        "HTTP_ERROR",
+        "FETCH_FAILED",
+        "EXTRACTION_FAILED",
+        "PENDING",
+    }
+
+    if status and status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported fetch status: {status}",
+        )
+
+    total = article_content_repository.get_contents_count(
+        status=status
+    )
+
+    records = article_content_repository.get_contents(
+        limit=limit,
+        offset=offset,
+        status=status,
+    )
+
+    return {
+        "total": total,
+        "total_returned": len(records),
+        "limit": limit,
+        "offset": offset,
+        "status_filter": status,
+        "records": records,
+    }
+
+
 @router.get("/articles/{article_id}/content")
 def get_article_content(article_id: int) -> dict[str, Any]:
     result = article_content_repository.get_content(article_id)
@@ -395,6 +464,24 @@ def analyze_gdelt_articles(
 ) -> dict[str, Any]:
     try:
         return context_analysis_service.analyze_batch(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+
+# ---------------------------------------------------------
+# POST /api/gdelt/articles/analyze/targeted
+# ---------------------------------------------------------
+
+
+@router.post("/articles/analyze/targeted")
+def analyze_gdelt_articles_targeted(
+    article_ids: list[int] = Query(...),
+) -> dict[str, Any]:
+    try:
+        return context_analysis_service.analyze_articles(article_ids)
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
@@ -434,27 +521,29 @@ def get_article_context(
             detail=f"Unsupported context status: {status}",
         )
 
+    total = context_analysis_repository.get_articles_count(
+        status=status
+    )
+
+    articles = context_analysis_repository.get_articles(
+        limit=limit,
+        offset=offset,
+        status=status,
+    )
+
     return {
-        "total_returned": len(
-            context_analysis_repository.get_articles(
-                limit=limit,
-                offset=offset,
-                status=status,
-            )
-        ),
+        "total": total,
+        "total_returned": len(articles),
         "limit": limit,
         "offset": offset,
-        "articles": context_analysis_repository.get_articles(
-            limit=limit,
-            offset=offset,
-            status=status,
-        ),
+        "status_filter": status,
+        "articles": articles,
     }
-
 
 # ---------------------------------------------------------
 # POST /api/gdelt/incidents/extract
 # ---------------------------------------------------------
+
 
 @router.post("/incidents/extract")
 def extract_gdelt_incident(
@@ -483,9 +572,34 @@ def extract_gdelt_incident(
         ) from exc
 
 
+@router.post("/incidents/extract/batch")
+def extract_gdelt_incidents_batch(
+    limit: int = Query(default=50, ge=1, le=100),
+) -> dict[str, Any]:
+    """
+    Extract incidents from currently eligible supply-chain articles.
+
+    Does not fetch articles or trigger GDELT ingestion.
+    """
+    try:
+        return incident_pipeline_service.process_batch(limit=limit)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Batch incident extraction failed: {str(exc)}",
+        ) from exc
+
 # ---------------------------------------------------------
 # GET /api/gdelt/incidents/summary
 # ---------------------------------------------------------
+
 
 @router.get("/incidents/summary")
 def get_incident_summary() -> dict[str, Any]:

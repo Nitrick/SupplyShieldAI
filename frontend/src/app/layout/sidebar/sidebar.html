@@ -1,0 +1,90 @@
+
+<div class="sidebar-backdrop" [class.visible]="mobileOpen" (click)="navigate.emit()"></div>
+
+<aside class="sidebar" [class.mobile-open]="mobileOpen">
+  <a class="brand" routerLink="/dashboard" (click)="navigate.emit()">
+    <div class="brand-symbol">
+      <svg viewBox="0 0 40 40" fill="none">
+        <path d="M20 3L34 11V29L20 37L6 29V11L20 3Z"
+          stroke="currentColor" stroke-width="2"/>
+        <path d="M12 20L18 26L29 14"
+          stroke="currentColor" stroke-width="3"
+          stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="brand-copy">
+      <strong>SupplyShield</strong>
+      <span>INTELLIGENCE PLATFORM</span>
+    </div>
+  </a>
+
+  <div class="workspace-label">WORKSPACE</div>
+
+  <nav class="navigation">
+    <a routerLink="/dashboard" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="3" width="8" height="8" rx="2"/>
+        <rect x="13" y="3" width="8" height="5" rx="2"/>
+        <rect x="13" y="10" width="8" height="11" rx="2"/>
+        <rect x="3" y="13" width="8" height="8" rx="2"/>
+      </svg>
+      <span>Executive Dashboard</span>
+    </a>
+
+    <a routerLink="/intelligence" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M3 12H21M12 3C15 7 15 17 12 21M12 3C9 7 9 17 12 21"/>
+      </svg>
+      <span>Global Intelligence</span>
+    </a>
+
+    <a routerLink="/risk-management" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3L21 20H3L12 3Z"/>
+        <path d="M12 9V13M12 16V16.5"/>
+      </svg>
+      <span>Risk Management</span>
+    </a>
+
+    <a routerLink="/documents" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <path d="M6 3H14L19 8V21H6V3Z"/>
+        <path d="M14 3V8H19M9 13H16M9 17H16"/>
+      </svg>
+      <span>Knowledge & Documents</span>
+    </a>
+
+    <a routerLink="/supplier-intelligence" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 21V9L12 4L21 9V21H3Z"/>
+        <path d="M8 21V14H16V21M8 10H8.01M16 10H16.01"/>
+      </svg>
+      <span>Supplier Intelligence</span>
+    </a>
+
+    <a routerLink="/recovery-planning" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <path d="M20 7V3M20 7H16"/>
+        <path d="M20 7A9 9 0 1 0 21 14"/>
+        <path d="M12 7V12L15 14"/>
+      </svg>
+      <span>Recovery Planning</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="footer-indicator"></div>
+    <div>
+      <strong>SupplyShield AI</strong>
+      <span>Capstone Edition · 2026</span>
+    </div>
+  </div>
+</aside>

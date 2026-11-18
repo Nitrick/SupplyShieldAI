@@ -1,0 +1,15 @@
+
+<div class="app-layout">
+  <app-sidebar
+    [mobileOpen]="mobileMenuOpen()"
+    (navigate)="closeMobileMenu()">
+  </app-sidebar>
+
+  <div class="main-container">
+    <app-header (menuToggle)="toggleMobileMenu()"></app-header>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
