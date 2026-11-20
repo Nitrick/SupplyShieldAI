@@ -233,25 +233,28 @@ class GdeltContextAnalysisRepository:
 
         return [dict(row) for row in rows]
 
-    def save_assessments(self, assessments):
+    def save_assessments(self, assessments, quality_version: str):
         assessed_at = datetime.now(timezone.utc).isoformat()
 
         with self._connect() as connection:
             for item in assessments:
                 quality = connection.execute("""
-                    SELECT
-                        q.quality_status,
-                        q.quality_version,
-                        q.assessed_at
-                    FROM gdelt_article_quality_assessments q
-                    JOIN gdelt_article_content c
-                        ON c.article_id = q.article_id
-                    WHERE q.article_id = ?
-                    AND q.quality_version = 'GDELT-CONTENT-QUALITY-1.2'
-                    AND q.assessed_at >= c.fetched_at
-                    ORDER BY q.assessed_at DESC
-                    LIMIT 1
-                """, (item["article_id"],)).fetchone()
+                SELECT
+                    q.quality_status,
+                    q.quality_version,
+                    q.assessed_at
+                FROM gdelt_article_quality_assessments q
+                JOIN gdelt_article_content c
+                    ON c.article_id = q.article_id
+                WHERE q.article_id = ?
+                AND q.quality_version = ?
+                AND q.assessed_at >= c.fetched_at
+                ORDER BY q.assessed_at DESC
+                LIMIT 1
+                """, (
+                    item["article_id"],
+                    quality_version,
+                )).fetchone()
 
                 if quality is None or quality["quality_status"] != "ACCEPTABLE":
                     raise ValueError(

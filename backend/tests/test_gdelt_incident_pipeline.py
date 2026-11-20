@@ -124,6 +124,7 @@ class FakeIncidentRepository:
         quality_status,
         result,
         incidents,
+        article_text,
     ):
         key = (
             article_id,
@@ -546,3 +547,88 @@ def test_multiple_incidents_are_assessed_independently():
         item["assessment"]["qualifies_as_incident"]
         for item in result["impact_assessments"]
     ] == [True, False, False]
+
+
+def test_reprocessing_same_article_reuses_cached_incident_run():
+    content = {
+        "title": "Port operations suspended after severe weather",
+        "extracted_text": """
+        Authorities reported that port operations were suspended
+        after severe weather affected the harbour. The incident
+        disrupted cargo movement across the region and affected
+        several commercial shipping activities.
+
+        Port authorities confirmed that vessel movements were
+        temporarily restricted while safety inspections were
+        conducted. Shipping companies were advised to monitor
+        official operational updates before scheduling additional
+        cargo movements.
+
+        Local officials are assessing the condition of port
+        infrastructure and reviewing the impact on cargo handling.
+        Maritime operators are coordinating with terminal
+        representatives to understand the operational situation.
+
+        The suspension has created uncertainty for businesses
+        dependent on maritime transportation. Logistics companies
+        are reviewing shipment schedules and communicating with
+        customers about possible changes to delivery arrangements.
+
+        Further information about the duration of the suspension
+        and the number of affected shipments has not yet been
+        confirmed. Authorities stated that additional updates
+        would be published after the safety assessment is complete.
+
+        The report describes a current operational interruption
+        involving port activities. It does not identify specific
+        suppliers, affected commodities or individual customer
+        orders. Those relationships require additional evidence.
+        """
+    }
+
+    incident = {
+        "incident_type": "PORT_DISRUPTION",
+        "title": "Confirmed port disruption",
+        "evidence": [],
+    }
+
+    assessment = SupplyChainImpactAssessment(
+        assessment_status=ASSESSMENT_COMPLETED,
+        overall_outcome=CONFIRMED_SUPPLY_CHAIN_IMPACT,
+        qualifies_as_incident=True,
+        reason_codes=["CONFIRMED_OPERATIONAL_IMPACT"],
+        confidence="HIGH",
+    )
+
+    class CountingExtractionService(FakeExtractionService):
+        def __init__(self, incidents):
+            super().__init__(incidents)
+            self.call_count = 0
+
+        def extract(self, title, article_text):
+            self.call_count += 1
+            return super().extract(title, article_text)
+
+    incident_repository = FakeIncidentRepository()
+    extraction_service = CountingExtractionService([incident])
+    impact_service = FakeImpactAssessmentService(assessment)
+
+    service = create_pipeline(
+        content,
+        incident_repository,
+        extraction_service=extraction_service,
+        impact_assessment_service=impact_service,
+    )
+
+    first = service.process_article(20)
+    second = service.process_article(20)
+
+    assert first["status"] == "INCIDENTS_SAVED"
+    assert first["incident_count"] == 1
+
+    assert second["reused"] is True
+    assert second["run_id"] == first["run_id"]
+
+    assert extraction_service.call_count == 1
+    assert len(impact_service.assessed_incidents) == 1
+    assert len(incident_repository.incidents) == 1

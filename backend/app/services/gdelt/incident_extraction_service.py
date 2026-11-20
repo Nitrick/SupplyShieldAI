@@ -106,6 +106,7 @@ class GdeltIncidentExtractionService:
     LOCATION_ALIASES = {
         "port of singapore": ("Port of Singapore", "Singapore"),
         "singapore": ("Singapore", "Singapore"),
+        "port of shanghai": ("Port of Shanghai", "China"),
         "shanghai": ("Shanghai", "China"),
         "shenzhen": ("Shenzhen", "China"),
         "ningbo": ("Ningbo", "China"),
@@ -922,6 +923,8 @@ class GdeltIncidentExtractionService:
                     "evidence": evidence,
                 })
 
+        incidents = self._group_incident_candidates(incidents)
+
         return {
             "status": (
                 "INCIDENTS_FOUND"
@@ -933,6 +936,184 @@ class GdeltIncidentExtractionService:
             "incidents": incidents,
             "rule_version": self.RULE_VERSION,
         }
+
+    @staticmethod
+    def _normalized_identity(value: Any) -> str:
+        if value is None:
+            return ""
+
+        return re.sub(
+            r"\s+",
+            " ",
+            str(value).casefold().strip(),
+        )
+
+    @classmethod
+    def _shared_structured_evidence(
+        cls,
+        first: dict[str, Any],
+        second: dict[str, Any],
+    ) -> bool:
+
+        first_entities = {
+            cls._normalized_identity(item.get("normalized_name"))
+            for item in first.get("affected_entities", [])
+            if item.get("normalized_name")
+        }
+
+        second_entities = {
+            cls._normalized_identity(item.get("normalized_name"))
+            for item in second.get("affected_entities", [])
+            if item.get("normalized_name")
+        }
+
+        first_commodities = {
+            cls._normalized_identity(item.get("normalized_name"))
+            for item in first.get("commodities", [])
+            if item.get("normalized_name")
+        }
+
+        second_commodities = {
+            cls._normalized_identity(item.get("normalized_name"))
+            for item in second.get("commodities", [])
+            if item.get("normalized_name")
+        }
+
+        return bool(
+            first_entities.intersection(second_entities)
+            or first_commodities.intersection(second_commodities)
+        )
+
+    @classmethod
+    def _can_group_incidents(
+        cls,
+        first: dict[str, Any],
+        second: dict[str, Any],
+    ) -> bool:
+
+        first_location = cls._normalized_identity(
+            first.get("event_location")
+        )
+        second_location = cls._normalized_identity(
+            second.get("event_location")
+        )
+
+        first_country = cls._normalized_identity(
+            first.get("event_country")
+        )
+        second_country = cls._normalized_identity(
+            second.get("event_country")
+        )
+
+        # Require explicit, matching location and date information.
+        if not first_location or not second_location:
+            return False
+
+        if not first.get("event_start_date"):
+            return False
+
+        if not second.get("event_start_date"):
+            return False
+
+        if (
+            first.get("incident_type")
+            != second.get("incident_type")
+        ):
+            return False
+
+        if first_location != second_location:
+            return False
+
+        if first_country != second_country:
+            return False
+
+        if (
+            first.get("event_start_date")
+            != second.get("event_start_date")
+        ):
+            return False
+
+        if (
+            first.get("event_end_date")
+            != second.get("event_end_date")
+        ):
+            return False
+
+        return cls._shared_structured_evidence(first, second)
+
+    @classmethod
+    def _merge_unique_records(
+        cls,
+        existing: list[dict[str, Any]],
+        incoming: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+
+        merged = list(existing)
+        seen = {
+            cls._normalized_identity(item.get("normalized_name"))
+            for item in existing
+            if item.get("normalized_name")
+        }
+
+        for item in incoming:
+            key = cls._normalized_identity(
+                item.get("normalized_name")
+            )
+
+            if key and key in seen:
+                continue
+
+            merged.append(item)
+
+            if key:
+                seen.add(key)
+
+        return merged
+
+    @classmethod
+    def _group_incident_candidates(
+        cls,
+        incidents: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+
+        grouped = []
+
+        for candidate in incidents:
+            matching_group = next(
+                (
+                    group
+                    for group in grouped
+                    if cls._can_group_incidents(
+                        group,
+                        candidate,
+                    )
+                ),
+                None,
+            )
+
+            if matching_group is None:
+                grouped.append(candidate)
+                continue
+
+            matching_group["evidence"].extend(
+                candidate.get("evidence", [])
+            )
+
+            matching_group["affected_entities"] = (
+                cls._merge_unique_records(
+                    matching_group.get("affected_entities", []),
+                    candidate.get("affected_entities", []),
+                )
+            )
+
+            matching_group["commodities"] = (
+                cls._merge_unique_records(
+                    matching_group.get("commodities", []),
+                    candidate.get("commodities", []),
+                )
+            )
+
+        return grouped
 
     @staticmethod
     def _sentences(text: str):

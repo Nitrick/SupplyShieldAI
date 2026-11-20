@@ -513,6 +513,47 @@ class GdeltIncidentRepository:
 
         return json.loads(row["result_json"])
 
+    @staticmethod
+    def _validate_incident_evidence(
+        incident: dict[str, Any],
+        article_text: str,
+    ) -> None:
+        if not isinstance(article_text, str) or not article_text:
+            raise ValueError("Original article text is required.")
+
+        evidence_items = incident.get("evidence", [])
+
+        if not isinstance(evidence_items, list):
+            raise ValueError("Incident evidence must be a list.")
+
+        for evidence in evidence_items:
+            if not isinstance(evidence, dict):
+                raise ValueError("Invalid incident evidence record.")
+
+            evidence_text = evidence.get("evidence_text")
+            start = evidence.get("start_offset")
+            end = evidence.get("end_offset")
+
+            if not isinstance(evidence_text, str) or not evidence_text.strip():
+                raise ValueError("Evidence text is missing or invalid.")
+
+            if (
+                not isinstance(start, int)
+                or isinstance(start, bool)
+                or not isinstance(end, int)
+                or isinstance(end, bool)
+            ):
+                raise ValueError("Evidence offsets must be integers.")
+
+            if start < 0 or end <= start or end > len(article_text):
+                raise ValueError(
+                    "Evidence offsets are outside article boundaries.")
+
+            if article_text[start:end] != evidence_text:
+                raise ValueError(
+                    "Evidence text does not match the original article."
+                )
+
     def _save_incident_in_transaction(
         self,
         connection: sqlite3.Connection,
@@ -642,6 +683,7 @@ class GdeltIncidentRepository:
         quality_status: str | None,
         result: dict[str, Any],
         incidents: list[dict[str, Any]],
+        article_text: str,
     ) -> dict[str, Any]:
 
         now = datetime.now(timezone.utc).isoformat()
@@ -685,6 +727,11 @@ class GdeltIncidentRepository:
             saved_incidents = []
 
             for incident in incidents:
+                self._validate_incident_evidence(
+                    incident,
+                    article_text,
+                )
+
                 incident_id = self._save_incident_in_transaction(
                     connection,
                     incident,

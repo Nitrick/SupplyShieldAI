@@ -196,9 +196,15 @@ class GdeltContextAnalysisService:
                 "reason": "Extracted content appears repetitive or low quality.",
             }
 
+        normalized_text = re.sub(r"\s+", " ", text.lower())
+
         exclusion_hits = [
-            phrase for phrase in self.EXCLUSION_PHRASES
-            if phrase in text.lower()
+            phrase
+            for phrase in self.EXCLUSION_PHRASES
+            if re.search(
+                r"(?<!\w)" + re.escape(phrase) + r"(?!\w)",
+                normalized_text,
+            )
         ]
 
         supply_evidence = self._find_evidence(
@@ -217,7 +223,14 @@ class GdeltContextAnalysisService:
             item["category"] for item in disruption_evidence
         }
 
-        supply_score = len(supply_categories)
+        # Count distinct evidence phrases rather than category matches.
+        # A phrase appearing in multiple categories must contribute only once.
+        supply_indicators = {
+            item["phrase"].casefold().strip()
+            for item in supply_evidence
+        }
+
+        supply_score = len(supply_indicators)
         disruption_score = len(disruption_categories)
 
         evidence = {
@@ -229,7 +242,9 @@ class GdeltContextAnalysisService:
         # Criminal distribution and other out-of-scope topics
         # must not become supply-chain signals merely because
         # they contain words such as shipping or supplier.
-        if exclusion_hits:
+        if exclusion_hits and not (
+            supply_score >= 2 and disruption_score >= 1
+        ):
             status = "NOT_SUPPLY_CHAIN_RELEVANT"
             reason = (
                 "Content matched an out-of-scope topic. "
@@ -239,8 +254,8 @@ class GdeltContextAnalysisService:
         elif supply_score >= 2 and disruption_score >= 1:
             status = "POTENTIAL_SUPPLY_CHAIN_RELEVANCE"
             reason = (
-                "Multiple supply-chain categories and at least "
-                "one disruption category were identified."
+                "Multiple distinct supply-chain indicators and at least"
+                "one disruption category were identified. "
             )
 
         elif supply_score >= 1 or disruption_score >= 1:
@@ -314,7 +329,10 @@ class GdeltContextAnalysisService:
             for article in articles
         ]
 
-        saved = self.repository.save_assessments(assessments)
+        saved = self.repository.save_assessments(
+            assessments,
+            quality_version=quality_version,
+        )
 
         counts = {}
         for item in assessments:
@@ -330,7 +348,6 @@ class GdeltContextAnalysisService:
             "assessments_saved": saved,
             "by_status": counts,
         }
-
 
     def analyze_batch(self, limit=100):
         if limit < 1 or limit > 500:
@@ -354,7 +371,10 @@ class GdeltContextAnalysisService:
             for article in articles
         ]
 
-        saved = self.repository.save_assessments(assessments)
+        saved = self.repository.save_assessments(
+            assessments,
+            quality_version=quality_version,
+        )
 
         counts = {}
 

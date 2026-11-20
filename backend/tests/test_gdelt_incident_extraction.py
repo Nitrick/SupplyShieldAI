@@ -69,7 +69,7 @@ def test_preserve_exact_evidence_and_offsets():
     )
 
 
-def test_unknown_location_is_not_invented():
+def test_unidentified_industrial_facility_is_not_invented():
     service = GdeltIncidentExtractionService()
 
     result = service.extract(
@@ -440,3 +440,241 @@ def test_unrecognized_organization_is_not_invented():
 
     assert incident["affected_entities"] == []
     assert len(incident["commodities"]) == 1
+
+
+def test_same_disruption_across_multiple_sentences_is_detected():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "after severe weather. "
+        "The Port of Singapore remained closed while authorities "
+        "assessed the damage."
+    )
+
+    result = service.extract("Singapore port disruption", article)
+
+    port_incidents = [
+        incident
+        for incident in result["incidents"]
+        if incident["incident_type"] == "PORT_DISRUPTION"
+    ]
+
+    assert len(port_incidents) == 1
+
+
+def test_same_disruption_matching_multiple_sentences():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "after severe weather. "
+        "Cargo operations were suspended at the Port of Singapore "
+        "while authorities assessed the damage."
+    )
+
+    result = service.extract("Singapore port disruption", article)
+
+    print("\nExtracted incidents:")
+    for incident in result["incidents"]:
+        print(incident["incident_type"], incident["description"])
+
+    assert result["incident_count"] == 2
+
+
+def test_same_port_disruptions_on_different_dates_remain_separate():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "on November 14, 2026 after severe weather. "
+        "Cargo operations were suspended at the Port of Singapore "
+        "on November 20, 2026 following another storm."
+    )
+
+    result = service.extract("Singapore port disruptions", article)
+
+    port_incidents = [
+        incident
+        for incident in result["incidents"]
+        if incident["incident_type"] == "PORT_DISRUPTION"
+    ]
+
+    assert len(port_incidents) == 2
+    assert {
+        incident["event_start_date"]
+        for incident in port_incidents
+    } == {"2026-11-14", "2026-11-20"}
+
+
+def test_same_disruption_at_different_locations_remains_separate():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "on November 14, 2026 after severe weather. "
+        "Port operations were suspended at the Port of Shanghai "
+        "on November 14, 2026 following severe weather."
+    )
+
+    result = service.extract("Port disruptions", article)
+
+    port_incidents = [
+        incident
+        for incident in result["incidents"]
+        if incident["incident_type"] == "PORT_DISRUPTION"
+    ]
+
+    assert len(port_incidents) == 2
+    assert {
+        incident["event_location"]
+        for incident in port_incidents
+    } == {"Port of Singapore", "Port of Shanghai"}
+
+
+def test_multiple_sentence_incident_evidence_preserves_original_offsets():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "after severe weather. "
+        "Cargo operations were suspended at the Port of Singapore "
+        "while authorities assessed the damage."
+    )
+
+    result = service.extract("Singapore port disruption", article)
+
+    descriptions = [
+        evidence
+        for incident in result["incidents"]
+        for evidence in incident["evidence"]
+        if evidence["evidence_type"] == "EVENT_DESCRIPTION"
+    ]
+
+    assert len(descriptions) == 2
+
+    for evidence in descriptions:
+        start = evidence["start_offset"]
+        end = evidence["end_offset"]
+
+        assert article[start:end] == evidence["evidence_text"]
+
+
+def test_same_location_without_dates_remains_separate_when_evidence_is_ambiguous():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "after severe weather. "
+        "Cargo operations were suspended again at the Port of Singapore "
+        "following an equipment failure."
+    )
+
+    result = service.extract("Singapore port disruptions", article)
+
+    port_incidents = [
+        incident
+        for incident in result["incidents"]
+        if incident["incident_type"] == "PORT_DISRUPTION"
+    ]
+
+    assert len(port_incidents) == 2
+
+    assert all(
+        incident["event_start_date"] is None
+        for incident in port_incidents
+    )
+
+
+def test_multiple_sentence_incident_candidates_preserve_entities_and_commodities():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "after Maersk reported delays affecting crude oil shipments. "
+        "Cargo operations were suspended at the Port of Singapore "
+        "while Maersk reported further crude oil delivery delays."
+    )
+
+    result = service.extract("Singapore port disruption", article)
+
+    incidents = [
+        incident
+        for incident in result["incidents"]
+        if incident["incident_type"] == "PORT_DISRUPTION"
+    ]
+
+    assert len(incidents) == 2
+
+    for incident in incidents:
+        assert any(
+            entity["normalized_name"] == "maersk"
+            for entity in incident["affected_entities"]
+        )
+
+        assert any(
+            commodity["normalized_name"] == "crude oil"
+            for commodity in incident["commodities"]
+        )
+
+    descriptions = [
+        evidence
+        for incident in incidents
+        for evidence in incident["evidence"]
+        if evidence["evidence_type"] == "EVENT_DESCRIPTION"
+    ]
+
+    assert len(descriptions) == 2
+
+
+def test_same_incident_is_grouped_and_all_evidence_is_preserved():
+    service = GdeltIncidentExtractionService()
+
+    article = (
+        "Port operations were suspended at the Port of Singapore "
+        "on November 14, 2026 after Maersk reported delays "
+        "affecting crude oil shipments. "
+        "Cargo operations were suspended at the Port of Singapore "
+        "on November 14, 2026 while Maersk reported further "
+        "crude oil delivery delays."
+    )
+
+    result = service.extract("Singapore port disruption", article)
+
+    incidents = [
+        incident
+        for incident in result["incidents"]
+        if incident["incident_type"] == "PORT_DISRUPTION"
+    ]
+
+    # Both descriptions should represent one resolved incident.
+    assert len(incidents) == 1
+
+    incident = incidents[0]
+
+    descriptions = [
+        evidence
+        for evidence in incident["evidence"]
+        if evidence["evidence_type"] == "EVENT_DESCRIPTION"
+    ]
+
+    # Both original sentences must remain available.
+    assert len(descriptions) == 2
+
+    for evidence in descriptions:
+        start = evidence["start_offset"]
+        end = evidence["end_offset"]
+        assert article[start:end] == evidence["evidence_text"]
+
+    assert incident["event_location"] == "Port of Singapore"
+    assert incident["event_start_date"] == "2026-11-14"
+
+    assert any(
+        entity["normalized_name"] == "maersk"
+        for entity in incident["affected_entities"]
+    )
+
+    assert any(
+        commodity["normalized_name"] == "crude oil"
+        for commodity in incident["commodities"]
+    )

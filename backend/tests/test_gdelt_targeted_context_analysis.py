@@ -19,7 +19,7 @@ class FakeRepository:
             if article["article_id"] in requested
         ]
 
-    def save_assessments(self, assessments):
+    def save_assessments(self, assessments, quality_version):
         self.saved.extend(assessments)
         return len(assessments)
 

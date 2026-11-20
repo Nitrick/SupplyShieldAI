@@ -13,6 +13,7 @@ from app.repositories.gdelt.article_content_repository import (
     GdeltArticleContentRepository,
 )
 
+
 def test_incident_candidates_require_current_context_and_quality(
     tmp_path,
 ):
@@ -35,7 +36,7 @@ def test_incident_candidates_require_current_context_and_quality(
             )
         """)
 
-        for article_id in (1, 2, 3, 4):
+        for article_id in (1, 2, 3, 4, 5):
             connection.execute("""
                 INSERT INTO gdelt_source_articles (
                     article_id,
@@ -69,7 +70,7 @@ def test_incident_candidates_require_current_context_and_quality(
         quality_version = "TEST-QUALITY-1.0"
         quality_timestamp = "2026-11-18T09:00:00+00:00"
 
-        for article_id in (1, 2, 3, 4):
+        for article_id in (1, 2, 3, 4, 5):
             connection.execute("""
                 INSERT INTO gdelt_article_quality_assessments (
                     article_id,
@@ -143,6 +144,14 @@ def test_incident_candidates_require_current_context_and_quality(
             WHERE article_id = 4
         """)
 
+        # Article 5: content was fetched again after quality and
+        # context assessments, making the previous provenance stale.
+        connection.execute("""
+            UPDATE gdelt_article_content
+            SET fetched_at = '2026-11-18T10:00:00+00:00'
+            WHERE article_id = 5
+        """)
+
     candidates = repository.get_incident_candidate_ids(
         quality_version="TEST-QUALITY-1.0",
         limit=100,
@@ -157,5 +166,11 @@ def test_incident_candidates_require_current_context_and_quality(
 
     assert repository.get_incident_candidate(
         article_id=2,
+        quality_version="TEST-QUALITY-1.0",
+    ) is None
+
+    # Article 5: quality assessment predates the latest content fetch.
+    assert repository.get_incident_candidate(
+        article_id=5,
         quality_version="TEST-QUALITY-1.0",
     ) is None

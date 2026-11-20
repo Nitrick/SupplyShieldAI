@@ -36,6 +36,8 @@ def test_extraction_run_is_saved_and_retrievable(tmp_path):
     database_path = create_database(tmp_path)
     repository = GdeltIncidentRepository(database_path)
 
+    article_text = "No supply chain incident was reported."
+
     result = {
         "status": "NO_INCIDENTS_FOUND",
         "incident_count": 0,
@@ -51,6 +53,7 @@ def test_extraction_run_is_saved_and_retrievable(tmp_path):
         quality_status="ACCEPTABLE",
         result=result,
         incidents=[],
+        article_text=article_text
     )
 
     assert saved["status"] == "NO_INCIDENTS_FOUND"
@@ -79,6 +82,7 @@ def test_duplicate_extraction_run_does_not_create_second_run(tmp_path):
         "quality_version": "QUALITY-1",
         "extraction_version": "EXTRACT-1",
         "quality_status": "ACCEPTABLE",
+        "article_text": "No supply chain incident was reported.",
         "result": {
             "status": "NO_INCIDENTS_FOUND",
             "incident_count": 0,
@@ -113,6 +117,7 @@ def test_new_content_hash_creates_new_run(tmp_path):
             "incidents": [],
         },
         "incidents": [],
+        "article_text": "No supply chain incident was reported.",
     }
 
     first = repository.save_extraction_run(
@@ -130,7 +135,7 @@ def test_new_content_hash_creates_new_run(tmp_path):
     history = repository.get_extraction_runs(article_id=1)
 
     assert history["total"] == 2
-    
+
 
 def test_extraction_run_persists_all_impact_assessments(tmp_path):
     database_path = create_database(tmp_path)
@@ -188,6 +193,8 @@ def test_extraction_run_persists_all_impact_assessments(tmp_path):
         "incidents": [],
     }
 
+    article_text = "Port operations were suspended."
+
     saved = repository.save_extraction_run(
         article_id=1,
         content_hash="assessment-history-hash",
@@ -197,6 +204,7 @@ def test_extraction_run_persists_all_impact_assessments(tmp_path):
         quality_status="ACCEPTABLE",
         result=result,
         incidents=[confirmed_incident],
+        article_text=article_text
     )
 
     retrieved = repository.get_extraction_run(
@@ -235,4 +243,269 @@ def test_extraction_run_persists_all_impact_assessments(tmp_path):
 
     # Verify actual incident-table persistence.
     assert repository.get_summary()["total_incidents"] == 1
-    
+
+
+def test_duplicate_extraction_run_does_not_duplicate_incident_or_evidence(
+    tmp_path,
+):
+    database_path = create_database(tmp_path)
+    repository = GdeltIncidentRepository(database_path)
+
+    evidence_text = "Port operations were suspended."
+
+    incident = {
+        "incident_type": "PORT_DISRUPTION",
+        "title": "Singapore port disruption",
+        "description": evidence_text,
+        "event_country": "Singapore",
+        "event_location": "Port of Singapore",
+        "event_start_date": "2026-11-14",
+        "event_end_date": None,
+        "affected_entities": [],
+        "commodities": [],
+        "operational_impact": "PORT_OPERATIONS_DISRUPTED",
+        "evidence_status": "REPORTED",
+        "extraction_method": "RULE_BASED",
+        "extraction_version": "GDELT-INCIDENT-1.3",
+        "evidence": [
+            {
+                "evidence_type": "EVENT_DESCRIPTION",
+                "evidence_text": evidence_text,
+                "start_offset": 0,
+                "end_offset": len(evidence_text),
+            }
+        ],
+    }
+
+    arguments = {
+        "article_id": 1,
+        "content_hash": "incident-content-hash",
+        "pipeline_version": "PIPELINE-1",
+        "quality_version": "QUALITY-1",
+        "extraction_version": "EXTRACT-1",
+        "quality_status": "ACCEPTABLE",
+        "result": {
+            "status": "INCIDENTS_FOUND",
+            "incident_count": 1,
+            "incidents": [],
+        },
+        "incidents": [incident],
+        "article_text": evidence_text
+    }
+
+    first = repository.save_extraction_run(**arguments)
+    second = repository.save_extraction_run(**arguments)
+
+    # The same idempotency key must return the original extraction run.
+    assert first["run_id"] == second["run_id"]
+
+    # Exactly one extraction run must exist.
+    history = repository.get_extraction_runs(article_id=1)
+    assert history["total"] == 1
+
+    # Exactly one incident must be persisted.
+    assert repository.get_summary()["total_incidents"] == 1
+
+    # Verify incident, article link, and evidence persistence directly.
+    with sqlite3.connect(database_path) as connection:
+        incident_count = connection.execute(
+            "SELECT COUNT(*) FROM supply_chain_incidents"
+        ).fetchone()[0]
+
+        article_link_count = connection.execute(
+            "SELECT COUNT(*) FROM supply_chain_incident_articles"
+        ).fetchone()[0]
+
+        evidence_count = connection.execute(
+            "SELECT COUNT(*) FROM supply_chain_incident_evidence"
+        ).fetchone()[0]
+
+    assert incident_count == 1
+    assert article_link_count == 1
+    assert evidence_count == 1
+
+
+def test_failed_extraction_run_rolls_back_incident_and_evidence(tmp_path):
+    database_path = create_database(tmp_path)
+    repository = GdeltIncidentRepository(database_path)
+
+    # Force the final extraction-run INSERT to fail.
+    with sqlite3.connect(database_path) as connection:
+        connection.execute("""
+            CREATE TRIGGER reject_extraction_run
+            BEFORE INSERT ON supply_chain_incident_extraction_runs
+            BEGIN
+                SELECT RAISE(
+                    ABORT,
+                    'forced extraction-run insert failure'
+                );
+            END;
+        """)
+
+    evidence_text = "Port operations were suspended."
+
+    incident = {
+        "incident_type": "PORT_DISRUPTION",
+        "title": "Singapore port disruption",
+        "description": evidence_text,
+        "event_country": "Singapore",
+        "event_location": "Port of Singapore",
+        "event_start_date": "2026-11-14",
+        "event_end_date": None,
+        "affected_entities": [],
+        "commodities": [],
+        "operational_impact": "PORT_OPERATIONS_DISRUPTED",
+        "evidence_status": "REPORTED",
+        "extraction_method": "RULE_BASED",
+        "extraction_version": "GDELT-INCIDENT-1.3",
+        "evidence": [
+            {
+                "evidence_type": "EVENT_DESCRIPTION",
+                "evidence_text": evidence_text,
+                "start_offset": 0,
+                "end_offset": len(evidence_text),
+            }
+        ],
+    }
+
+    with pytest.raises(
+        sqlite3.IntegrityError,
+        match="forced extraction-run insert failure",
+    ):
+        repository.save_extraction_run(
+            article_id=1,
+            content_hash="rollback-test-hash",
+            pipeline_version="PIPELINE-1",
+            quality_version="QUALITY-1",
+            extraction_version="EXTRACT-1",
+            quality_status="ACCEPTABLE",
+            result={
+                "status": "INCIDENTS_FOUND",
+                "incident_count": 1,
+                "incidents": [],
+            },
+            incidents=[incident],
+            article_text=evidence_text,
+        )
+
+    # The entire transaction must have been rolled back.
+    with sqlite3.connect(database_path) as connection:
+        tables = [
+            "supply_chain_incidents",
+            "supply_chain_incident_articles",
+            "supply_chain_incident_evidence",
+            "supply_chain_incident_extraction_runs",
+        ]
+
+        for table in tables:
+            count = connection.execute(
+                f"SELECT COUNT(*) FROM {table}"
+            ).fetchone()[0]
+
+            assert count == 0, f"Partial records found in {table}"
+
+
+@pytest.mark.parametrize(
+    "invalid_evidence",
+    [
+        {
+            "evidence_text": "Port operations were suspended!",
+            "start_offset": 0,
+            "end_offset": 30,
+        },
+        {
+            "evidence_text": "Port operations were suspended.",
+            "start_offset": 100,
+            "end_offset": 130,
+        },
+        {
+            "evidence_text": "Port operations were suspended.",
+            "start_offset": None,
+            "end_offset": None,
+        },
+        {
+            "evidence_text": "Port operations were suspended.",
+            "start_offset": True,
+            "end_offset": 30,
+        },
+    ],
+    ids=[
+        "mismatched-evidence-text",
+        "out-of-bounds-offsets",
+        "missing-offsets",
+        "boolean-offsets",
+    ],
+)
+def test_invalid_evidence_rolls_back_entire_extraction_run(
+    tmp_path,
+    invalid_evidence,
+):
+    database_path = create_database(tmp_path)
+    repository = GdeltIncidentRepository(database_path)
+
+    article_text = "Port operations were suspended."
+    evidence_text = article_text
+
+    valid_incident = {
+        "incident_type": "PORT_DISRUPTION",
+        "title": "Valid port disruption",
+        "description": evidence_text,
+        "extraction_version": "GDELT-INCIDENT-1.3",
+        "evidence": [
+            {
+                "evidence_type": "EVENT_DESCRIPTION",
+                "evidence_text": evidence_text,
+                "start_offset": 0,
+                "end_offset": len(evidence_text),
+            }
+        ],
+    }
+
+    invalid_incident = {
+        "incident_type": "PORT_DISRUPTION",
+        "title": "Invalid port disruption",
+        "description": invalid_evidence["evidence_text"],
+        "extraction_version": "GDELT-INCIDENT-1.3",
+        "evidence": [
+            {
+                "evidence_type": "EVENT_DESCRIPTION",
+                **invalid_evidence,
+            }
+        ],
+    }
+
+    with pytest.raises(ValueError):
+        repository.save_extraction_run(
+            article_id=1,
+            content_hash="invalid-evidence-test",
+            pipeline_version="PIPELINE-1",
+            quality_version="QUALITY-1",
+            extraction_version="EXTRACT-1",
+            quality_status="ACCEPTABLE",
+            result={
+                "status": "INCIDENTS_FOUND",
+                "incident_count": 2,
+                "incidents": [],
+            },
+            incidents=[
+                valid_incident,
+                invalid_incident,
+            ],
+            article_text=article_text,
+        )
+
+    # Even the first valid incident must be rolled back.
+    with sqlite3.connect(database_path) as connection:
+        tables = [
+            "supply_chain_incidents",
+            "supply_chain_incident_articles",
+            "supply_chain_incident_evidence",
+            "supply_chain_incident_extraction_runs",
+        ]
+
+        for table in tables:
+            count = connection.execute(
+                f"SELECT COUNT(*) FROM {table}"
+            ).fetchone()[0]
+
+            assert count == 0, f"Partial records found in {table}"

@@ -250,6 +250,7 @@ class GdeltIncidentPipelineService:
                 quality_status,
                 result,
                 [],
+                article_text=article_text,
             )
 
         extraction_result = self.extraction_service.extract(
@@ -284,6 +285,7 @@ class GdeltIncidentPipelineService:
                 quality_status,
                 result,
                 [],
+                article_text=article_text,
             )
 
         if not extracted_incidents:
@@ -298,6 +300,7 @@ class GdeltIncidentPipelineService:
                 quality_status,
                 result,
                 [],
+                article_text=article_text,
             )
 
         qualifying_incidents = []
@@ -354,6 +357,7 @@ class GdeltIncidentPipelineService:
             quality_status,
             result,
             qualifying_incidents,
+            article_text=article_text,
         )
 
     def process_batch(self, limit: int = 100) -> dict[str, Any]:
