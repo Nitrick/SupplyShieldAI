@@ -18,10 +18,11 @@ import {
   IncidentSummary
 } from '../../core/models/dashboard.models';
 import { DatePipe } from '@angular/common';
+import { IncidentRiskSummaryComponent } from './incident-risk-summary';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, IncidentRiskSummaryComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })

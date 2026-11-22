@@ -58,6 +58,166 @@ class GdeltContentQualityRepository:
                 ON gdelt_article_quality_assessments(article_id)
             """)
 
+    def list_latest_assessments(
+        self,
+        limit: int = 25,
+        offset: int = 0,
+        quality_status: str | None = None,
+        quality_version: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Return the latest persisted quality assessment per article.
+
+        Historical assessments remain available through list_assessments().
+        This method is read-only and never recalculates quality.
+        """
+        if not 1 <= limit <= 100:
+            raise ValueError("Limit must be between 1 and 100.")
+
+        if offset < 0:
+            raise ValueError("Offset cannot be negative.")
+
+        cte = """
+            WITH ranked_assessments AS (
+                SELECT
+                    q.article_id,
+                    q.content_hash,
+                    q.quality_version,
+                    q.quality_status,
+                    q.assessment_json,
+                    q.assessed_at,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY q.article_id
+                        ORDER BY
+                            q.assessed_at DESC,
+                            q.quality_version DESC,
+                            q.content_hash DESC
+                    ) AS row_number
+                FROM gdelt_article_quality_assessments q
+            ),
+            latest_assessments AS (
+                SELECT *
+                FROM ranked_assessments
+                WHERE row_number = 1
+            )
+        """
+
+        conditions = []
+        parameters = []
+
+        if quality_status:
+            conditions.append("q.quality_status = ?")
+            parameters.append(quality_status)
+
+        if quality_version:
+            conditions.append("q.quality_version = ?")
+            parameters.append(quality_version)
+
+        where_clause = (
+            " WHERE " + " AND ".join(conditions)
+            if conditions
+            else ""
+        )
+
+        with self._connect() as connection:
+            total = connection.execute(
+                cte + """
+                    SELECT COUNT(*)
+                    FROM latest_assessments q
+                """ + where_clause,
+                parameters,
+            ).fetchone()[0]
+
+            rows = connection.execute(
+                cte + """
+                    SELECT
+                        q.article_id,
+                        q.content_hash,
+                        q.quality_version,
+                        q.quality_status,
+                        q.assessment_json,
+                        q.assessed_at,
+                        c.title,
+                        a.canonical_url,
+                        a.source_domain,
+                        c.fetch_status,
+                        c.fetched_at
+                    FROM latest_assessments q
+                    LEFT JOIN gdelt_article_content c
+                        ON c.article_id = q.article_id
+                    LEFT JOIN gdelt_source_articles a
+                        ON a.article_id = q.article_id
+                """ + where_clause + """
+                    ORDER BY q.assessed_at DESC, q.article_id DESC
+                    LIMIT ? OFFSET ?
+                """,
+                [*parameters, limit, offset],
+            ).fetchall()
+
+        assessments = []
+
+        for row in rows:
+            assessment = json.loads(row["assessment_json"])
+
+            assessments.append({
+                **assessment,
+                "article_id": row["article_id"],
+                "title": row["title"],
+                "canonical_url": row["canonical_url"],
+                "source_domain": row["source_domain"],
+                "fetch_status": row["fetch_status"],
+                "fetched_at": row["fetched_at"],
+                "content_hash": row["content_hash"],
+                "quality_version": row["quality_version"],
+                "quality_status": row["quality_status"],
+                "assessed_at": row["assessed_at"],
+            })
+
+        return {
+            "total": total,
+            "total_returned": len(assessments),
+            "limit": limit,
+            "offset": offset,
+            "assessments": assessments,
+        }
+    def list_assessments(
+        self,
+        article_id: int,
+    ) -> list[dict[str, Any]]:
+        """
+        Return all persisted quality assessments for an article.
+
+        Read-only: does not calculate or save assessments.
+        Results are ordered newest first.
+        """
+        with self._connect() as connection:
+            rows = connection.execute("""
+                SELECT
+                    content_hash,
+                    quality_version,
+                    quality_status,
+                    assessment_json,
+                    assessed_at
+                FROM gdelt_article_quality_assessments
+                WHERE article_id = ?
+                ORDER BY assessed_at DESC, quality_version DESC
+            """, (article_id,)).fetchall()
+
+        assessments = []
+
+        for row in rows:
+            assessment = json.loads(row["assessment_json"])
+
+            assessments.append({
+                **assessment,
+                "article_id": article_id,
+                "content_hash": row["content_hash"],
+                "quality_version": row["quality_version"],
+                "quality_status": row["quality_status"],
+                "assessed_at": row["assessed_at"],
+            })
+
+        return assessments
     def get_assessment(
         self,
         article_id: int,

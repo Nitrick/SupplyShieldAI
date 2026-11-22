@@ -1,4 +1,4 @@
-﻿import sqlite3
+import sqlite3
 
 from app.repositories.gdelt.gdelt_repository import GdeltRepository
 from app.repositories.gdelt.article_content_repository import (
@@ -521,4 +521,91 @@ def test_get_articles_for_analysis_reassesses_changed_versions(tmp_path):
     )
 
     assert [item["article_id"] for item in selected] == [1, 2]
+
+
+
+def test_incident_candidate_count_requires_current_positive_context(tmp_path):
+    database_path = tmp_path / "candidate_count.db"
+
+    GdeltRepository(database_path)
+    GdeltArticleContentRepository(database_path)
+    GdeltContentQualityRepository(database_path)
+    repository = GdeltContextAnalysisRepository(database_path)
+
+    assessed_at = "2026-11-20T10:00:00+00:00"
+    quality_version = "GDELT-CONTENT-QUALITY-1.2"
+
+    cases = [
+        ("POTENTIAL_SUPPLY_CHAIN_RELEVANCE", "GDELT-CONTEXT-2.0"),
+        ("NOT_SUPPLY_CHAIN_RELEVANT", "GDELT-CONTEXT-2.0"),
+        ("POTENTIAL_SUPPLY_CHAIN_RELEVANCE", "GDELT-CONTEXT-1.9"),
+    ]
+
+    with sqlite3.connect(database_path) as connection:
+        for index, (context_status, context_version) in enumerate(
+            cases, start=1
+        ):
+            article_id = connection.execute(
+                """
+                INSERT INTO gdelt_source_articles (
+                    canonical_url, source_domain
+                ) VALUES (?, ?)
+                """,
+                (
+                    f"https://example.com/candidate-{index}",
+                    "example.com",
+                ),
+            ).lastrowid
+
+            connection.execute(
+                """
+                INSERT INTO gdelt_article_content (
+                    article_id, fetch_status, title,
+                    extracted_text, fetched_at
+                ) VALUES (?, 'FETCHED', ?, ?, ?)
+                """,
+                (
+                    article_id,
+                    f"Article {index}",
+                    "Article content",
+                    assessed_at,
+                ),
+            )
+
+            connection.execute(
+                """
+                INSERT INTO gdelt_article_quality_assessments (
+                    article_id, content_hash, quality_version,
+                    quality_status, assessment_json, assessed_at
+                ) VALUES (?, ?, ?, 'ACCEPTABLE', '{}', ?)
+                """,
+                (
+                    article_id,
+                    f"hash-{index}",
+                    quality_version,
+                    assessed_at,
+                ),
+            )
+
+            connection.execute(
+                """
+                INSERT INTO gdelt_article_context (
+                    article_id, context_status, supply_chain_score,
+                    disruption_score, evidence_json, reason, rule_version,
+                    assessed_at, eligibility_status, quality_status,
+                    quality_version, quality_assessed_at, eligibility_reason
+                ) VALUES (?, ?, 2, 1, '{}', 'test', ?, ?,
+                          'ELIGIBLE', 'ACCEPTABLE', ?, ?, 'quality accepted')
+                """,
+                (
+                    article_id,
+                    context_status,
+                    context_version,
+                    assessed_at,
+                    quality_version,
+                    assessed_at,
+                ),
+            )
+
+    assert repository.get_incident_candidate_count(quality_version) == 1
 

@@ -24,6 +24,11 @@ export const routes: Routes = [
           import('./features/intelligence/intelligence').then(m => m.Intelligence)
       },
       {
+        path: 'content-quality',
+        loadComponent: () =>
+          import('./features/content-quality/content-quality').then(m => m.ContentQuality)
+      },
+      {
         path: 'risk-management',
         loadComponent: () =>
           import('./features/risk-management/risk-management').then(m => m.RiskManagement)

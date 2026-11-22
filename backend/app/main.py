@@ -12,6 +12,7 @@ from app.api.routes.recovery import router as recovery_router
 from app.api.routes.documents import router as documents_router
 
 from app.api.routes.gdelt import router as gdelt_router
+from app.api.routes.incident_risks import router as incident_risks_router
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -40,6 +41,7 @@ app.include_router(dashboard_router, prefix="/api")
 app.include_router(recovery_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(gdelt_router, prefix="/api")
+app.include_router(incident_risks_router, prefix="/api")
 
 @app.get("/")
 def root():

@@ -42,7 +42,16 @@
       <span>Global Intelligence</span>
     </a>
 
-    <a routerLink="/risk-management" routerLinkActive="active"
+        <a routerLink="/content-quality" routerLinkActive="active"
+       (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 4H20V20H4Z"/>
+        <path d="M8 8H16M8 12H16M8 16H13"/>
+        <path d="M17 15L19 17L22 13"/>
+      </svg>
+      <span>Content Quality</span>
+    </a>
+<a routerLink="/risk-management" routerLinkActive="active"
        (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M12 3L21 20H3L12 3Z"/>

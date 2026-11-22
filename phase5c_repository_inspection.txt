@@ -1,0 +1,1208 @@
+
+==========================================================================================
+CORRELATION REPOSITORY
+==========================================================================================
+FILE: backend\app\repositories\incident_correlation_repository.py
+SIZE: 21563 characters
+AST PARSE: PASSED
+
+CLASS: IncidentCorrelationRepository
+
+METHOD: __init__
+def __init__(self, database_path: Path):
+        self.database_path = Path(database_path)
+        self.database_path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+        self._initialize_database()
+
+METHOD: _connect
+def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.database_path)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        return connection
+
+METHOD: _now
+
+METHOD: _validate
+
+METHOD: _json
+
+METHOD: _stable_id
+
+METHOD: _initialize_database
+def _initialize_database(self) -> None:
+        with self._connect() as connection:
+            connection.executescript("""
+                CREATE TABLE IF NOT EXISTS incident_entity_correlations (
+                    correlation_id TEXT PRIMARY KEY,
+                    incident_id TEXT NOT NULL,
+                    entity_type TEXT NOT NULL,
+                    entity_id TEXT NOT NULL,
+                    match_type TEXT NOT NULL,
+                    match_strength TEXT NOT NULL,
+                    matched_attributes_json TEXT NOT NULL DEFAULT '{}',
+                    matching_rule_version TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+
+                    UNIQUE (
+                        incident_id,
+                        entity_type,
+                        entity_id,
+                        matching_rule_version
+                    ),
+
+                    FOREIGN KEY (incident_id)
+                        REFERENCES supply_chain_incidents(incident_id)
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_incident_entity_correlations_incident
+                ON incident_entity_correlations(incident_id);
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_incident_entity_correlations_entity
+                ON incident_entity_correlations(entity_type, entity_id);
+
+
+                CREATE TABLE IF NOT EXISTS operational_risk_assessments (
+                    assessment_id TEXT PRIMARY KEY,
+                    incident_id TEXT NOT NULL,
+                    correlation_id TEXT,
+                    entity_type TEXT NOT NULL,
+                    entity_id TEXT NOT NULL,
+                    incident_status TEXT NOT NULL,
+                    correlation_status TEXT NOT NULL,
+                    assessment_status TEXT NOT NULL DEFAULT 'ASSESSED',
+                    exposure_level TEXT NOT NULL,
+                    risk_severity TEXT NOT NULL,
+                    assessment_version TEXT NOT NULL,
+                    assessment_reason TEXT NOT NULL,
+                    assessed_at TEXT NOT NULL,
+
+                    UNIQUE (
+                        incident_id,
+                        entity_type,
+                        entity_id,
+                        assessment_version
+                    ),
+
+                    FOREIGN KEY (incident_id)
+                        REFERENCES supply_chain_incidents(incident_id),
+
+                    FOREIGN KEY (correlation_id)
+                        REFERENCES incident_entity_correlations(correlation_id)
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_operational_risk_assessments_incident
+                ON operational_risk_assessments(incident_id);
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_operational_risk_assessments_entity
+                ON operational_risk_assessments(entity_type, entity_id);
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_operational_risk_assessments_severity
+                ON operational_risk_assessments(risk_severity);
+
+
+                CREATE TABLE IF NOT EXISTS risk_assessment_evidence (
+                    evidence_id TEXT PRIMARY KEY,
+                    assessment_id TEXT NOT NULL,
+                    evidence_source TEXT NOT NULL,
+                    source_reference_id TEXT NOT NULL,
+                    evidence_type TEXT NOT NULL,
+                    evidence_details_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL,
+
+                    UNIQUE (
+                        assessment_id,
+                        evidence_source,
+                        source_reference_id,
+                        evidence_type
+                    ),
+
+                    FOREIGN KEY (assessment_id)
+                        REFERENCES operational_risk_assessments(assessment_id)
+                        ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_risk_assessment_evidence_assessment
+                ON risk_assessment_evidence(assessment_id);
+            """)
+
+            # Idempotent migration for databases created before assessment_status.
+            assessment_columns = {
+                row["name"]
+                for row in connection.execute(
+                    "PRAGMA table_info(operational_risk_assessments)"
+                ).fetchall()
+            }
+            if "assessment_status" not in assessment_columns:
+                connection.execute("""
+                    ALTER TABLE operational_risk_assessments
+                    ADD COLUMN assessment_status TEXT NOT NULL DEFAULT 'ASSESSED'
+                """)
+
+METHOD: save_correlation
+def save_correlation(
+        self,
+        *,
+        incident_id: str,
+        entity_type: str,
+        entity_id: str,
+        match_type: str,
+        match_strength: str,
+        matched_attributes: dict[str, Any] | None = None,
+        matching_rule_version: str = MATCHING_RULE_VERSION,
+    ) -> str:
+        self._validate(entity_type, ENTITY_TYPES, "entity_type")
+        self._validate(match_type, MATCH_TYPES, "match_type")
+        self._validate(match_strength, MATCH_STRENGTHS, "match_strength")
+
+        if not isinstance(matching_rule_version, str) or not matching_rule_version.strip():
+            raise ValueError("matching_rule_version is required.")
+
+        if not incident_id or not entity_id:
+            raise ValueError("incident_id and entity_id are required.")
+
+        attributes_json = self._json(matched_attributes or {})
+
+        correlation_key = (
+            f"{incident_id}|{entity_type}|{entity_id}|"
+            f"{matching_rule_version}"
+        )
+
+        correlation_id = self._stable_id(
+            "incident-correlation",
+            correlation_key,
+        )
+
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+
+            connection.execute("""
+                INSERT OR IGNORE INTO incident_entity_correlations (
+                    correlation_id,
+                    incident_id,
+                    entity_type,
+                    entity_id,
+                    match_type,
+                    match_strength,
+                    matched_attributes_json,
+                    matching_rule_version,
+                    created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                correlation_id,
+                incident_id,
+                entity_type,
+                entity_id,
+                match_type,
+                match_strength,
+                attributes_json,
+                matching_rule_version,
+                self._now(),
+            ))
+
+            existing = connection.execute("""
+                SELECT correlation_id
+                FROM incident_entity_correlations
+                WHERE incident_id = ?
+                  AND entity_type = ?
+                  AND entity_id = ?
+                  AND matching_rule_version = ?
+            """, (
+                incident_id,
+                entity_type,
+                entity_id,
+                matching_rule_version,
+            )).fetchone()
+
+            if existing is None:
+                raise RuntimeError("Correlation persistence failed.")
+
+            return existing["correlation_id"]
+
+METHOD: get_correlation
+
+METHOD: list_correlations
+
+METHOD: save_assessment
+def save_assessment(
+        self,
+        *,
+        incident_id: str,
+        entity_type: str,
+        entity_id: str,
+        incident_status: str,
+        correlation_status: str,
+        exposure_level: str,
+        risk_severity: str,
+        assessment_reason: str,
+        assessment_status: str = "ASSESSED",
+        correlation_id: str | None = None,
+        evidence: list[dict[str, Any]] | None = None,
+        assessment_version: str = ASSESSMENT_VERSION,
+    ) -> str:
+        self._validate(entity_type, ENTITY_TYPES, "entity_type")
+        self._validate(
+            incident_status,
+            INCIDENT_STATUSES,
+            "incident_status",
+        )
+        self._validate(
+            correlation_status,
+            CORRELATION_STATUSES,
+            "correlation_status",
+        )
+        self._validate(exposure_level, EXPOSURE_LEVELS, "exposure_level")
+        self._validate(risk_severity, RISK_SEVERITIES, "risk_severity")
+        self._validate(assessment_status, ASSESSMENT_STATUSES, "assessment_status")
+
+        if not isinstance(assessment_version, str) or not assessment_version.strip():
+            raise ValueError("assessment_version is required.")
+
+        if not incident_id or not entity_id:
+            raise ValueError("incident_id and entity_id are required.")
+
+        if not assessment_reason:
+            raise ValueError("assessment_reason is required.")
+
+        evidence_items = evidence or []
+
+        # Validate all evidence before opening the write transaction.
+        for item in evidence_items:
+            self._validate(
+                item.get("evidence_source"),
+                EVIDENCE_SOURCES,
+                "evidence_source",
+            )
+            if not item.get("source_reference_id"):
+                raise ValueError("Evidence source_reference_id is required.")
+            if not item.get("evidence_type"):
+                raise ValueError("Evidence evidence_type is required.")
+
+            self._json(item.get("evidence_details", {}))
+
+        assessment_key = (
+            f"{incident_id}|{entity_type}|{entity_id}|{assessment_version}"
+        )
+
+        assessment_id = self._stable_id(
+            "operational-risk-assessment",
+            assessment_key,
+        )
+
+        now = self._now()
+
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+
+            # A supplied correlation must belong to this exact incident/entity pair.
+            if correlation_id is not None:
+                correlation = connection.execute("""
+                    SELECT incident_id, entity_type, entity_id
+                    FROM incident_entity_correlations
+                    WHERE correlation_id = ?
+                """, (correlation_id,)).fetchone()
+
+                if correlation is None:
+                    raise ValueError("correlation_id does not reference an existing correlation.")
+                if (
+                    correlation["incident_id"] != incident_id
+                    or correlation["entity_type"] != entity_type
+                    or correlation["entity_id"] != entity_id
+                ):
+                    raise ValueError(
+                        "correlation_id must belong to the same incident, entity type, and entity ID."
+                    )
+
+            connection.execute("""
+                INSERT INTO operational_risk_assessments (
+                    assessment_id,
+                    incident_id,
+                    correlation_id,
+                    entity_type,
+                    entity_id,
+                    incident_status,
+                    correlation_status,
+                    assessment_status,
+                    exposure_level,
+                    risk_severity,
+                    assessment_version,
+                    assessment_reason,
+                    assessed_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+
+                ON CONFLICT (
+                    incident_id,
+                    entity_type,
+                    entity_id,
+                    assessment_version
+                )
+                DO UPDATE SET
+                    correlation_id = excluded.correlation_id,
+                    incident_status = excluded.incident_status,
+                    correlation_status = excluded.correlation_status,
+                    assessment_status = excluded.assessment_status,
+                    exposure_level = excluded.exposure_level,
+                    risk_severity = excluded.risk_severity,
+                    assessment_reason = excluded.assessment_reason,
+                    assessed_at = excluded.assessed_at
+            """, (
+                assessment_id,
+                incident_id,
+                correlation_id,
+                entity_type,
+                entity_id,
+                incident_status,
+                correlation_status,
+                assessment_status,
+                exposure_level,
+                risk_severity,
+                assessment_version,
+                assessment_reason,
+                now,
+            ))
+
+            # Evidence is replaced atomically with the assessment version.
+            connection.execute("""
+                DELETE FROM risk_assessment_evidence
+                WHERE assessment_id = ?
+            """, (assessment_id,))
+
+            for item in evidence_items:
+                evidence_key = (
+                    f"{assessment_id}|{item['evidence_source']}|"
+                    f"{item['source_reference_id']}|{item['evidence_type']}"
+                )
+
+                evidence_id = self._stable_id(
+                    "risk-assessment-evidence",
+                    evidence_key,
+                )
+
+                connection.execute("""
+                    INSERT INTO risk_assessment_evidence (
+                        evidence_id,
+                        assessment_id,
+                        evidence_source,
+                        source_reference_id,
+                        evidence_type,
+                        evidence_details_json,
+                        created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    evidence_id,
+                    assessment_id,
+                    item["evidence_source"],
+                    item["source_reference_id"],
+                    item["evidence_type"],
+                    self._json(item.get("evidence_details", {})),
+                    now,
+                ))
+
+        return assessment_id
+
+METHOD: get_assessment
+
+METHOD: list_assessments
+
+METHOD: get_summary
+
+SQL TABLE DEFINITION:
+CREATE TABLE IF NOT EXISTS incident_entity_correlations (
+                    correlation_id TEXT PRIMARY KEY,
+                    incident_id TEXT NOT NULL,
+                    entity_type TEXT NOT NULL,
+                    entity_id TEXT NOT NULL,
+                    match_type TEXT NOT NULL,
+                    match_strength TEXT NOT NULL,
+                    matched_attributes_json TEXT NOT NULL DEFAULT '{}',
+                    matching_rule_version TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+
+                    UNIQUE (
+                        incident_id,
+                        entity_type,
+                        entity_id,
+                        matching_rule_version
+                    ),
+
+                    FOREIGN KEY (incident_id)
+                        REFERENCES supply_chain_incidents(incident_id)
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_incident_entity_correlations_incident
+                ON incident_entity_correlations(incident_id);
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_incident_entity_correlations_entity
+                ON incident_entity_correlations(entity_type, entity_id);
+
+
+                CREATE TABLE IF NOT EXISTS operational_risk_assessments (
+                    assessment_id TEXT PRIMARY KEY,
+                    incident_id TEXT NOT NULL,
+                    correlation_id TEXT,
+                    entity_type TEXT NOT NULL,
+                    entity_id TEXT NOT NULL,
+                    incident_status TEXT NOT NULL,
+                    correlation_status TEXT NOT NULL,
+                    assessment_status TEXT NOT NULL DEFAULT 'ASSESSED',
+                    exposure_level TEXT NOT NULL,
+                    risk_severity TEXT NOT NULL,
+                    assessment_version TEXT NOT NULL,
+                    assessment_reason TEXT NOT NULL,
+                    assessed_at TEXT NOT NULL,
+
+                    UNIQUE (
+                        incident_id,
+                        entity_type,
+                        entity_id,
+                        assessment_version
+                    ),
+
+                    FOREIGN KEY (incident_id)
+                        REFERENCES supply_chain_incidents(incident_id),
+
+                    FOREIGN KEY (correlation_id)
+                        REFERENCES incident_entity_correlations(correlation_id)
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_operational_risk_assessments_incident
+                ON operational_risk_assessments(incident_id);
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_operational_risk_assessments_entity
+                ON operational_risk_assessments(entity_type, entity_id);
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_operational_risk_assessments_severity
+                ON operational_risk_assessments(risk_severity);
+
+
+                CREATE TABLE IF NOT EXISTS risk_assessment_evidence (
+                    evidence_id TEXT PRIMARY KEY,
+                    assessment_id TEXT NOT NULL,
+                    evidence_source TEXT NOT NULL,
+                    source_reference_id TEXT NOT NULL,
+                    evidence_type TEXT NOT NULL,
+                    evidence_details_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL,
+
+                    UNIQUE (
+                        assessment_id,
+                        evidence_source,
+                        source_reference_id,
+                        evidence_type
+                    ),
+
+                    FOREIGN KEY (assessment_id)
+                        REFERENCES operational_risk_assessments(assessment_id)
+                        ON DELETE CASCADE
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_risk_assessment_evidence_assessment
+                ON risk_assessment_evidence(assessment_id);
+
+==========================================================================================
+CORRELATION SERVICE
+==========================================================================================
+FILE: backend\app\services\incident_correlation_service.py
+SIZE: 14336 characters
+AST PARSE: PASSED
+
+CLASS: IncidentCorrelationService
+
+METHOD: correlate_incident
+def correlate_incident(
+        self,
+        incident: dict,
+        operational_data: dict,
+    ) -> list[dict]:
+        if not isinstance(incident, dict):
+            raise TypeError("incident must be a dictionary")
+        if not isinstance(operational_data, dict):
+            raise TypeError("operational_data must be a dictionary")
+
+        incident_id = incident.get("incident_id") or incident.get("incidentId")
+        if not incident_id:
+            raise ValueError("incident_id is required")
+
+        status = _incident_status(incident)
+
+        # An event without a supply-chain impact must not create exposure.
+        if status == "EVENT_ONLY":
+            return []
+
+        suppliers = [
+            item for item in operational_data.get("suppliers", [])
+            if isinstance(item, dict) and _is_active_supplier(item)
+        ]
+        products = [
+            item for item in operational_data.get("products", [])
+            if isinstance(item, dict)
+        ]
+        locations = [
+            item for item in operational_data.get("locations", [])
+            if isinstance(item, dict)
+        ]
+        shipments = [
+            item for item in operational_data.get("shipments", [])
+            if isinstance(item, dict)
+        ]
+        supplier_products = [
+            item for item in operational_data.get("supplierProducts", [])
+            if isinstance(item, dict)
+        ]
+
+        entity_collections = {
+            "SUPPLIER": (
+                suppliers, "supplierId", ("name",)
+            ),
+            "PRODUCT": (
+                products, "productId", ("name", "sku", "category")
+            ),
+            "LOCATION": (
+                locations, "locationId", ("name",)
+            ),
+            "SHIPMENT": (
+                shipments, "shipmentId", ()
+            ),
+        }
+
+        candidates: dict[tuple, dict] = {}
+
+        def add_candidate(
+            entity_type: str,
+            entity: dict,
+            match_type: str,
+            evidence: list[dict],
+            ambiguous: bool = False,
+        ) -> None:
+            id_fields = {
+                "SUPPLIER": "supplierId",
+                "PRODUCT": "productId",
+                "LOCATION": "locationId",
+                "SHIPMENT": "shipmentId",
+            }
+            entity_id = entity.get(id_fields[entity_type])
+            if not entity_id:
+                return
+
+            name = entity.get("name") or str(entity_id)
+            key = (entity_type, str(entity_id))
+            existing = candidates.get(key)
+
+            candidate = {
+                "incident_id": str(incident_id),
+                "entity_type": entity_type,
+                "entity_id": str(entity_id),
+                "entity_name": str(name),
+                "incident_status": status,
+                "match_type": match_type,
+                "strength": _STRENGTH[match_type],
+                "correlation_status": "REVIEW_REQUIRED",
+                "matching_rule_version": MATCHING_RULE_VERSION,
+                "ambiguous": ambiguous,
+                "evidence": evidence,
+            }
+
+            if existing is None or (
+                _RULE_PRIORITY[match_type]
+                < _RULE_PRIORITY[existing["match_type"]]
+            ):
+                candidates[key] = candidate
+            elif _RULE_PRIORITY[match_type] == _RULE_PRIORITY[
+                existing["match_type"]
+            ]:
+                existing["evidence"].extend(evidence)
+                existing["ambiguous"] = (
+                    existing["ambiguous"] or ambiguous
+                )
+
+        affected = _affected_entities(incident)
+
+        # Rule 1: exact entity ID or exact full name.
+        for affected_entity in affected:
+            target_name = _normalise(affected_entity["name"])
+            target_type = affected_entity["type"]
+
+            matches = []
+            for kind, (collection, id_field, name_fields) in (
+                entity_collections.items()
+            ):
+                if target_type and target_type != kind:
+                    continue
+
+                for entity in collection:
+                    identifiers = [entity.get(id_field)]
+                    identifiers.extend(
+                        entity.get(field) for field in name_fields
+                    )
+                    if any(
+                        target_name
+                        and target_name == _normalise(value)
+                        for value in identifiers
+                    ):
+                        matches.append((kind, entity))
+
+            ambiguous = len(matches) > 1
+            for kind, entity in matches:
+                add_candidate(
+                    kind,
+                    entity,
+                    "EXACT_ENTITY",
+                    [{
+                        "source": "GDELT",
+                        "field": "affected_entities",
+                        "value": affected_entity["name"],
+                        "matched_field": "entity_id_or_name",
+                    }],
+                    ambiguous=ambiguous,
+                )
+
+        # Rule 2: commodity + country, through supplier-product links.
+        event_country = _normalise(incident.get("event_country"))
+        commodities = _commodities(incident)
+        products_by_id = {
+            str(item.get("productId")): item
+            for item in products if item.get("productId")
+        }
+        suppliers_by_id = {
+            str(item.get("supplierId")): item
+            for item in suppliers if item.get("supplierId")
+        }
+
+        for link in supplier_products:
+            product = products_by_id.get(str(link.get("productId")))
+            supplier = suppliers_by_id.get(str(link.get("supplierId")))
+            if not product or not supplier or not event_country:
+                continue
+            if _normalise(supplier.get("country")) != event_country:
+                continue
+
+            product_fields = (
+                product.get("name"),
+                product.get("sku"),
+                product.get("category"),
+            )
+            matched_commodities = [
+                commodity for commodity in commodities
+                if any(
+                    _contains_exact_phrase(field, commodity)
+                    for field in product_fields
+                )
+            ]
+            if not matched_commodities:
+                continue
+
+            add_candidate(
+                "SUPPLIER",
+                supplier,
+                "COMMODITY_COUNTRY",
+                [
+                    {
+                        "source": "GDELT",
+                        "field": "commodities",
+                        "value": matched_commodities,
+                    },
+                    {
+                        "source": "OPERATIONAL",
+                        "field": "supplierProducts",
+                        "value": str(link.get("supplierProductId") or ""),
+                        "product_id": str(link.get("productId")),
+                    },
+                    {
+                        "source": "SUPPLIER",
+                        "field": "country",
+                        "value": supplier.get("country"),
+                    },
+                ],
+            )
+
+        # Rule 3: exact operating location name.
+        event_location = _normalise(incident.get("event_location"))
+        if event_location:
+            matching_locations = [
+                location for location in locations
+                if event_location == _normalise(location.get("name"))
+            ]
+            ambiguous = len(matching_locations) > 1
+            for location in matching_locations:
+                add_candidate(
+                    "LOCATION",
+                    location,
+                    "EXACT_LOCATION",
+                    [{
+                        "source": "GDELT",
+                        "field": "event_location",
+                        "value": incident.get("event_location"),
+                        "matched_field": "location.name",
+                    }],
+                    ambiguous=ambiguous,
+                )
+
+        # Rule 4: country-only supplier exposure. This is weak evidence.
+        if event_country:
+            for supplier in suppliers:
+                if _normalise(supplier.get("country")) == event_country:
+                    add_candidate(
+                        "SUPPLIER",
+                        supplier,
+                        "SUPPLIER_COUNTRY",
+                        [{
+                            "source": "GDELT",
+                            "field": "event_country",
+                            "value": incident.get("event_country"),
+                            "matched_field": "supplier.country",
+                            "limitation": (
+                                "Geographic overlap only; does not prove "
+                                "that this supplier is affected."
+                            ),
+                        }],
+                    )
+
+        results = list(candidates.values())
+
+        for candidate in results:
+            if status == "CONFIRMED" and not candidate["ambiguous"]:
+                candidate["correlation_status"] = "MATCHED"
+            else:
+                candidate["correlation_status"] = "REVIEW_REQUIRED"
+
+            candidate["explanation"] = self._explain(candidate)
+
+        return sorted(
+            results,
+            key=lambda item: (
+                _RULE_PRIORITY[item["match_type"]],
+                item["entity_type"],
+                item["entity_id"],
+            ),
+        )
+
+METHOD: _explain
+
+==========================================================================================
+OPERATIONAL EXPOSURE SERVICE
+==========================================================================================
+FILE: backend\app\services\operational_exposure_service.py
+SIZE: 20685 characters
+AST PARSE: PASSED
+
+CLASS: OperationalExposureService
+
+METHOD: assess
+def assess(
+        self,
+        candidate: dict[str, Any],
+        operational_data: dict[str, Any],
+        *,
+        as_of: datetime | None = None,
+        max_inventory_age_days: int | None = None,
+    ) -> dict[str, Any]:
+
+        if max_inventory_age_days is not None and max_inventory_age_days < 0:
+            raise ValueError("max_inventory_age_days cannot be negative.")
+
+        if as_of is not None:
+            as_of = self._aware(as_of)
+
+        evidence: list[dict[str, Any]] = []
+        seen: set[tuple[str, str, str]] = set()
+
+        def rows(collection: str) -> list[dict[str, Any]]:
+            value = operational_data.get(collection, [])
+            return value if isinstance(value, list) else []
+
+        def add(source: str, reference_id: Any, evidence_type: str,
+                details: dict[str, Any]) -> None:
+            if reference_id is None:
+                return
+            reference = str(reference_id)
+            key = (source, reference, evidence_type)
+            if key in seen:
+                return
+            seen.add(key)
+            evidence.append({
+                "source": source,
+                "source_reference_id": reference,
+                "evidence_type": evidence_type,
+                "details": details,
+            })
+
+        suppliers = rows("suppliers")
+        products = rows("products")
+        supplier_products = rows("supplierProducts")
+        purchase_orders = rows("purchaseOrders")
+        shipments = rows("shipments")
+        inventory = rows("inventory")
+        locations = rows("locations")
+        bom = rows("billOfMaterials")
+        production_orders = rows("productionOrders")
+
+        entity_type = str(candidate.get("entity_type", "")).upper()
+        entity_id = candidate.get("entity_id")
+        entity_name = candidate.get("entity_name")
+        match_type = str(candidate.get("match_type", "")).upper()
+
+        supplier_by_id = {
+            item.get("supplierId"): item for item in suppliers
+            if item.get("supplierId") is not None
+        }
+        product_by_id = {
+            item.get("productId"): item for item in products
+            if item.get("productId") is not None
+        }
+        po_by_id = {
+            item.get("purchaseOrderId"): item for item in purchase_orders
+            if item.get("purchaseOrderId") is not None
+        }
+
+        related_product_ids: set[str] = set()
+        related_po_ids: set[str] = set()
+        related_supplier_ids: set[str] = set()
+        related_finished_product_ids: set[str] = set()
+        related_location_ids: set[str] = set()
+
+        if entity_type == "SUPPLIER":
+            supplier = supplier_by_id.get(entity_id)
+            if supplier:
+                related_supplier_ids.add(str(entity_id))
+                add("SUPPLIER", entity_id, "SUPPLIER_RECORD", {
+                    "name": supplier.get("name"),
+                    "country": supplier.get("country"),
+                    "status": supplier.get("status"),
+                })
+
+            for link in supplier_products:
+                if link.get("supplierId") == entity_id:
+                    product_id = link.get("productId")
+                    if product_id is not None:
+                        related_product_ids.add(str(product_id))
+                    add("SUPPLIER", link.get("supplierProductId"),
+                        "SUPPLIER_PRODUCT_LINK", {
+                            "supplierId": link.get("supplierId"),
+                            "productId": product_id,
+                            "leadTimeDays": link.get("leadTimeDays"),
+                        })
+
+            for po in purchase_orders:
+                if po.get("supplierId") == entity_id:
+                    po_id = po.get("purchaseOrderId")
+                    if po_id is not None:
+                        related_po_ids.add(str(po_id))
+                    add("SUPPLIER", po_id, "PURCHASE_ORDER", {
+                        "supplierId": po.get("supplierId"),
+                        "status": po.get("status"),
+                        "expectedDate": po.get("expectedDate"),
+                    })
+
+        elif entity_type == "PRODUCT":
+            product = product_by_id.get(entity_id)
+            if product:
+                related_product_ids.add(str(entity_id))
+                add("OPERATIONAL", entity_id, "PRODUCT_RECORD", {
+                    "name": product.get("name"),
+                    "category": product.get("category"),
+                    "sku": product.get("sku"),
+                })
+
+            for link in supplier_products:
+                if link.get("productId") == entity_id:
+                    supplier_id = link.get("supplierId")
+                    if supplier_id is not None:
+                        related_supplier_ids.add(str(supplier_id))
+                    add("SUPPLIER", link.get("supplierProductId"),
+                        "SUPPLIER_PRODUCT_LINK", {
+                            "supplierId": supplier_id,
+                            "productId": entity_id,
+                            "leadTimeDays": link.get("leadTimeDays"),
+                        })
+
+            for po in purchase_orders:
+                po_items = po.get("items", [])
+                contains_product = (
+                    po.get("productId") == entity_id
+                    or any(
+                        item.get("productId") == entity_id
+                        for item in po_items if isinstance(item, dict)
+                    )
+                )
+                if contains_product:
+                    po_id = po.get("purchaseOrderId")
+                    if po_id is not None:
+                        related_po_ids.add(str(po_id))
+                    if po.get("supplierId") is not None:
+                        related_supplier_ids.add(str(po["supplierId"]))
+                    add("SUPPLIER", po_id, "PRODUCT_PURCHASE_ORDER", {
+                        "supplierId": po.get("supplierId"),
+                        "status": po.get("status"),
+                        "expectedDate": po.get("expectedDate"),
+                    })
+
+            for component in bom:
+                if component.get("componentProductId") == entity_id:
+                    finished_id = component.get("finishedProductId")
+                    if finished_id is not None:
+                        related_finished_product_ids.add(str(finished_id))
+                    add("PRODUCTION", component.get("billOfMaterialId")
+                        or f"{component.get('finishedProductId')}:{entity_id}",
+                        "BOM_COMPONENT_DEPENDENCY", {
+                            "componentProductId": entity_id,
+                            "finishedProductId": finished_id,
+                            "quantityPerUnit": component.get("quantityPerUnit"),
+                        })
+
+        elif entity_type == "LOCATION":
+            related_location_ids.add(str(entity_id))
+            location = next(
+                (item for item in locations
+                 if item.get("locationId") == entity_id),
+                None,
+            )
+            if location:
+                add("OPERATIONAL", entity_id, "LOCATION_RECORD", {
+                    "name": location.get("name"),
+                    "type": location.get("type"),
+                    "country": location.get("country"),
+                })
+
+        elif entity_type == "SHIPMENT":
+            shipment = next(
+                (item for item in shipments
+                 if item.get("shipmentId") == entity_id),
+                None,
+            )
+            if shipment:
+                po_id = shipment.get("purchaseOrderId")
+                if po_id is not None:
+                    related_po_ids.add(str(po_id))
+                destination = shipment.get("destinationLocationId")
+                if destination is not None:
+                    related_location_ids.add(str(destination))
+                for item in shipment.get("items", []):
+                    if isinstance(item, dict) and item.get("productId") is not None:
+                        related_product_ids.add(str(item["productId"]))
+                add("SHIPMENT", entity_id, "SHIPMENT_RECORD", {
+                    "purchaseOrderId": po_id,
+                    "status": shipment.get("status"),
+                    "destinationLocationId": destination,
+                    "estimatedArrivalDate": shipment.get("estimatedArrivalDate"),
+                    "actualArrivalDate": shipment.get("actualArrivalDate"),
+                    "items": shipment.get("items", []),
+                })
+            else:
+                # A missing shipment record is not silently treated as a match.
+                pass
+
+        else:
+            raise ValueError(f"Unsupported entity_type: {entity_type!r}")
+
+        # Resolve purchase orders to suppliers, regardless of the starting entity.
+        for po_id in list(related_po_ids):
+            po = po_by_id.get(po_id)
+            if po and po.get("supplierId") is not None:
+                related_supplier_ids.add(str(po["supplierId"]))
+
+        # Trace purchase orders to shipments and their product lines.
+        for shipment in shipments:
+            shipment_po_id = shipment.get("purchaseOrderId")
+            if shipment_po_id is not None and str(shipment_po_id) in related_po_ids:
+                shipment_id = shipment.get("shipmentId")
+                add("SHIPMENT", shipment_id, "PURCHASE_ORDER_SHIPMENT", {
+                    "purchaseOrderId": shipment_po_id,
+                    "status": shipment.get("status"),
+                    "destinationLocationId": shipment.get("destinationLocationId"),
+                    "estimatedArrivalDate": shipment.get("estimatedArrivalDate"),
+                    "items": shipment.get("items", []),
+                })
+                for item in shipment.get("items", []):
+                    if isinstance(item, dict) and item.get("productId") is not None:
+                        related_product_ids.add(str(item["productId"]))
+
+        # Include supplier and product records discovered through relationships.
+        for supplier_id in related_supplier_ids:
+            supplier = supplier_by_id.get(supplier_id)
+            if supplier:
+                add("SUPPLIER", supplier_id, "RELATED_SUPPLIER_RECORD", {
+                    "name": supplier.get("name"),
+                    "country": supplier.get("country"),
+                    "status": supplier.get("status"),
+                })
+
+        for product_id in related_product_ids:
+            product = product_by_id.get(product_id)
+            if product:
+                add("OPERATIONAL", product_id, "RELATED_PRODUCT_RECORD", {
+                    "name": product.get("name"),
+                    "category": product.get("category"),
+                    "sku": product.get("sku"),
+                })
+
+        # Location-driven shipment links are collected before inventory so
+        # their product lines can contribute relevant inventory evidence.
+        for shipment in shipments:
+            destination = shipment.get("destinationLocationId")
+            if destination is not None and str(destination) in related_location_ids:
+                add("SHIPMENT", shipment.get("shipmentId"),
+                    "LOCATION_DESTINATION_SHIPMENT", {
+                        "status": shipment.get("status"),
+                        "purchaseOrderId": shipment.get("purchaseOrderId"),
+                        "items": shipment.get("items", []),
+                    })
+                for item in shipment.get("items", []):
+                    if isinstance(item, dict) and item.get("productId") is not None:
+                        related_product_ids.add(str(item["productId"]))
+
+        # Inventory is collected for directly and indirectly related products,
+        # and for location correlations.
+        relevant_inventory = []
+        for item in inventory:
+            product_id = item.get("productId")
+            location_id = item.get("locationId")
+            product_match = (
+                product_id is not None and str(product_id) in related_product_ids
+            )
+            location_match = (
+                location_id is not None and str(location_id) in related_location_ids
+            )
+            if product_match or location_match:
+                relevant_inventory.append(item)
+                add("INVENTORY", item.get("inventoryId")
+                    or f"{product_id}:{location_id}",
+                    "INVENTORY_POSITION", {
+                        "productId": product_id,
+                        "locationId": location_id,
+                        "onHandQuantity": item.get("onHandQuantity"),
+                        "reservedQuantity": item.get("reservedQuantity"),
+                        "reorderLevel": item.get("reorderLevel"),
+                        "lastUpdated": item.get("lastUpdated"),
+                    })
+
+        for production in production_orders:
+            production_location = production.get("locationId")
+            production_product = production.get("productId")
+            if (
+                production_location is not None
+                and str(production_location) in related_location_ids
+            ) or (
+                production_product is not None
+                and str(production_product) in related_finished_product_ids
+            ):
+                add("PRODUCTION", production.get("productionOrderId"),
+                    "PRODUCTION_ORDER", {
+                        "productId": production_product,
+                        "locationId": production_location,
+                        "status": production.get("status"),
+                        "plannedQuantity": production.get("plannedQuantity"),
+                        "plannedStartDate": production.get("plannedStartDate"),
+                        "plannedEndDate": production.get("plannedEndDate"),
+                    })
+
+        # For a component-product correlation, trace dependent finished goods
+        # to their production orders.
+        for production in production_orders:
+            if (
+                production.get("productId") is not None
+                and str(production["productId"]) in related_finished_product_ids
+            ):
+                add("PRODUCTION", production.get("productionOrderId"),
+                    "BOM_DEPENDENT_PRODUCTION_ORDER", {
+                        "productId": production.get("productId"),
+                        "locationId": production.get("locationId"),
+                        "status": production.get("status"),
+                        "plannedQuantity": production.get("plannedQuantity"),
+                    })
+
+        # For a shipment correlation, resolve its purchase order and supplier.
+        for po_id in related_po_ids:
+            po = po_by_id.get(po_id)
+            if po:
+                add("SUPPLIER", po_id, "SHIPMENT_PURCHASE_ORDER", {
+                    "supplierId": po.get("supplierId"),
+                    "status": po.get("status"),
+                    "expectedDate": po.get("expectedDate"),
+                })
+
+        review_reasons = []
+        incident_status = str(candidate.get("incident_status", "")).upper()
+        correlation_status = str(
+            candidate.get("correlation_status", "")
+        ).upper()
+        strength = str(candidate.get("strength", "")).upper()
+
+        if incident_status != "CONFIRMED":
+            review_reasons.append("Incident is not confirmed.")
+        if correlation_status != "MATCHED":
+            review_reasons.append("Entity correlation is not confirmed as matched.")
+        if candidate.get("ambiguous"):
+            review_reasons.append("Correlation is ambiguous.")
+        if match_type in self.REVIEW_MATCH_TYPES:
+            review_reasons.append(
+                f"{match_type} is contextual evidence and requires human review."
+            )
+        if strength in {"WEAK", "MODERATE"}:
+            review_reasons.append(
+                f"{strength.lower().capitalize()} correlation strength requires review."
+            )
+
+        if review_reasons:
+            assessment_status = "REVIEW_REQUIRED"
+        elif not evidence:
+            assessment_status = "NO_OPERATIONAL_LINKS"
+        else:
+            assessment_status = "EVIDENCE_COLLECTED"
+
+        freshness = self._inventory_freshness(
+            relevant_inventory,
+            as_of=as_of,
+            max_age_days=max_inventory_age_days,
+        )
+
+        return {
+            "incident_id": candidate.get("incident_id"),
+            "entity_type": entity_type,
+            "entity_id": entity_id,
+            "entity_name": entity_name,
+            "incident_status": incident_status or None,
+            "correlation_status": correlation_status or None,
+            "match_type": match_type or None,
+            "match_strength": strength or None,
+            "assessment_status": assessment_status,
+            "review_reasons": review_reasons,
+            "evidence_count": len(evidence),
+            "evidence": evidence,
+            "inventory_freshness": freshness,
+            "exposure_level": None,
+            "risk_severity": None,
+            "risk_assessment_deferred": True,
+            "limitations": [
+                "Inventory freshness describes inventory.lastUpdated only.",
+                "Purchase orders, shipments and production records have no "
+                "validated common freshness timestamp in this assessment.",
+                "Route and port matching is not performed because route data "
+                "is not available in the current operational model.",
+            ],
+        }
+
+METHOD: _aware
+
+METHOD: _parse_timestamp
+
+METHOD: _inventory_freshness
+
+INSPECTION COMPLETED

@@ -423,9 +423,13 @@ class GdeltContextAnalysisRepository:
         quality_version: str,
         article_id: int | None = None,
         limit: int = 100,
+        offset: int = 0,
     ) -> list[dict]:
         if not 1 <= limit <= 500:
             raise ValueError("Limit must be between 1 and 500.")
+
+        if offset < 0:
+            raise ValueError("Offset cannot be negative.")
 
         query = """
             SELECT DISTINCT
@@ -473,9 +477,9 @@ class GdeltContextAnalysisRepository:
 
         query += """
             ORDER BY c.article_id
-            LIMIT ?
+            LIMIT ? OFFSET ?
         """
-        parameters.append(limit)
+        parameters.extend([limit, offset])
 
         with self._connect() as connection:
             rows = connection.execute(
@@ -484,6 +488,81 @@ class GdeltContextAnalysisRepository:
             ).fetchall()
 
         return [dict(row) for row in rows]
+
+
+    def get_incident_candidates(
+        self,
+        quality_version: str,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[dict]:
+        """
+        Return paginated, currently eligible incident candidates.
+
+        Uses the canonical eligibility query. Does not recalculate
+        content quality or context analysis.
+        """
+        if not quality_version:
+            raise ValueError("A current quality version is required.")
+
+        return self._get_current_incident_candidates(
+            quality_version=quality_version,
+            limit=limit,
+            offset=offset,
+        )
+
+    def get_incident_candidate_count(
+        self,
+        quality_version: str,
+    ) -> int:
+        """
+        Count current, quality-accepted, positively classified
+        supply-chain disruption candidates.
+        """
+
+        if not quality_version:
+            raise ValueError(
+                "A current quality version is required."
+            )
+
+        query = """
+            SELECT COUNT(DISTINCT c.article_id)
+            FROM gdelt_article_content c
+            INNER JOIN gdelt_article_context x
+                ON x.article_id = c.article_id
+            INNER JOIN gdelt_article_quality_assessments q
+                ON q.article_id = c.article_id
+               AND q.quality_version = ?
+               AND q.quality_status = 'ACCEPTABLE'
+               AND q.assessed_at >= c.fetched_at
+               AND q.assessed_at = (
+                    SELECT MAX(q2.assessed_at)
+                    FROM gdelt_article_quality_assessments q2
+                    WHERE q2.article_id = c.article_id
+                      AND q2.quality_version = ?
+                      AND q2.assessed_at >= c.fetched_at
+               )
+            WHERE c.fetch_status IN ('FETCHED', 'EXTRACTED')
+              AND x.context_status = 'POTENTIAL_SUPPLY_CHAIN_RELEVANCE'
+              AND x.eligibility_status = 'ELIGIBLE'
+              AND x.rule_version = ?
+              AND x.quality_status = 'ACCEPTABLE'
+              AND x.quality_version = q.quality_version
+              AND x.quality_assessed_at = q.assessed_at
+              AND x.assessed_at >= q.assessed_at
+        """
+
+        with self._connect() as connection:
+            row = connection.execute(
+                query,
+                (
+                    quality_version,
+                    quality_version,
+                    self.RULE_VERSION,
+                ),
+            ).fetchone()
+
+        return int(row[0] or 0)
 
     def get_incident_candidate(
         self,

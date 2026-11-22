@@ -486,3 +486,94 @@ def test_assess_gdelt_returns_500_on_failure(monkeypatch):
     assert "GDELT relevance assessment failed" in (
         response.json()["detail"]
     )
+
+
+def test_gdelt_pipeline_summary_returns_all_persisted_stages(monkeypatch):
+    class FakeSummary:
+        RULE_VERSION = "TEST-RULE"
+
+        def get_summary(self):
+            return {"ready": True}
+
+    class FakeClassificationRepository(FakeSummary):
+        def get_classification_summary(self):
+            return {"ready": True}
+
+    class FakeClassificationService:
+        RULE_VERSION = "TEST-CLASSIFICATION"
+
+    class FakeContextRepository(FakeSummary):
+        RULE_VERSION = "TEST-CONTEXT"
+
+        def get_incident_candidate_count(self, quality_version):
+            assert quality_version == "TEST-QUALITY"
+            return 3
+
+    class FakeContextService:
+        RULE_VERSION = "TEST-CONTEXT"
+
+    class FakeQualityAssessmentService:
+        class QualityService:
+            RULE_VERSION = "TEST-QUALITY"
+
+        quality_service = QualityService()
+
+    class FakeIncidentPipeline:
+        PIPELINE_VERSION = "TEST-PIPELINE"
+
+        class ExtractionService:
+            RULE_VERSION = "TEST-EXTRACTION"
+
+        extraction_service = ExtractionService()
+
+    monkeypatch.setattr(gdelt_route, "gdelt_repository", FakeSummary())
+    monkeypatch.setattr(
+        gdelt_route,
+        "classification_repository",
+        FakeClassificationRepository(),
+    )
+    monkeypatch.setattr(
+        gdelt_route,
+        "classification_service",
+        FakeClassificationService(),
+    )
+    monkeypatch.setattr(gdelt_route, "aggregation_service", FakeSummary())
+    monkeypatch.setattr(gdelt_route, "relevance_service", FakeSummary())
+    monkeypatch.setattr(
+        gdelt_route, "article_content_repository", FakeSummary()
+    )
+    monkeypatch.setattr(
+        gdelt_route, "content_quality_repository", FakeSummary()
+    )
+    monkeypatch.setattr(
+        gdelt_route, "context_analysis_repository", FakeContextRepository()
+    )
+    monkeypatch.setattr(
+        gdelt_route, "context_analysis_service", FakeContextService()
+    )
+    monkeypatch.setattr(
+        gdelt_route, "incident_repository", FakeSummary()
+    )
+    monkeypatch.setattr(
+        gdelt_route,
+        "content_quality_assessment_service",
+        FakeQualityAssessmentService(),
+    )
+    monkeypatch.setattr(
+        gdelt_route,
+        "incident_pipeline_service",
+        FakeIncidentPipeline(),
+    )
+
+    response = client.get("/api/gdelt/pipeline/summary")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["article_content"]["ready"] is True
+    assert data["content_quality"]["ready"] is True
+    assert data["context"]["ready"] is True
+    assert data["incidents"]["ready"] is True
+    assert data["incident_candidates"]["total"] == 3
+    assert data["pipeline_versions"]["incident_pipeline"] == "TEST-PIPELINE"

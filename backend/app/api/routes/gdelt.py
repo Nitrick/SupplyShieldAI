@@ -2,12 +2,10 @@
 from datetime import datetime
 from typing import Any
 
-from backend.app.services.gdelt import content_quality_assessment_service
 from fastapi import APIRouter, HTTPException, Query
 
 from app.core.config import settings
 
-from backend.app.services.gdelt import content_quality_assessment_service
 
 from app.services.gdelt.content_quality_assessment_service import (
     GdeltContentQualityAssessmentService,
@@ -67,9 +65,6 @@ from app.repositories.gdelt.content_quality_repository import (
     GdeltContentQualityRepository,
 )
 
-from app.services.gdelt.content_quality_assessment_service import (
-    GdeltContentQualityAssessmentService,
-)
 
 
 router = APIRouter(
@@ -205,6 +200,54 @@ def get_gdelt_summary() -> dict[str, Any]:
         "rule_versions": {
             "classification": classification_service.RULE_VERSION,
             "relevance": relevance_service.RULE_VERSION,
+        },
+    }
+
+
+# ---------------------------------------------------------
+# GET /api/gdelt/pipeline/summary
+# ---------------------------------------------------------
+
+@router.get("/pipeline/summary")
+def get_gdelt_pipeline_summary() -> dict[str, Any]:
+    """
+    Return a read-only, end-to-end view of persisted GDELT stages.
+
+    This endpoint does not trigger ingestion, article fetching,
+    context analysis, or incident extraction.
+    """
+
+    quality_version = (
+        content_quality_assessment_service.quality_service.RULE_VERSION
+    )
+
+    return {
+        "database": gdelt_repository.get_summary(),
+        "classification": (
+            classification_repository.get_classification_summary()
+        ),
+        "articles": aggregation_service.get_summary(),
+        "relevance": relevance_service.get_summary(),
+        "article_content": article_content_repository.get_summary(),
+        "content_quality": content_quality_repository.get_summary(),
+        "context": context_analysis_repository.get_summary(),
+        "incident_candidates": {
+            "quality_version": quality_version,
+            "context_rule_version": context_analysis_repository.RULE_VERSION,
+            "total": context_analysis_repository.get_incident_candidate_count(
+                quality_version=quality_version
+            ),
+        },
+        "incidents": incident_repository.get_summary(),
+        "pipeline_versions": {
+            "classification": classification_service.RULE_VERSION,
+            "relevance": relevance_service.RULE_VERSION,
+            "context": context_analysis_service.RULE_VERSION,
+            "incident_pipeline": incident_pipeline_service.PIPELINE_VERSION,
+            "content_quality": quality_version,
+            "incident_extraction": (
+                incident_pipeline_service.extraction_service.RULE_VERSION
+            ),
         },
     }
 
@@ -440,6 +483,80 @@ def get_article_content_records(
         "records": records,
     }
 
+
+@router.get("/articles/quality")
+def get_article_quality_list(
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    quality_status: str | None = Query(default=None, min_length=1),
+    quality_version: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=100,
+    ),
+) -> dict[str, Any]:
+    """
+    Return the latest persisted quality assessment per article.
+
+    Read-only: does not fetch articles or recalculate assessments.
+    """
+    allowed_statuses = {
+        "ACCEPTABLE",
+        "REVIEW_REQUIRED",
+        "LOW_QUALITY_CONTENT",
+    }
+
+    if quality_status and quality_status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported quality status: {quality_status}",
+        )
+
+    try:
+        result = content_quality_repository.list_latest_assessments(
+            limit=limit,
+            offset=offset,
+            quality_status=quality_status,
+            quality_version=quality_version,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    return {
+        **result,
+        "filters": {
+            "quality_status": quality_status,
+            "quality_version": quality_version,
+        },
+        "current_rule_version": (
+            content_quality_assessment_service.quality_service.RULE_VERSION
+        ),
+    }
+
+@router.get("/articles/{article_id}/quality")
+def get_article_quality(article_id: int) -> dict[str, Any]:
+    """
+    Return persisted quality assessment history for an article.
+
+    This endpoint does not fetch content, recalculate quality,
+    or modify persisted assessments.
+    """
+    assessments = content_quality_repository.list_assessments(
+        article_id=article_id
+    )
+
+    return {
+        "article_id": article_id,
+        "total_assessments": len(assessments),
+        "current_rule_version": (
+            content_quality_assessment_service.quality_service.RULE_VERSION
+        ),
+        "latest_assessment": assessments[0] if assessments else None,
+        "assessments": assessments,
+    }
 
 @router.get("/articles/{article_id}/content")
 def get_article_content(article_id: int) -> dict[str, Any]:

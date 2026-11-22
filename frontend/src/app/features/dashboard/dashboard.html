@@ -10,7 +10,7 @@
 
     <button class="refresh-button" type="button"
       [disabled]="loading()" (click)="loadDashboard()">
-      <span class="refresh-icon">↻</span>
+      <span class="refresh-icon">â†»</span>
       {{ loading() ? 'Refreshing...' : 'Refresh data' }}
     </button>
   </section>
@@ -35,7 +35,7 @@
       <article class="kpi-card">
         <div class="kpi-top">
           <span>Inventory Positions</span>
-          <div class="kpi-icon blue">▦</div>
+          <div class="kpi-icon blue">â–¦</div>
         </div>
         <div class="kpi-value">
           {{ formatNumber(operationalData()?.inventoryPositionCount) }}
@@ -46,7 +46,7 @@
       <article class="kpi-card">
         <div class="kpi-top">
           <span>Assessed Risks</span>
-          <div class="kpi-icon red">◇</div>
+          <div class="kpi-icon red">â—‡</div>
         </div>
         <div class="kpi-value">
           {{ formatNumber(riskData()?.riskCount) }}
@@ -57,7 +57,7 @@
       <article class="kpi-card">
         <div class="kpi-top">
           <span>Potentially Relevant Articles</span>
-          <div class="kpi-icon amber">◎</div>
+          <div class="kpi-icon amber">â—Ž</div>
         </div>
         <div class="kpi-value">{{ formatNumber(potentialArticles()) }}</div>
         <div class="kpi-description">Awaiting further investigation</div>
@@ -66,7 +66,7 @@
       <article class="kpi-card">
         <div class="kpi-top">
           <span>Extracted Incidents</span>
-          <div class="kpi-icon purple">⌁</div>
+          <div class="kpi-icon purple">âŒ</div>
         </div>
         <div class="kpi-value">
           {{ formatNumber(incidentData()?.total_incidents) }}
@@ -195,7 +195,7 @@
               <strong>Article collection</strong>
               <span>{{ formatNumber(intelligenceData()?.articles?.total_articles) }} source articles</span>
             </div>
-            <span class="stage-check">✓</span>
+            <span class="stage-check">âœ“</span>
           </div>
 
           <div class="pipeline-stage">
@@ -204,7 +204,7 @@
               <strong>Relevance assessment</strong>
               <span>{{ formatNumber(assessedArticles()) }} assessed articles</span>
             </div>
-            <span class="stage-check">✓</span>
+            <span class="stage-check">âœ“</span>
           </div>
 
           <div class="pipeline-stage">
@@ -287,8 +287,10 @@
 
     </section>
 
+    <app-incident-risk-summary></app-incident-risk-summary>
+
     <footer class="dashboard-footer">
-      <span>SUPPLYSHIELD AI · EXECUTIVE INTELLIGENCE</span>
+      <span>SUPPLYSHIELD AI Â· EXECUTIVE INTELLIGENCE</span>
       <span>
         @if (lastUpdated()) {
           Updated {{ lastUpdated() | date:'mediumTime' }}
