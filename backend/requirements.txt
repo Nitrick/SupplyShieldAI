@@ -13,3 +13,5 @@ cryptography>=42,<51
 pypdf
 python-docx
 python-multipart
+PyJWT>=2.10,<3
+pwdlib[argon2]>=0.2,<1

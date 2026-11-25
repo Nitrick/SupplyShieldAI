@@ -2,7 +2,9 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.api.routes import recovery as recovery_route
+from app.api.dependencies.rag import (
+    get_recovery_evaluation_service,
+)
 from app.schemas.recovery_evaluation import (
     EvidenceCoverage,
     RecoveryEvaluationResponse,
@@ -10,6 +12,14 @@ from app.schemas.recovery_evaluation import (
 
 
 client = TestClient(app)
+
+
+def override_evaluation_service(monkeypatch, service):
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_recovery_evaluation_service,
+        lambda: service,
+    )
 
 
 def valid_request():
@@ -37,9 +47,8 @@ def test_evaluate_recovery_returns_valid_response(monkeypatch):
         def evaluate(self, scenario):
             return empty_response(scenario)
 
-    monkeypatch.setattr(
-        recovery_route,
-        "recovery_evaluation_service",
+    override_evaluation_service(
+        monkeypatch,
         FakeEvaluationService(),
     )
 
@@ -128,9 +137,8 @@ def test_evaluate_recovery_returns_400_for_value_error(monkeypatch):
         def evaluate(self, scenario):
             raise ValueError("Invalid recovery evaluation request.")
 
-    monkeypatch.setattr(
-        recovery_route,
-        "recovery_evaluation_service",
+    override_evaluation_service(
+        monkeypatch,
         FakeEvaluationService(),
     )
 
@@ -150,9 +158,8 @@ def test_evaluate_recovery_returns_503_for_runtime_error(monkeypatch):
         def evaluate(self, scenario):
             raise RuntimeError("Retrieval service unavailable.")
 
-    monkeypatch.setattr(
-        recovery_route,
-        "recovery_evaluation_service",
+    override_evaluation_service(
+        monkeypatch,
         FakeEvaluationService(),
     )
 
@@ -199,9 +206,8 @@ def test_evaluate_recovery_returns_evidence_coverage(monkeypatch):
                 evidence_coverage=coverage_data,
             )
 
-    monkeypatch.setattr(
-        recovery_route,
-        "recovery_evaluation_service",
+    override_evaluation_service(
+        monkeypatch,
         FakeEvaluationService(),
     )
 
@@ -245,9 +251,8 @@ def test_evaluate_recovery_reports_documents_without_chunks(monkeypatch):
                 evidence_coverage=coverage_data,
             )
 
-    monkeypatch.setattr(
-        recovery_route,
-        "recovery_evaluation_service",
+    override_evaluation_service(
+        monkeypatch,
         FakeEvaluationService(),
     )
 

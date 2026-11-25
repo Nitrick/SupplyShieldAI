@@ -1,42 +1,24 @@
-from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from app.core.config import PROJECT_ROOT
-from app.repositories.rag.document_repository import DocumentRepository
-from app.services.rag.document_service import DocumentService
-
-from app.services.rag.chunking_service import ChunkingService
-
-from app.services.rag.indexing_service import IndexingService
+from app.api.dependencies.rag import (
+    get_chunking_service,
+    get_document_service,
+    get_indexing_service,
+    get_retrieval_service,
+)
 
 from app.schemas.retrieval import DocumentSearchRequest
+
+from app.services.rag.chunking_service import ChunkingService
+from app.services.rag.document_service import DocumentService
+from app.services.rag.indexing_service import IndexingService
 from app.services.rag.retrieval_service import RetrievalService
 
 
 router = APIRouter(
     prefix="/documents",
     tags=["Document Intelligence"],
-)
-
-RAG_STORAGE = PROJECT_ROOT / "data" / "rag"
-
-repository = DocumentRepository(
-    RAG_STORAGE / "database" / "documents.db"
-)
-
-document_service = DocumentService(
-    RAG_STORAGE,
-    repository,
-)
-
-chunking_service = ChunkingService(repository)
-indexing_service = IndexingService(
-    document_repository=repository,
-)
-
-retrieval_service = RetrievalService(
-    document_repository=repository,
 )
 
 
@@ -49,7 +31,10 @@ def public_document(document: dict):
 
 
 @router.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(
+    file: UploadFile = File(...),
+    document_service: DocumentService = Depends(get_document_service),
+):
     try:
         content = await file.read(
             DocumentService.MAX_FILE_SIZE + 1
@@ -82,7 +67,9 @@ async def upload_document(file: UploadFile = File(...)):
 
 
 @router.get("")
-def list_documents():
+def list_documents(
+    document_service: DocumentService = Depends(get_document_service),
+):
     documents = document_service.list_documents()
 
     return {
@@ -95,7 +82,10 @@ def list_documents():
 
 
 @router.get("/{document_id}")
-def get_document(document_id: str):
+def get_document(
+    document_id: str,
+    document_service: DocumentService = Depends(get_document_service),
+):
     document = document_service.get_document(document_id)
 
     if document is None:
@@ -108,7 +98,10 @@ def get_document(document_id: str):
 
 
 @router.post("/{document_id}/chunk")
-def chunk_document(document_id: str):
+def chunk_document(
+    document_id: str,
+    chunking_service: ChunkingService = Depends(get_chunking_service),
+):
     try:
         return chunking_service.chunk_document(document_id)
 
@@ -126,7 +119,10 @@ def chunk_document(document_id: str):
 
 
 @router.get("/{document_id}/chunks")
-def get_document_chunks(document_id: str):
+def get_document_chunks(
+    document_id: str,
+    chunking_service: ChunkingService = Depends(get_chunking_service),
+):
     try:
         return chunking_service.get_chunks(document_id)
 
@@ -138,8 +134,10 @@ def get_document_chunks(document_id: str):
 
 
 @router.post("/{document_id}/index")
-def index_document(document_id: str):
-
+def index_document(
+    document_id: str,
+    indexing_service: IndexingService = Depends(get_indexing_service),
+):
     try:
         return indexing_service.index_document(document_id)
 
@@ -163,13 +161,17 @@ def index_document(document_id: str):
 
 
 @router.get("/index/status")
-def get_index_status():
+def get_index_status(
+    indexing_service: IndexingService = Depends(get_indexing_service),
+):
     return indexing_service.get_index_status()
 
 
 @router.post("/search")
-def search_documents(request: DocumentSearchRequest):
-
+def search_documents(
+    request: DocumentSearchRequest,
+    retrieval_service: RetrievalService = Depends(get_retrieval_service),
+):
     try:
         return retrieval_service.search(
             query=request.query,

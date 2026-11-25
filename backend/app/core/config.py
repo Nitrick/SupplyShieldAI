@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -65,6 +66,20 @@ class Settings(BaseSettings):
         / "gdelt"
         / "gdelt_intelligence.db"
     )
+
+    # Authentication
+    auth_database_path: Path = (
+        PROJECT_ROOT
+        / "data"
+        / "application"
+        / "authentication.db"
+    )
+
+    # Set through the AUTH_JWT_SECRET environment variable.
+    # Never commit a JWT signing secret to source control.
+    auth_jwt_secret: SecretStr | None = None
+    auth_jwt_algorithm: str = "HS256"
+    auth_access_token_expire_minutes: int = 15
 
     model_config = SettingsConfigDict(
         env_file=".env",
