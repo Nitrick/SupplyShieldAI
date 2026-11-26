@@ -1,11 +1,24 @@
 """Evaluators for supplier evidence extraction (grounding and no-invention)."""
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
+
 from evals.evaluators import _result
 from evals.extraction_targets import chunk_id
 
 # Fields whose stored value is an enum/derived form, not a literal source quote.
 _DERIVED_VALUE_FIELDS = {"expedited_availability"}
+
+
+def _same_value(got, want) -> bool:
+    """Compare numbers by value: Decimal fields serialise to JSON strings
+    (e.g. MOQ "200"), so 200 and "200" must count as equal."""
+    if isinstance(want, (int, float)) and not isinstance(want, bool):
+        try:
+            return Decimal(str(got)) == Decimal(str(want))
+        except InvalidOperation:
+            return False
+    return got == want
 
 
 def _chunk_texts(inputs: dict) -> dict[str, str]:
@@ -44,7 +57,7 @@ def fields_correct(outputs, reference, inputs):
             got = actual[field]
             if got["state"] != want["state"]:
                 problems.append(f"{field}: state {want['state']} != {got['state']}")
-            elif want["state"] == "EXPLICIT" and got["value"] != want["value"]:
+            elif want["state"] == "EXPLICIT" and not _same_value(got["value"], want["value"]):
                 problems.append(f"{field}: value {want['value']!r} != {got['value']!r}")
     return _result("fields_correct", not problems, "; ".join(problems))
 
