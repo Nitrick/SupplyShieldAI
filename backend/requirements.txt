@@ -13,3 +13,4 @@ cryptography>=42,<51
 pypdf
 python-docx
 python-multipart
+langsmith
