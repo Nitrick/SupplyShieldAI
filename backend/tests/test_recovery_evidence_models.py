@@ -1,4 +1,6 @@
 
+from decimal import Decimal
+from datetime import date
 import pytest
 
 from pydantic import ValidationError
@@ -220,3 +222,161 @@ def test_supplier_evidence_accepts_missing_availability(
         EvidenceState.MISSING
     )
     assert supplier.standard_lead_time_days.value == 7
+
+
+def test_supplier_evidence_accepts_fractional_moq(
+    source_reference,
+):
+    supplier = SupplierEvidence(
+        supplier_id="supplier-001",
+        supplier_name=FieldEvidence[str](
+            state=EvidenceState.EXPLICIT,
+            value="Test Supplier",
+            references=[source_reference],
+        ),
+        material_name=FieldEvidence[str](
+            state=EvidenceState.EXPLICIT,
+            value="Industrial Steel",
+            references=[source_reference],
+        ),
+        standard_lead_time_days=FieldEvidence[int](
+            state=EvidenceState.EXPLICIT,
+            value=7,
+            references=[source_reference],
+        ),
+        expedited_lead_time_days=FieldEvidence[int](
+            state=EvidenceState.MISSING,
+        ),
+        minimum_order_quantity=FieldEvidence[Decimal](
+            state=EvidenceState.EXPLICIT,
+            value=Decimal("12.5"),
+            references=[source_reference],
+        ),
+        unit=FieldEvidence[str](
+            state=EvidenceState.EXPLICIT,
+            value="kg",
+            references=[source_reference],
+        ),
+        expedited_availability=FieldEvidence[
+            AvailabilityStatus
+        ](
+            state=EvidenceState.MISSING,
+        ),
+        expedited_condition=FieldEvidence[str](
+            state=EvidenceState.MISSING,
+        ),
+        delivery_regions=FieldEvidence[list[str]](
+            state=EvidenceState.MISSING,
+        ),
+    )
+
+    assert supplier.minimum_order_quantity.value == Decimal("12.5")
+    assert supplier.policy_version.state == EvidenceState.MISSING
+    assert supplier.effective_from.state == EvidenceState.MISSING
+    assert supplier.effective_to.state == EvidenceState.MISSING
+
+
+@pytest.mark.parametrize(
+    "invalid_quantity",
+    [
+        Decimal("0"),
+        Decimal("-1"),
+        Decimal("NaN"),
+        Decimal("Infinity"),
+    ],
+)
+def test_supplier_evidence_rejects_invalid_moq(
+    source_reference,
+    invalid_quantity,
+):
+    with pytest.raises(ValidationError):
+        SupplierEvidence(
+            supplier_id="supplier-001",
+            supplier_name=FieldEvidence[str](
+                state=EvidenceState.EXPLICIT,
+                value="Test Supplier",
+                references=[source_reference],
+            ),
+            material_name=FieldEvidence[str](
+                state=EvidenceState.EXPLICIT,
+                value="Industrial Steel",
+                references=[source_reference],
+            ),
+            standard_lead_time_days=FieldEvidence[int](
+                state=EvidenceState.MISSING,
+            ),
+            expedited_lead_time_days=FieldEvidence[int](
+                state=EvidenceState.MISSING,
+            ),
+            minimum_order_quantity=FieldEvidence[Decimal](
+                state=EvidenceState.EXPLICIT,
+                value=invalid_quantity,
+                references=[source_reference],
+            ),
+            unit=FieldEvidence[str](
+                state=EvidenceState.MISSING,
+            ),
+            expedited_availability=FieldEvidence[
+                AvailabilityStatus
+            ](
+                state=EvidenceState.MISSING,
+            ),
+            expedited_condition=FieldEvidence[str](
+                state=EvidenceState.MISSING,
+            ),
+            delivery_regions=FieldEvidence[list[str]](
+                state=EvidenceState.MISSING,
+            ),
+        )
+
+
+def test_supplier_evidence_rejects_invalid_policy_date_range(
+    source_reference,
+):
+    with pytest.raises(ValidationError):
+        SupplierEvidence(
+            supplier_id="supplier-001",
+            supplier_name=FieldEvidence[str](
+                state=EvidenceState.EXPLICIT,
+                value="Test Supplier",
+                references=[source_reference],
+            ),
+            material_name=FieldEvidence[str](
+                state=EvidenceState.EXPLICIT,
+                value="Industrial Steel",
+                references=[source_reference],
+            ),
+            standard_lead_time_days=FieldEvidence[int](
+                state=EvidenceState.MISSING,
+            ),
+            expedited_lead_time_days=FieldEvidence[int](
+                state=EvidenceState.MISSING,
+            ),
+            minimum_order_quantity=FieldEvidence[Decimal](
+                state=EvidenceState.MISSING,
+            ),
+            unit=FieldEvidence[str](
+                state=EvidenceState.MISSING,
+            ),
+            expedited_availability=FieldEvidence[
+                AvailabilityStatus
+            ](
+                state=EvidenceState.MISSING,
+            ),
+            expedited_condition=FieldEvidence[str](
+                state=EvidenceState.MISSING,
+            ),
+            delivery_regions=FieldEvidence[list[str]](
+                state=EvidenceState.MISSING,
+            ),
+            effective_from=FieldEvidence[date](
+                state=EvidenceState.EXPLICIT,
+                value=date(2026, 12, 1),
+                references=[source_reference],
+            ),
+            effective_to=FieldEvidence[date](
+                state=EvidenceState.EXPLICIT,
+                value=date(2026, 11, 1),
+                references=[source_reference],
+            ),
+        )

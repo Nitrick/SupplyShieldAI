@@ -177,6 +177,53 @@ class DeliveryModeEvaluation(BaseModel):
 # Supplier recovery result
 # ---------------------------------------------------------------------
 
+class InvalidSupplierDocument(BaseModel):
+    """
+    Identifies a supplier document that was recognized but whose
+    structured evidence failed validation.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_strings(self):
+        if not self.document_id.strip():
+            raise ValueError("Document ID cannot be empty.")
+
+        if not self.reason.strip():
+            raise ValueError("Invalid document reason cannot be empty.")
+
+        return self
+
+
+class UnreadableDocument(BaseModel):
+    """
+    Identifies an indexed document that could not be inspected because
+    its chunk structure or metadata was malformed.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str = Field(min_length=1)
+    chunk_id: str | None = None
+    reason: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_strings(self):
+        if not self.document_id.strip():
+            raise ValueError("Document ID cannot be empty.")
+
+        if self.chunk_id is not None and not self.chunk_id.strip():
+            raise ValueError("Chunk ID cannot be empty when provided.")
+
+        if not self.reason.strip():
+            raise ValueError("Unreadable document reason cannot be empty.")
+
+        return self
+
 
 class SupplierRecoveryResult(BaseModel):
     """
@@ -213,6 +260,14 @@ class EvidenceCoverage(BaseModel):
     """
     Describes how completely indexed documents were inspected
     during supplier recovery evaluation.
+
+    Document categories are mutually exclusive:
+    - supplier documents identified
+    - documents without chunks
+    - unreadable documents
+
+    Invalid supplier documents are a subset of identified supplier
+    documents, not a separate document category.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -225,7 +280,15 @@ class EvidenceCoverage(BaseModel):
 
     documents_without_chunks: int = Field(ge=0)
 
+    unreadable_documents: list[UnreadableDocument] = Field(
+        default_factory=list
+    )
+
     all_indexed_documents_scanned: bool
+
+    invalid_supplier_documents: list[InvalidSupplierDocument] = Field(
+        default_factory=list
+    )
 
     warnings: list[str] = Field(default_factory=list)
 
@@ -246,6 +309,18 @@ class EvidenceCoverage(BaseModel):
                 "Documents without chunks cannot exceed scanned documents."
             )
 
+        categorized_documents = (
+            self.supplier_documents_identified
+            + self.documents_without_chunks
+            + len(self.unreadable_documents)
+        )
+
+        if categorized_documents > self.indexed_documents_scanned:
+            raise ValueError(
+                "Supplier, empty, and unreadable document counts "
+                "cannot exceed scanned documents."
+            )
+
         expected_complete = (
             self.indexed_documents_scanned
             == self.indexed_documents_total
@@ -256,7 +331,153 @@ class EvidenceCoverage(BaseModel):
                 "all_indexed_documents_scanned does not match coverage counts."
             )
 
+        invalid_document_ids = [
+            document.document_id
+            for document in self.invalid_supplier_documents
+        ]
+
+        if len(invalid_document_ids) != len(set(invalid_document_ids)):
+            raise ValueError(
+                "Invalid supplier document IDs must be unique."
+            )
+
+        if (
+            len(self.invalid_supplier_documents)
+            > self.supplier_documents_identified
+        ):
+            raise ValueError(
+                "Invalid supplier documents cannot exceed "
+                "identified supplier documents."
+            )
+
+        unreadable_document_ids = [
+            document.document_id
+            for document in self.unreadable_documents
+        ]
+
+        if len(unreadable_document_ids) != len(set(unreadable_document_ids)):
+            raise ValueError(
+                "Unreadable document IDs must be unique."
+            )
+
+        overlapping_document_ids = (
+            set(invalid_document_ids)
+            & set(unreadable_document_ids)
+        )
+
+        if overlapping_document_ids:
+            raise ValueError(
+                "A document cannot be both unreadable and an invalid "
+                "supplier document."
+            )
+
         return self
+
+
+class InvalidSupplierDocument(BaseModel):
+    """
+    Identifies a supplier document that was recognized but whose
+    structured evidence failed validation.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
+class EvidenceCoverage(BaseModel):
+    """
+    Describes how completely indexed documents were inspected
+    during supplier recovery evaluation.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    indexed_documents_total: int = Field(ge=0)
+
+    indexed_documents_scanned: int = Field(ge=0)
+
+    supplier_documents_identified: int = Field(ge=0)
+
+    documents_without_chunks: int = Field(ge=0)
+
+    unreadable_documents: list[UnreadableDocument] = Field(
+        default_factory=list
+    )
+
+    all_indexed_documents_scanned: bool
+
+    invalid_supplier_documents: list[InvalidSupplierDocument] = Field(
+        default_factory=list
+    )
+
+    warnings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_coverage_counts(self):
+        if self.indexed_documents_scanned > self.indexed_documents_total:
+            raise ValueError(
+                "Scanned documents cannot exceed indexed documents."
+            )
+
+        if self.supplier_documents_identified > self.indexed_documents_scanned:
+            raise ValueError(
+                "Identified supplier documents cannot exceed scanned documents."
+            )
+
+        if self.documents_without_chunks > self.indexed_documents_scanned:
+            raise ValueError(
+                "Documents without chunks cannot exceed scanned documents."
+            )
+
+        if self.documents_without_chunks > self.indexed_documents_scanned:
+            raise ValueError(
+                "Documents without chunks cannot exceed scanned documents."
+            )
+
+        if (
+            self.supplier_documents_identified
+            + self.documents_without_chunks
+            + len(self.unreadable_documents)
+            > self.indexed_documents_scanned
+        ):
+            raise ValueError(
+                "Supplier, empty, and unreadable document counts "
+                "cannot exceed scanned documents."
+            )
+
+        expected_complete = (
+            self.indexed_documents_scanned
+            == self.indexed_documents_total
+        )
+
+        if self.all_indexed_documents_scanned != expected_complete:
+            raise ValueError(
+                "all_indexed_documents_scanned does not match coverage counts."
+            )
+
+        invalid_document_ids = [
+            document.document_id
+            for document in self.invalid_supplier_documents
+        ]
+
+        if len(invalid_document_ids) != len(set(invalid_document_ids)):
+            raise ValueError(
+                "Invalid supplier document IDs must be unique."
+            )
+
+        if (
+            len(self.invalid_supplier_documents)
+            > self.supplier_documents_identified
+        ):
+            raise ValueError(
+                "Invalid supplier documents cannot exceed "
+                "identified supplier documents."
+            )
+
+        return self
+
 
 # ---------------------------------------------------------------------
 # Complete recovery evaluation response
@@ -304,3 +525,11 @@ class RecoveryEvaluationResponse(BaseModel):
             )
 
         return self
+
+
+class UnreadableDocument(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str = Field(min_length=1)
+    chunk_id: str | None = None
+    reason: str = Field(min_length=1)

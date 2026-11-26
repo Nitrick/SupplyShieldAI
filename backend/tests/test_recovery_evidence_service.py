@@ -5,6 +5,14 @@ from app.schemas.recovery_evidence import (
     AvailabilityStatus,
     EvidenceState,
 )
+
+from app.schemas.recovery_evaluation import (
+    EvidenceCoverage,
+    InvalidSupplierDocument,
+)
+from pydantic import ValidationError
+from datetime import date
+from decimal import Decimal
 from app.services.recovery.evidence_service import EvidenceService
 
 
@@ -537,3 +545,558 @@ def test_moq_and_unit_references_preserve_source_metadata(
 
     assert moq_reference.field_name == "minimum_order_quantity"
     assert unit_reference.field_name == "unit"
+
+
+def test_extracts_fractional_moq_with_decimal_precision():
+    chunks = [
+        make_chunk(
+            "fractional-supplier-001",
+            "fractional-policy.txt",
+            """SUPPLIER POLICY
+Supplier: Fractional Supplier
+Material: Industrial Compound
+Minimum Order Quantity: 12.5 kg""",
+            "fractional-chunk-001",
+        )
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.minimum_order_quantity.value == Decimal("12.5")
+    assert supplier.unit.value == "kg"
+
+    reference = supplier.minimum_order_quantity.references[0]
+
+    assert reference.document_id == "fractional-supplier-001"
+    assert reference.chunk_id == "fractional-chunk-001"
+    assert reference.source_text == "Minimum Order Quantity: 12.5 kg"
+
+
+def test_extracts_fractional_moq_with_multiple_decimal_places():
+    chunks = [
+        make_chunk(
+            "fractional-supplier-002",
+            "fractional-policy.txt",
+            """Supplier: Precision Supplier
+Minimum Order Quantity: 125.25 units""",
+            "fractional-chunk-002",
+        )
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.minimum_order_quantity.value == Decimal("125.25")
+    assert supplier.unit.value == "units"
+
+
+def test_extracts_policy_provenance_metadata():
+    chunks = [
+        make_chunk(
+            "policy-supplier-001",
+            "supplier-policy.txt",
+            """SUPPLIER POLICY
+Supplier: Policy Supplier
+Policy Version: 2.1
+Effective From: 2026-01-01
+Effective To: 2026-12-31""",
+            "policy-chunk-001",
+        )
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.policy_version.value == "2.1"
+    assert supplier.effective_from.value == date(2026, 1, 1)
+    assert supplier.effective_to.value == date(2026, 12, 31)
+
+    assert supplier.policy_version.references[0].field_name == (
+        "policy_version"
+    )
+    assert supplier.effective_from.references[0].field_name == (
+        "effective_from"
+    )
+    assert supplier.effective_to.references[0].field_name == (
+        "effective_to"
+    )
+
+
+def test_conflicting_policy_versions_are_not_silently_selected():
+    chunks = [
+        make_chunk(
+            "policy-conflict-001",
+            "supplier-policy.txt",
+            """Supplier: Policy Conflict Supplier
+Policy Version: 1.0""",
+            "policy-chunk-001",
+        ),
+        make_chunk(
+            "policy-conflict-001",
+            "supplier-policy.txt",
+            "Policy Version: 2.0",
+            "policy-chunk-002",
+        ),
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.policy_version.state == EvidenceState.CONFLICTING
+    assert supplier.policy_version.value is None
+    assert len(supplier.policy_version.references) == 2
+
+
+def test_invalid_policy_date_is_ambiguous():
+    chunks = [
+        make_chunk(
+            "policy-date-001",
+            "supplier-policy.txt",
+            """Supplier: Date Supplier
+Effective From: 03/04/2026""",
+            "policy-date-chunk-001",
+        )
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.effective_from.state == EvidenceState.AMBIGUOUS
+    assert supplier.effective_from.value is None
+
+    reference = supplier.effective_from.references[0]
+
+    assert reference.chunk_id == "policy-date-chunk-001"
+    assert reference.source_text == "Effective From: 03/04/2026"
+
+
+def test_missing_policy_metadata_remains_missing(evidence_service):
+    supplier = evidence_service.extract_supplier_evidence()[0]
+
+    assert supplier.policy_version.state == EvidenceState.MISSING
+    assert supplier.effective_from.state == EvidenceState.MISSING
+    assert supplier.effective_to.state == EvidenceState.MISSING
+
+
+def test_identical_policy_version_preserves_all_references():
+    chunks = [
+        make_chunk(
+            "policy-repeat-001",
+            "supplier-policy.txt",
+            """Supplier: Repeat Supplier
+Policy Version: 2.0""",
+            "policy-repeat-chunk-001",
+        ),
+        make_chunk(
+            "policy-repeat-001",
+            "supplier-policy.txt",
+            "Policy Version: 2.0",
+            "policy-repeat-chunk-002",
+        ),
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.policy_version.state == EvidenceState.EXPLICIT
+    assert supplier.policy_version.value == "2.0"
+    assert len(supplier.policy_version.references) == 2
+
+    assert {
+        reference.chunk_id
+        for reference in supplier.policy_version.references
+    } == {
+        "policy-repeat-chunk-001",
+        "policy-repeat-chunk-002",
+    }
+
+
+def test_same_moq_with_different_units_is_conflicting():
+    chunks = [
+        make_chunk(
+            "policy-unit-conflict-001",
+            "supplier-policy.txt",
+            """Supplier: Unit Conflict Supplier
+Minimum Order Quantity: 100 kg""",
+            "unit-conflict-chunk-001",
+        ),
+        make_chunk(
+            "policy-unit-conflict-001",
+            "supplier-policy.txt",
+            "Minimum Order Quantity: 100 units",
+            "unit-conflict-chunk-002",
+        ),
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert (
+        supplier.minimum_order_quantity.state
+        == EvidenceState.CONFLICTING
+    )
+    assert supplier.minimum_order_quantity.value is None
+    assert supplier.unit.state == EvidenceState.CONFLICTING
+    assert supplier.unit.value is None
+
+
+def test_conflicting_effective_dates_preserve_references():
+    chunks = [
+        make_chunk(
+            "policy-date-conflict-001",
+            "supplier-policy.txt",
+            """Supplier: Date Conflict Supplier
+Effective From: 2026-01-01""",
+            "date-conflict-chunk-001",
+        ),
+        make_chunk(
+            "policy-date-conflict-001",
+            "supplier-policy.txt",
+            "Effective From: 2026-02-01",
+            "date-conflict-chunk-002",
+        ),
+    ]
+
+    service = EvidenceService(
+        document_repository=FakeDocumentRepository(
+            make_documents(chunks)
+        )
+    )
+
+    supplier = service.extract_supplier_evidence()[0]
+
+    assert supplier.effective_from.state == EvidenceState.CONFLICTING
+    assert supplier.effective_from.value is None
+    assert len(supplier.effective_from.references) == 2
+
+
+def test_invalid_policy_document_does_not_abort_other_supplier_extraction(
+    evidence_service,
+    supplier_chunks,
+):
+    invalid_chunks = [
+        {
+            **supplier_chunks[0],
+            "content": (
+                supplier_chunks[0]["content"]
+                + "\nPolicy Version: 1.0"
+                + "\nEffective From: 2026-12-31"
+                + "\nEffective To: 2026-01-01"
+            ),
+        }
+    ]
+
+    valid_chunks = [
+        {
+            **supplier_chunks[0],
+            "document_id": "valid-document",
+            "chunk_id": "valid-chunk",
+            "content": (
+                supplier_chunks[0]["content"]
+                .replace("Supplier:", "Supplier:", 1)
+                + "\nPolicy Version: 2.0"
+            ),
+        }
+    ]
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "invalid-document",
+                    "chunks": invalid_chunks,
+                },
+                {
+                    "document_id": "valid-document",
+                    "chunks": valid_chunks,
+                },
+            ]
+
+    service = EvidenceService(
+        document_repository=FakeRepository()
+    )
+
+    suppliers, coverage = (
+        service.extract_supplier_evidence_with_coverage()
+    )
+
+    assert len(suppliers) == 1
+    assert suppliers[0].supplier_id == "valid-document"
+
+    assert coverage.supplier_documents_identified == 2
+    assert len(coverage.invalid_supplier_documents) == 1
+
+    invalid_document = coverage.invalid_supplier_documents[0]
+
+    assert invalid_document.document_id == "invalid-document"
+    assert "effective_to" in invalid_document.reason
+
+    assert any(
+        "failed evidence validation" in warning
+        for warning in coverage.warnings
+    )
+
+
+def test_invalid_supplier_document_coverage_preserves_document_identity():
+    from app.schemas.recovery_evaluation import (
+        EvidenceCoverage,
+        InvalidSupplierDocument,
+    )
+
+    coverage = EvidenceCoverage(
+        indexed_documents_total=2,
+        indexed_documents_scanned=2,
+        supplier_documents_identified=1,
+        documents_without_chunks=0,
+        all_indexed_documents_scanned=True,
+        invalid_supplier_documents=[
+            InvalidSupplierDocument(
+                document_id="invalid-policy-001",
+                reason="effective_to cannot be earlier than effective_from.",
+            )
+        ],
+    )
+
+    assert len(coverage.invalid_supplier_documents) == 1
+    assert (
+        coverage.invalid_supplier_documents[0].document_id
+        == "invalid-policy-001"
+    )
+
+
+def test_evidence_coverage_rejects_inconsistent_document_counts():
+    with pytest.raises(
+        ValidationError,
+        match="cannot exceed scanned documents",
+    ):
+        EvidenceCoverage(
+            indexed_documents_total=3,
+            indexed_documents_scanned=3,
+            supplier_documents_identified=3,
+            documents_without_chunks=1,
+            all_indexed_documents_scanned=True,
+        )
+
+
+def test_evidence_coverage_rejects_too_many_invalid_supplier_documents():
+    with pytest.raises(
+        ValidationError,
+        match="Invalid supplier documents cannot exceed",
+    ):
+        EvidenceCoverage(
+            indexed_documents_total=3,
+            indexed_documents_scanned=3,
+            supplier_documents_identified=1,
+            documents_without_chunks=1,
+            all_indexed_documents_scanned=True,
+            invalid_supplier_documents=[
+                InvalidSupplierDocument(
+                    document_id="invalid-001",
+                    reason="Invalid policy dates.",
+                ),
+                InvalidSupplierDocument(
+                    document_id="invalid-002",
+                    reason="Invalid MOQ.",
+                ),
+            ],
+        )
+
+
+def test_malformed_chunk_marks_entire_document_unreadable():
+    valid_chunk = {
+        "document_id": "supplier-malformed-001",
+        "chunk_id": "supplier-valid-chunk",
+        "filename": "supplier-policy.txt",
+        "content": "Supplier: Malformed Supplier",
+        "page_number": 1,
+    }
+
+    malformed_chunk = {
+        "document_id": "supplier-malformed-001",
+        "chunk_id": "supplier-invalid-chunk",
+        "filename": "supplier-policy.txt",
+        "content": None,
+        "page_number": 2,
+    }
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "supplier-malformed-001",
+                    "chunks": [valid_chunk, malformed_chunk],
+                }
+            ]
+
+    service = EvidenceService(
+        document_repository=FakeRepository()
+    )
+
+    suppliers, coverage = (
+        service.extract_supplier_evidence_with_coverage()
+    )
+
+    assert suppliers == []
+    assert coverage.indexed_documents_total == 1
+    assert coverage.indexed_documents_scanned == 1
+    assert coverage.supplier_documents_identified == 0
+    assert len(coverage.unreadable_documents) == 1
+
+    unreadable = coverage.unreadable_documents[0]
+
+    assert unreadable.document_id == "supplier-malformed-001"
+    assert unreadable.chunk_id == "supplier-invalid-chunk"
+    assert "content" in unreadable.reason.lower()
+
+
+def test_chunk_with_mismatched_document_id_is_unreadable():
+    chunk = {
+        "document_id": "different-document",
+        "chunk_id": "mismatched-chunk",
+        "filename": "supplier-policy.txt",
+        "content": "Supplier: Mismatched Supplier",
+        "page_number": 1,
+    }
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "parent-document",
+                    "chunks": [chunk],
+                }
+            ]
+
+    service = EvidenceService(
+        document_repository=FakeRepository()
+    )
+
+    suppliers, coverage = (
+        service.extract_supplier_evidence_with_coverage()
+    )
+
+    assert suppliers == []
+    assert coverage.supplier_documents_identified == 0
+    assert len(coverage.unreadable_documents) == 1
+    assert (
+        coverage.unreadable_documents[0].document_id
+        == "parent-document"
+    )
+
+
+def test_boolean_page_number_is_rejected():
+    chunk = {
+        "document_id": "supplier-page-001",
+        "chunk_id": "supplier-page-chunk",
+        "filename": "supplier-policy.txt",
+        "content": "Supplier: Page Number Supplier",
+        "page_number": True,
+    }
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "supplier-page-001",
+                    "chunks": [chunk],
+                }
+            ]
+
+    service = EvidenceService(
+        document_repository=FakeRepository()
+    )
+
+    suppliers, coverage = (
+        service.extract_supplier_evidence_with_coverage()
+    )
+
+    assert suppliers == []
+    assert len(coverage.unreadable_documents) == 1
+    assert "page number" in (
+        coverage.unreadable_documents[0].reason.lower()
+    )
+
+
+def test_valid_supplier_is_extracted_when_another_document_is_unreadable(
+    supplier_chunks,
+):
+    valid_chunks = [
+        supplier_chunks[0]
+    ]
+
+    malformed_chunks = [
+        {
+            "document_id": "malformed-document",
+            "chunk_id": "malformed-chunk",
+            "filename": "malformed-policy.txt",
+            "content": None,
+            "page_number": 1,
+        }
+    ]
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": valid_chunks[0]["document_id"],
+                    "chunks": valid_chunks,
+                },
+                {
+                    "document_id": "malformed-document",
+                    "chunks": malformed_chunks,
+                },
+            ]
+
+    service = EvidenceService(
+        document_repository=FakeRepository()
+    )
+
+    suppliers, coverage = (
+        service.extract_supplier_evidence_with_coverage()
+    )
+
+    assert len(suppliers) == 1
+    assert coverage.indexed_documents_total == 2
+    assert coverage.indexed_documents_scanned == 2
+    assert coverage.supplier_documents_identified == 1
+    assert len(coverage.unreadable_documents) == 1
+    assert (
+        coverage.unreadable_documents[0].document_id
+        == "malformed-document"
+    )

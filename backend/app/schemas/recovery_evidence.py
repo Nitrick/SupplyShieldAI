@@ -10,7 +10,8 @@ from pydantic import (
     PositiveInt,
     model_validator,
 )
-
+from datetime import date, datetime, timezone
+from decimal import Decimal
 
 T = TypeVar("T")
 
@@ -210,7 +211,7 @@ class SupplierEvidence(BaseModel):
 
     expedited_lead_time_days: FieldEvidence[PositiveInt]
 
-    minimum_order_quantity: FieldEvidence[PositiveInt]
+    minimum_order_quantity: FieldEvidence[Decimal]
 
     unit: FieldEvidence[str]
 
@@ -220,6 +221,26 @@ class SupplierEvidence(BaseModel):
 
     delivery_regions: FieldEvidence[list[str]]
 
+    # Policy-document provenance.
+    # Missing metadata remains explicitly represented as MISSING.
+    policy_version: FieldEvidence[str] = Field(
+        default_factory=lambda: FieldEvidence[str](
+            state=EvidenceState.MISSING
+        )
+    )
+
+    effective_from: FieldEvidence[date] = Field(
+        default_factory=lambda: FieldEvidence[date](
+            state=EvidenceState.MISSING
+        )
+    )
+
+    effective_to: FieldEvidence[date] = Field(
+        default_factory=lambda: FieldEvidence[date](
+            state=EvidenceState.MISSING
+        )
+    )
+
     source_document_ids: list[str] = Field(
         default_factory=list
     )
@@ -227,3 +248,29 @@ class SupplierEvidence(BaseModel):
     extracted_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)
     )
+
+    @model_validator(mode="after")
+    def validate_supplier_evidence(self):
+        moq = self.minimum_order_quantity.value
+
+        if moq is not None:
+            if not moq.is_finite() or moq <= Decimal("0"):
+                raise ValueError(
+                    "Minimum order quantity must be a "
+                    "finite positive decimal."
+                )
+
+        effective_from = self.effective_from.value
+        effective_to = self.effective_to.value
+
+        if (
+            effective_from is not None
+            and effective_to is not None
+            and effective_to < effective_from
+        ):
+            raise ValueError(
+                "Policy effective_to cannot be earlier "
+                "than effective_from."
+            )
+
+        return self
