@@ -7,6 +7,17 @@
     </div>
   </div>
 
+  <app-operator-brief
+    eyebrow="RECOVERY DECISION STATUS"
+    purpose="Turn indexed supplier evidence into an explainable recovery option."
+    [state]="operatorState.state"
+    [stateLabel]="operatorState.label"
+    [stateDetail]="operatorState.detail"
+    [nextAction]="operatorState.nextAction"
+    [nextActionHint]="operatorState.hint"
+    [updatedAt]="evaluatedAt || null">
+  </app-operator-brief>
+
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
 
   <article class="panel scenario-panel">
@@ -35,10 +46,34 @@
       <div><strong>{{ coverage.warnings.length }}</strong><span>coverage warnings</span></div>
     </article>
 
+    <p class="drawer-hint" *ngIf="result.results.length">Select a supplier to inspect the complete standard and expedited evidence evaluation.</p>
     <div class="supplier-results">
-      <article class="panel supplier-result" *ngFor="let supplier of result.results">
+      <button class="panel supplier-result" *ngFor="let supplier of result.results; trackBy: trackSupplier" type="button" (click)="openSupplier(supplier)">
         <div class="panel-heading"><div><span class="eyebrow">SUPPLIER</span><h2>{{ supplier.supplier_name }}</h2></div><span>{{ supplier.supplier_id }}</span></div>
-        <div class="mode-grid">
+        <div class="supplier-summary-modes">
+          <span><strong>Standard</strong><span class="status-badge" [class]="statusClass(supplier.standard.outcome)">{{ supplier.standard.outcome.replaceAll('_', ' ') }}</span></span>
+          <span><strong>Expedited</strong><span class="status-badge" [class]="statusClass(supplier.expedited.outcome)">{{ supplier.expedited.outcome.replaceAll('_', ' ') }}</span></span>
+        </div>
+        <span class="inspect-hint">Open supplier details →</span>
+      </button>
+    </div>
+  </ng-container>
+
+  <div class="ss-detail-overlay" *ngIf="supplierDrawerOpen" role="presentation"
+       (click)="closeSupplier()" (keydown.escape)="closeSupplier()">
+    <section class="ss-detail-drawer ss-detail-drawer--wide recovery-drawer"
+             role="dialog" aria-modal="true" aria-label="Supplier recovery details"
+             (click)="$event.stopPropagation()">
+      <header class="ss-detail-drawer__header">
+        <div>
+          <span class="eyebrow">SUPPLIER RECOVERY DETAIL</span>
+          <h2>{{ selectedSupplier?.supplier_name }}</h2>
+          <p>{{ selectedSupplier?.supplier_id }} · Standard and expedited evaluation</p>
+        </div>
+        <button class="ss-detail-close" type="button" (click)="closeSupplier()">Close ×</button>
+      </header>
+      <div class="ss-detail-drawer__body">
+        <div class="mode-grid" *ngIf="selectedSupplier as supplier">
           <article class="mode-card" *ngFor="let mode of [supplier.standard, supplier.expedited]">
             <div class="mode-heading"><strong>{{ mode.mode }}</strong><span class="status-badge" [class]="statusClass(mode.outcome)">{{ mode.outcome.replaceAll('_', ' ') }}</span></div>
             <p>{{ mode.summary }}</p>
@@ -48,7 +83,7 @@
             <div class="confirmation-list warning" *ngIf="mode.missing_information.length"><strong>Missing information</strong><ul><li *ngFor="let item of mode.missing_information">{{ item }}</li></ul></div>
           </article>
         </div>
-      </article>
-    </div>
-  </ng-container>
+      </div>
+    </section>
+  </div>
 </section>

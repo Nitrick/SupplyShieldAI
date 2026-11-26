@@ -1,0 +1,3799 @@
+[PAGE 1]
+SupplyShieldAI | TEST DATA ONLY
+Page 1
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 001–002 of 100  Not verified business data
+SUP-0001 — Asterwick Industrial Supply
+Supplier code
+SUP-0001
+Status
+ON_HOLD
+Country / city
+India / Ahmedabad
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / INR
+Standard lead time
+12 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+5,450 kg
+On-time delivery
+97.0%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+FOB
+Contact email
+orders.sup0001@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0002 — Brindlecrest Industrial Supply
+Supplier code
+SUP-0002
+Status
+ACTIVE
+Country / city
+India / Pune
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / INR
+Standard lead time
+11 days
+Expedited lead time
+5 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+109,000 kg
+On-time delivery
+99.4%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0002@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 2]
+SupplyShieldAI | TEST DATA ONLY
+Page 2
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 003–004 of 100  Not verified business data
+SUP-0003 — Cobalt Ridge Industrial Supply
+Supplier code
+SUP-0003
+Status
+ACTIVE
+Country / city
+India / Chennai
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / INR
+Standard lead time
+7 days
+Expedited lead time
+3 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+1,300 pcs
+On-time delivery
+96.8%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0003@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0004 — Dovemont Industrial Supply
+Supplier code
+SUP-0004
+Status
+ACTIVE
+Country / city
+India / Surat
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / INR
+Standard lead time
+39 days
+Expedited lead time
+19 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+10,750 pcs
+On-time delivery
+97.7%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0004@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 3]
+SupplyShieldAI | TEST DATA ONLY
+Page 3
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 005–006 of 100  Not verified business data
+SUP-0005 — Everquay Industrial Supply
+Supplier code
+SUP-0005
+Status
+ACTIVE
+Country / city
+China / Shenzhen
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / CNY
+Standard lead time
+15 days
+Expedited lead time
+7 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+69,000 pcs
+On-time delivery
+90.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+FOB
+Contact email
+orders.sup0005@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0006 — Fernbridge Industrial Supply
+Supplier code
+SUP-0006
+Status
+ACTIVE
+Country / city
+China / Shanghai
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / CNY
+Standard lead time
+26 days
+Expedited lead time
+13 days
+Minimum order (MOQ)
+50 m
+Monthly capacity
+1,300 m
+On-time delivery
+91.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+DAP
+Contact email
+orders.sup0006@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 4]
+SupplyShieldAI | TEST DATA ONLY
+Page 4
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 007–008 of 100  Not verified business data
+SUP-0007 — Granite Vale Industrial Supply
+Supplier code
+SUP-0007
+Status
+ACTIVE
+Country / city
+Germany / Hamburg
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / EUR
+Standard lead time
+21 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+5,400 kg
+On-time delivery
+91.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0007@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0008 — Harborlyn Industrial Supply
+Supplier code
+SUP-0008
+Status
+ACTIVE
+Country / city
+Germany / Stuttgart
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / EUR
+Standard lead time
+10 days
+Expedited lead time
+5 days
+Minimum order (MOQ)
+500 kg
+Monthly capacity
+26,000 kg
+On-time delivery
+94.6%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FOB
+Contact email
+orders.sup0008@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 5]
+SupplyShieldAI | TEST DATA ONLY
+Page 5
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 009–010 of 100  Not verified business data
+SUP-0009 — Ironmere Industrial Supply
+Supplier code
+SUP-0009
+Status
+ACTIVE
+Country / city
+United States / Detroit
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / USD
+Standard lead time
+9 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+4,950 pcs
+On-time delivery
+75.6%
+Simulated risk
+HIGH
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0009@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0010 — Juniper Axis Industrial Supply
+Supplier code
+SUP-0010
+Status
+ACTIVE
+Country / city
+United States / Houston
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / USD
+Standard lead time
+19 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+3,150 pcs
+On-time delivery
+59.7%
+Simulated risk
+CRITICAL
+Payment terms
+Net 60
+Incoterm
+FOB
+Contact email
+orders.sup0010@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 6]
+SupplyShieldAI | TEST DATA ONLY
+Page 6
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 011–012 of 100  Not verified business data
+SUP-0011 — Kestrel Bay Industrial Supply
+Supplier code
+SUP-0011
+Status
+ACTIVE
+Country / city
+Japan / Osaka
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / JPY
+Standard lead time
+28 days
+Expedited lead time
+14 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+8,200 kg
+On-time delivery
+98.5%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0011@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0012 — Linden Forge Industrial Supply
+Supplier code
+SUP-0012
+Status
+ACTIVE
+Country / city
+South Korea / Busan
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / KRW
+Standard lead time
+39 days
+Expedited lead time
+19 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+46,000 kg
+On-time delivery
+96.6%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0012@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 7]
+SupplyShieldAI | TEST DATA ONLY
+Page 7
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 013–014 of 100  Not verified business data
+SUP-0013 — Meridian Crest Industrial Supply
+Supplier code
+SUP-0013
+Status
+ACTIVE
+Country / city
+Malaysia / Penang
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / MYR
+Standard lead time
+40 days
+Expedited lead time
+20 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+10,200 pcs
+On-time delivery
+97.2%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0013@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0014 — Northfen Industrial Supply
+Supplier code
+SUP-0014
+Status
+INACTIVE
+Country / city
+Vietnam / Hai Phong
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / VND
+Standard lead time
+7 days
+Expedited lead time
+3 days
+Minimum order (MOQ)
+200 pcs
+Monthly capacity
+13,200 pcs
+On-time delivery
+97.0%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+DAP
+Contact email
+orders.sup0014@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 8]
+SupplyShieldAI | TEST DATA ONLY
+Page 8
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 015–016 of 100  Not verified business data
+SUP-0015 — Oakspire Industrial Supply
+Supplier code
+SUP-0015
+Status
+ACTIVE
+Country / city
+Netherlands / Rotterdam
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / EUR
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+78,000 pcs
+On-time delivery
+91.2%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0015@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0016 — Pinehaven Industrial Supply
+Supplier code
+SUP-0016
+Status
+ACTIVE
+Country / city
+Mexico / Monterrey
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / MXN
+Standard lead time
+21 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+100 m
+Monthly capacity
+4,600 m
+On-time delivery
+94.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0016@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 9]
+SupplyShieldAI | TEST DATA ONLY
+Page 9
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 017–018 of 100  Not verified business data
+SUP-0017 — Quartzfield Industrial Supply
+Supplier code
+SUP-0017
+Status
+ACTIVE
+Country / city
+United Arab Emirates / Dubai
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / AED
+Standard lead time
+30 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+8,600 kg
+On-time delivery
+96.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+EXW
+Contact email
+orders.sup0017@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0018 — Riverholt Industrial Supply
+Supplier code
+SUP-0018
+Status
+ACTIVE
+Country / city
+Brazil / Sao Paulo
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / BRL
+Standard lead time
+10 days
+Expedited lead time
+5 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+1,450 kg
+On-time delivery
+89.2%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+EXW
+Contact email
+orders.sup0018@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 10]
+SupplyShieldAI | TEST DATA ONLY
+Page 10
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 019–020 of 100  Not verified business data
+SUP-0019 — Silverquay Industrial Supply
+Supplier code
+SUP-0019
+Status
+ACTIVE
+Country / city
+Taiwan / Taipei
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / TWD
+Standard lead time
+9 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+15,750 pcs
+On-time delivery
+81.5%
+Simulated risk
+HIGH
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0019@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0020 — Timberline Axis Industrial Supply
+Supplier code
+SUP-0020
+Status
+ACTIVE
+Country / city
+Singapore / Singapore
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / SGD
+Standard lead time
+40 days
+Expedited lead time
+20 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+5,100 pcs
+On-time delivery
+67.3%
+Simulated risk
+CRITICAL
+Payment terms
+Net 60
+Incoterm
+DAP
+Contact email
+orders.sup0020@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 11]
+SupplyShieldAI | TEST DATA ONLY
+Page 11
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 021–022 of 100  Not verified business data
+SUP-0021 — Asterwick Materials Trading
+Supplier code
+SUP-0021
+Status
+ACTIVE
+Country / city
+India / Ahmedabad
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / INR
+Standard lead time
+12 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+200 pcs
+Monthly capacity
+14,000 pcs
+On-time delivery
+96.6%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+DAP
+Contact email
+orders.sup0021@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0022 — Brindlecrest Materials Trading
+Supplier code
+SUP-0022
+Status
+ACTIVE
+Country / city
+India / Pune
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / INR
+Standard lead time
+37 days
+Expedited lead time
+18 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+7,900 pcs
+On-time delivery
+99.5%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+FOB
+Contact email
+orders.sup0022@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 12]
+SupplyShieldAI | TEST DATA ONLY
+Page 12
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 023–024 of 100  Not verified business data
+SUP-0023 — Cobalt Ridge Materials Trading
+Supplier code
+SUP-0023
+Status
+ACTIVE
+Country / city
+India / Chennai
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / INR
+Standard lead time
+14 days
+Expedited lead time
+7 days
+Minimum order (MOQ)
+200 m
+Monthly capacity
+22,400 m
+On-time delivery
+96.6%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+DAP
+Contact email
+orders.sup0023@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0024 — Dovemont Materials Trading
+Supplier code
+SUP-0024
+Status
+ACTIVE
+Country / city
+India / Surat
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / INR
+Standard lead time
+36 days
+Expedited lead time
+18 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+1,450 kg
+On-time delivery
+99.5%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+FOB
+Contact email
+orders.sup0024@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 13]
+SupplyShieldAI | TEST DATA ONLY
+Page 13
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 025–026 of 100  Not verified business data
+SUP-0025 — Everquay Materials Trading
+Supplier code
+SUP-0025
+Status
+ACTIVE
+Country / city
+China / Shenzhen
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / CNY
+Standard lead time
+8 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+100 kg
+Monthly capacity
+8,700 kg
+On-time delivery
+95.6%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0025@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0026 — Fernbridge Materials Trading
+Supplier code
+SUP-0026
+Status
+ACTIVE
+Country / city
+China / Shanghai
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / CNY
+Standard lead time
+9 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+500 pcs
+Monthly capacity
+56,500 pcs
+On-time delivery
+89.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0026@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 14]
+SupplyShieldAI | TEST DATA ONLY
+Page 14
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 027–028 of 100  Not verified business data
+SUP-0027 — Granite Vale Materials Trading
+Supplier code
+SUP-0027
+Status
+ON_HOLD
+Country / city
+Germany / Hamburg
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / EUR
+Standard lead time
+21 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+500 pcs
+Monthly capacity
+46,000 pcs
+On-time delivery
+91.4%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+FOB
+Contact email
+orders.sup0027@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0028 — Harborlyn Materials Trading
+Supplier code
+SUP-0028
+Status
+ACTIVE
+Country / city
+Germany / Stuttgart
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / EUR
+Standard lead time
+24 days
+Expedited lead time
+12 days
+Minimum order (MOQ)
+250 kg
+Monthly capacity
+25,000 kg
+On-time delivery
+93.2%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+EXW
+Contact email
+orders.sup0028@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 15]
+SupplyShieldAI | TEST DATA ONLY
+Page 15
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 029–030 of 100  Not verified business data
+SUP-0029 — Ironmere Materials Trading
+Supplier code
+SUP-0029
+Status
+ACTIVE
+Country / city
+United States / Detroit
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / USD
+Standard lead time
+12 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+100 kg
+Monthly capacity
+4,300 kg
+On-time delivery
+73.0%
+Simulated risk
+HIGH
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0029@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0030 — Juniper Axis Materials Trading
+Supplier code
+SUP-0030
+Status
+ACTIVE
+Country / city
+United States / Houston
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / USD
+Standard lead time
+19 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+1,200 pcs
+On-time delivery
+67.0%
+Simulated risk
+CRITICAL
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0030@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 16]
+SupplyShieldAI | TEST DATA ONLY
+Page 16
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 031–032 of 100  Not verified business data
+SUP-0031 — Kestrel Bay Materials Trading
+Supplier code
+SUP-0031
+Status
+ACTIVE
+Country / city
+Japan / Osaka
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / JPY
+Standard lead time
+9 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+2,850 pcs
+On-time delivery
+96.3%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+DAP
+Contact email
+orders.sup0031@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0032 — Linden Forge Materials Trading
+Supplier code
+SUP-0032
+Status
+ACTIVE
+Country / city
+South Korea / Busan
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / KRW
+Standard lead time
+36 days
+Expedited lead time
+18 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+8,400 pcs
+On-time delivery
+96.5%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0032@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 17]
+SupplyShieldAI | TEST DATA ONLY
+Page 17
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 033–034 of 100  Not verified business data
+SUP-0033 — Meridian Crest Materials Trading
+Supplier code
+SUP-0033
+Status
+ACTIVE
+Country / city
+Malaysia / Penang
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / MYR
+Standard lead time
+35 days
+Expedited lead time
+17 days
+Minimum order (MOQ)
+250 m
+Monthly capacity
+9,750 m
+On-time delivery
+96.4%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0033@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0034 — Northfen Materials Trading
+Supplier code
+SUP-0034
+Status
+ACTIVE
+Country / city
+Vietnam / Hai Phong
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / VND
+Standard lead time
+32 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+250 kg
+Monthly capacity
+18,500 kg
+On-time delivery
+99.3%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0034@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 18]
+SupplyShieldAI | TEST DATA ONLY
+Page 18
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 035–036 of 100  Not verified business data
+SUP-0035 — Oakspire Materials Trading
+Supplier code
+SUP-0035
+Status
+ACTIVE
+Country / city
+Netherlands / Rotterdam
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / EUR
+Standard lead time
+8 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+250 kg
+Monthly capacity
+27,000 kg
+On-time delivery
+90.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0035@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0036 — Pinehaven Materials Trading
+Supplier code
+SUP-0036
+Status
+ACTIVE
+Country / city
+Mexico / Monterrey
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / MXN
+Standard lead time
+17 days
+Expedited lead time
+8 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+8,300 pcs
+On-time delivery
+91.6%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0036@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 19]
+SupplyShieldAI | TEST DATA ONLY
+Page 19
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 037–038 of 100  Not verified business data
+SUP-0037 — Quartzfield Materials Trading
+Supplier code
+SUP-0037
+Status
+ACTIVE
+Country / city
+United Arab Emirates / Dubai
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / AED
+Standard lead time
+22 days
+Expedited lead time
+11 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+11,500 pcs
+On-time delivery
+95.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0037@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0038 — Riverholt Materials Trading
+Supplier code
+SUP-0038
+Status
+ACTIVE
+Country / city
+Brazil / Sao Paulo
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / BRL
+Standard lead time
+40 days
+Expedited lead time
+20 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+1,050 kg
+On-time delivery
+93.2%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0038@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 20]
+SupplyShieldAI | TEST DATA ONLY
+Page 20
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 039–040 of 100  Not verified business data
+SUP-0039 — Silverquay Materials Trading
+Supplier code
+SUP-0039
+Status
+ACTIVE
+Country / city
+Taiwan / Taipei
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / TWD
+Standard lead time
+20 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+100 kg
+Monthly capacity
+6,700 kg
+On-time delivery
+79.8%
+Simulated risk
+HIGH
+Payment terms
+Net 45
+Incoterm
+EXW
+Contact email
+orders.sup0039@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0040 — Timberline Axis Materials Trading
+Supplier code
+SUP-0040
+Status
+INACTIVE
+Country / city
+Singapore / Singapore
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / SGD
+Standard lead time
+8 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+6,300 pcs
+On-time delivery
+55.0%
+Simulated risk
+CRITICAL
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0040@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 21]
+SupplyShieldAI | TEST DATA ONLY
+Page 21
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 041–042 of 100  Not verified business data
+SUP-0041 — Asterwick Precision Systems
+Supplier code
+SUP-0041
+Status
+ACTIVE
+Country / city
+India / Ahmedabad
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / INR
+Standard lead time
+34 days
+Expedited lead time
+17 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+13,800 kg
+On-time delivery
+98.6%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0041@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0042 — Brindlecrest Precision Systems
+Supplier code
+SUP-0042
+Status
+ACTIVE
+Country / city
+India / Pune
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / INR
+Standard lead time
+17 days
+Expedited lead time
+8 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+8,400 kg
+On-time delivery
+99.7%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+DAP
+Contact email
+orders.sup0042@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 22]
+SupplyShieldAI | TEST DATA ONLY
+Page 22
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 043–044 of 100  Not verified business data
+SUP-0043 — Cobalt Ridge Precision Systems
+Supplier code
+SUP-0043
+Status
+ACTIVE
+Country / city
+India / Chennai
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / INR
+Standard lead time
+8 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+4,450 pcs
+On-time delivery
+97.8%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+FCA
+Contact email
+orders.sup0043@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0044 — Dovemont Precision Systems
+Supplier code
+SUP-0044
+Status
+ACTIVE
+Country / city
+India / Surat
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / INR
+Standard lead time
+37 days
+Expedited lead time
+18 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+1,900 pcs
+On-time delivery
+96.3%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0044@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 23]
+SupplyShieldAI | TEST DATA ONLY
+Page 23
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 045–046 of 100  Not verified business data
+SUP-0045 — Everquay Precision Systems
+Supplier code
+SUP-0045
+Status
+ACTIVE
+Country / city
+China / Shenzhen
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / CNY
+Standard lead time
+30 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+4,350 kg
+On-time delivery
+90.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0045@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0046 — Fernbridge Precision Systems
+Supplier code
+SUP-0046
+Status
+ACTIVE
+Country / city
+China / Shanghai
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / CNY
+Standard lead time
+31 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+89,000 kg
+On-time delivery
+92.5%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+DAP
+Contact email
+orders.sup0046@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 24]
+SupplyShieldAI | TEST DATA ONLY
+Page 24
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 047–048 of 100  Not verified business data
+SUP-0047 — Granite Vale Precision Systems
+Supplier code
+SUP-0047
+Status
+ACTIVE
+Country / city
+Germany / Hamburg
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / EUR
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+106,000 pcs
+On-time delivery
+90.5%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0047@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0048 — Harborlyn Precision Systems
+Supplier code
+SUP-0048
+Status
+ACTIVE
+Country / city
+Germany / Stuttgart
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / EUR
+Standard lead time
+13 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+97,000 pcs
+On-time delivery
+90.4%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0048@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 25]
+SupplyShieldAI | TEST DATA ONLY
+Page 25
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 049–050 of 100  Not verified business data
+SUP-0049 — Ironmere Precision Systems
+Supplier code
+SUP-0049
+Status
+ACTIVE
+Country / city
+United States / Detroit
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / USD
+Standard lead time
+5 days
+Expedited lead time
+2 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+23,500 pcs
+On-time delivery
+88.0%
+Simulated risk
+HIGH
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0049@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0050 — Juniper Axis Precision Systems
+Supplier code
+SUP-0050
+Status
+ACTIVE
+Country / city
+United States / Houston
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / USD
+Standard lead time
+39 days
+Expedited lead time
+19 days
+Minimum order (MOQ)
+100 m
+Monthly capacity
+7,900 m
+On-time delivery
+59.5%
+Simulated risk
+CRITICAL
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0050@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 26]
+SupplyShieldAI | TEST DATA ONLY
+Page 26
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 051–052 of 100  Not verified business data
+SUP-0051 — Kestrel Bay Precision Systems
+Supplier code
+SUP-0051
+Status
+ACTIVE
+Country / city
+Japan / Osaka
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / JPY
+Standard lead time
+20 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+10,200 kg
+On-time delivery
+96.6%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0051@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0052 — Linden Forge Precision Systems
+Supplier code
+SUP-0052
+Status
+ACTIVE
+Country / city
+South Korea / Busan
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / KRW
+Standard lead time
+40 days
+Expedited lead time
+20 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+19,800 kg
+On-time delivery
+96.4%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+DAP
+Contact email
+orders.sup0052@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 27]
+SupplyShieldAI | TEST DATA ONLY
+Page 27
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 053–054 of 100  Not verified business data
+SUP-0053 — Meridian Crest Precision Systems
+Supplier code
+SUP-0053
+Status
+ON_HOLD
+Country / city
+Malaysia / Penang
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / MYR
+Standard lead time
+12 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+5,500 pcs
+On-time delivery
+98.1%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+DAP
+Contact email
+orders.sup0053@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0054 — Northfen Precision Systems
+Supplier code
+SUP-0054
+Status
+ACTIVE
+Country / city
+Vietnam / Hai Phong
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / VND
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+58,000 pcs
+On-time delivery
+96.8%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0054@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 28]
+SupplyShieldAI | TEST DATA ONLY
+Page 28
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 055–056 of 100  Not verified business data
+SUP-0055 — Oakspire Precision Systems
+Supplier code
+SUP-0055
+Status
+ACTIVE
+Country / city
+Netherlands / Rotterdam
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / EUR
+Standard lead time
+21 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+1,300 kg
+On-time delivery
+93.1%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0055@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0056 — Pinehaven Precision Systems
+Supplier code
+SUP-0056
+Status
+ACTIVE
+Country / city
+Mexico / Monterrey
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / MXN
+Standard lead time
+5 days
+Expedited lead time
+2 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+22,600 kg
+On-time delivery
+89.0%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FOB
+Contact email
+orders.sup0056@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 29]
+SupplyShieldAI | TEST DATA ONLY
+Page 29
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 057–058 of 100  Not verified business data
+SUP-0057 — Quartzfield Precision Systems
+Supplier code
+SUP-0057
+Status
+ACTIVE
+Country / city
+United Arab Emirates / Dubai
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / AED
+Standard lead time
+33 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+500 pcs
+Monthly capacity
+52,500 pcs
+On-time delivery
+91.4%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0057@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0058 — Riverholt Precision Systems
+Supplier code
+SUP-0058
+Status
+ACTIVE
+Country / city
+Brazil / Sao Paulo
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / BRL
+Standard lead time
+9 days
+Expedited lead time
+4 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+34,000 pcs
+On-time delivery
+92.4%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FOB
+Contact email
+orders.sup0058@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 30]
+SupplyShieldAI | TEST DATA ONLY
+Page 30
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 059–060 of 100  Not verified business data
+SUP-0059 — Silverquay Precision Systems
+Supplier code
+SUP-0059
+Status
+ACTIVE
+Country / city
+Taiwan / Taipei
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / TWD
+Standard lead time
+32 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+2,000 pcs
+On-time delivery
+76.9%
+Simulated risk
+HIGH
+Payment terms
+Net 30
+Incoterm
+DAP
+Contact email
+orders.sup0059@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0060 — Timberline Axis Precision Systems
+Supplier code
+SUP-0060
+Status
+ACTIVE
+Country / city
+Singapore / Singapore
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / SGD
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+1,000 m
+Monthly capacity
+46,000 m
+On-time delivery
+66.3%
+Simulated risk
+CRITICAL
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0060@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 31]
+SupplyShieldAI | TEST DATA ONLY
+Page 31
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 061–062 of 100  Not verified business data
+SUP-0061 — Asterwick Global Components
+Supplier code
+SUP-0061
+Status
+ACTIVE
+Country / city
+India / Ahmedabad
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / INR
+Standard lead time
+14 days
+Expedited lead time
+7 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+3,500 pcs
+On-time delivery
+99.7%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+EXW
+Contact email
+orders.sup0061@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0062 — Brindlecrest Global Components
+Supplier code
+SUP-0062
+Status
+ACTIVE
+Country / city
+India / Pune
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / INR
+Standard lead time
+6 days
+Expedited lead time
+3 days
+Minimum order (MOQ)
+100 kg
+Monthly capacity
+10,900 kg
+On-time delivery
+99.5%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0062@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 32]
+SupplyShieldAI | TEST DATA ONLY
+Page 32
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 063–064 of 100  Not verified business data
+SUP-0063 — Cobalt Ridge Global Components
+Supplier code
+SUP-0063
+Status
+ACTIVE
+Country / city
+India / Chennai
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / INR
+Standard lead time
+22 days
+Expedited lead time
+11 days
+Minimum order (MOQ)
+100 kg
+Monthly capacity
+11,500 kg
+On-time delivery
+98.7%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+FCA
+Contact email
+orders.sup0063@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0064 — Dovemont Global Components
+Supplier code
+SUP-0064
+Status
+ACTIVE
+Country / city
+India / Surat
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / INR
+Standard lead time
+35 days
+Expedited lead time
+17 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+4,000 pcs
+On-time delivery
+99.1%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0064@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 33]
+SupplyShieldAI | TEST DATA ONLY
+Page 33
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 065–066 of 100  Not verified business data
+SUP-0065 — Everquay Global Components
+Supplier code
+SUP-0065
+Status
+ACTIVE
+Country / city
+China / Shenzhen
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / CNY
+Standard lead time
+24 days
+Expedited lead time
+12 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+4,300 pcs
+On-time delivery
+88.2%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+EXW
+Contact email
+orders.sup0065@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0066 — Fernbridge Global Components
+Supplier code
+SUP-0066
+Status
+INACTIVE
+Country / city
+China / Shanghai
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / CNY
+Standard lead time
+26 days
+Expedited lead time
+13 days
+Minimum order (MOQ)
+200 pcs
+Monthly capacity
+4,600 pcs
+On-time delivery
+95.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+DAP
+Contact email
+orders.sup0066@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 34]
+SupplyShieldAI | TEST DATA ONLY
+Page 34
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 067–068 of 100  Not verified business data
+SUP-0067 — Granite Vale Global Components
+Supplier code
+SUP-0067
+Status
+ACTIVE
+Country / city
+Germany / Hamburg
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / EUR
+Standard lead time
+37 days
+Expedited lead time
+18 days
+Minimum order (MOQ)
+250 m
+Monthly capacity
+25,250 m
+On-time delivery
+95.8%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0067@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0068 — Harborlyn Global Components
+Supplier code
+SUP-0068
+Status
+ACTIVE
+Country / city
+Germany / Stuttgart
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / EUR
+Standard lead time
+12 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+7,400 kg
+On-time delivery
+92.6%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0068@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 35]
+SupplyShieldAI | TEST DATA ONLY
+Page 35
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 069–070 of 100  Not verified business data
+SUP-0069 — Ironmere Global Components
+Supplier code
+SUP-0069
+Status
+ACTIVE
+Country / city
+United States / Detroit
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / USD
+Standard lead time
+11 days
+Expedited lead time
+5 days
+Minimum order (MOQ)
+500 kg
+Monthly capacity
+35,000 kg
+On-time delivery
+77.5%
+Simulated risk
+HIGH
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0069@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0070 — Juniper Axis Global Components
+Supplier code
+SUP-0070
+Status
+ACTIVE
+Country / city
+United States / Houston
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / USD
+Standard lead time
+37 days
+Expedited lead time
+18 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+3,200 pcs
+On-time delivery
+70.3%
+Simulated risk
+CRITICAL
+Payment terms
+Net 45
+Incoterm
+DAP
+Contact email
+orders.sup0070@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 36]
+SupplyShieldAI | TEST DATA ONLY
+Page 36
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 071–072 of 100  Not verified business data
+SUP-0071 — Kestrel Bay Global Components
+Supplier code
+SUP-0071
+Status
+ACTIVE
+Country / city
+Japan / Osaka
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / JPY
+Standard lead time
+7 days
+Expedited lead time
+3 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+70,000 pcs
+On-time delivery
+96.0%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+DAP
+Contact email
+orders.sup0071@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0072 — Linden Forge Global Components
+Supplier code
+SUP-0072
+Status
+ACTIVE
+Country / city
+South Korea / Busan
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / KRW
+Standard lead time
+32 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+50 kg
+Monthly capacity
+5,000 kg
+On-time delivery
+99.5%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0072@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 37]
+SupplyShieldAI | TEST DATA ONLY
+Page 37
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 073–074 of 100  Not verified business data
+SUP-0073 — Meridian Crest Global Components
+Supplier code
+SUP-0073
+Status
+ACTIVE
+Country / city
+Malaysia / Penang
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / MYR
+Standard lead time
+24 days
+Expedited lead time
+12 days
+Minimum order (MOQ)
+500 kg
+Monthly capacity
+27,000 kg
+On-time delivery
+98.5%
+Simulated risk
+LOW
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0073@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0074 — Northfen Global Components
+Supplier code
+SUP-0074
+Status
+ACTIVE
+Country / city
+Vietnam / Hai Phong
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / VND
+Standard lead time
+23 days
+Expedited lead time
+11 days
+Minimum order (MOQ)
+500 pcs
+Monthly capacity
+15,500 pcs
+On-time delivery
+96.7%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0074@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 38]
+SupplyShieldAI | TEST DATA ONLY
+Page 38
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 075–076 of 100  Not verified business data
+SUP-0075 — Oakspire Global Components
+Supplier code
+SUP-0075
+Status
+ACTIVE
+Country / city
+Netherlands / Rotterdam
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / EUR
+Standard lead time
+24 days
+Expedited lead time
+12 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+21,250 pcs
+On-time delivery
+94.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+DAP
+Contact email
+orders.sup0075@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0076 — Pinehaven Global Components
+Supplier code
+SUP-0076
+Status
+ACTIVE
+Country / city
+Mexico / Monterrey
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / MXN
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+28,750 pcs
+On-time delivery
+92.6%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+EXW
+Contact email
+orders.sup0076@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 39]
+SupplyShieldAI | TEST DATA ONLY
+Page 39
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 077–078 of 100  Not verified business data
+SUP-0077 — Quartzfield Global Components
+Supplier code
+SUP-0077
+Status
+ACTIVE
+Country / city
+United Arab Emirates / Dubai
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / AED
+Standard lead time
+33 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+250 m
+Monthly capacity
+25,250 m
+On-time delivery
+89.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+FOB
+Contact email
+orders.sup0077@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0078 — Riverholt Global Components
+Supplier code
+SUP-0078
+Status
+ACTIVE
+Country / city
+Brazil / Sao Paulo
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / BRL
+Standard lead time
+10 days
+Expedited lead time
+5 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+16,000 kg
+On-time delivery
+93.3%
+Simulated risk
+MEDIUM
+Payment terms
+Net 60
+Incoterm
+FCA
+Contact email
+orders.sup0078@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 40]
+SupplyShieldAI | TEST DATA ONLY
+Page 40
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 079–080 of 100  Not verified business data
+SUP-0079 — Silverquay Global Components
+Supplier code
+SUP-0079
+Status
+ON_HOLD
+Country / city
+Taiwan / Taipei
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / TWD
+Standard lead time
+20 days
+Expedited lead time
+10 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+54,000 kg
+On-time delivery
+75.6%
+Simulated risk
+HIGH
+Payment terms
+Net 45
+Incoterm
+FOB
+Contact email
+orders.sup0079@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0080 — Timberline Axis Global Components
+Supplier code
+SUP-0080
+Status
+ACTIVE
+Country / city
+Singapore / Singapore
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / SGD
+Standard lead time
+6 days
+Expedited lead time
+3 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+2,300 pcs
+On-time delivery
+71.7%
+Simulated risk
+CRITICAL
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0080@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 41]
+SupplyShieldAI | TEST DATA ONLY
+Page 41
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 081–082 of 100  Not verified business data
+SUP-0081 — Asterwick Manufacturing Partners
+Supplier code
+SUP-0081
+Status
+ACTIVE
+Country / city
+India / Ahmedabad
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / INR
+Standard lead time
+31 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+88,000 pcs
+On-time delivery
+96.7%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+EXW
+Contact email
+orders.sup0081@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0082 — Brindlecrest Manufacturing Partners
+Supplier code
+SUP-0082
+Status
+ACTIVE
+Country / city
+India / Pune
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / INR
+Standard lead time
+30 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+3,300 pcs
+On-time delivery
+98.5%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0082@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 42]
+SupplyShieldAI | TEST DATA ONLY
+Page 42
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 083–084 of 100  Not verified business data
+SUP-0083 — Cobalt Ridge Manufacturing Partners
+Supplier code
+SUP-0083
+Status
+ACTIVE
+Country / city
+India / Chennai
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / INR
+Standard lead time
+32 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+3,700 pcs
+On-time delivery
+99.1%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+FCA
+Contact email
+orders.sup0083@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0084 — Dovemont Manufacturing Partners
+Supplier code
+SUP-0084
+Status
+ACTIVE
+Country / city
+India / Surat
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / INR
+Standard lead time
+40 days
+Expedited lead time
+20 days
+Minimum order (MOQ)
+100 m
+Monthly capacity
+3,000 m
+On-time delivery
+97.7%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0084@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 43]
+SupplyShieldAI | TEST DATA ONLY
+Page 43
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 085–086 of 100  Not verified business data
+SUP-0085 — Everquay Manufacturing Partners
+Supplier code
+SUP-0085
+Status
+ACTIVE
+Country / city
+China / Shenzhen
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / CNY
+Standard lead time
+33 days
+Expedited lead time
+16 days
+Minimum order (MOQ)
+500 kg
+Monthly capacity
+59,500 kg
+On-time delivery
+93.8%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+EXW
+Contact email
+orders.sup0085@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0086 — Fernbridge Manufacturing Partners
+Supplier code
+SUP-0086
+Status
+ACTIVE
+Country / city
+China / Shanghai
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / CNY
+Standard lead time
+15 days
+Expedited lead time
+7 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+75,000 kg
+On-time delivery
+91.6%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+DAP
+Contact email
+orders.sup0086@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 44]
+SupplyShieldAI | TEST DATA ONLY
+Page 44
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 087–088 of 100  Not verified business data
+SUP-0087 — Granite Vale Manufacturing Partners
+Supplier code
+SUP-0087
+Status
+ACTIVE
+Country / city
+Germany / Hamburg
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / EUR
+Standard lead time
+38 days
+Expedited lead time
+19 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+23,750 pcs
+On-time delivery
+89.9%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+FCA
+Contact email
+orders.sup0087@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0088 — Harborlyn Manufacturing Partners
+Supplier code
+SUP-0088
+Status
+ACTIVE
+Country / city
+Germany / Stuttgart
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / EUR
+Standard lead time
+23 days
+Expedited lead time
+11 days
+Minimum order (MOQ)
+100 pcs
+Monthly capacity
+4,900 pcs
+On-time delivery
+90.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+FOB
+Contact email
+orders.sup0088@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 45]
+SupplyShieldAI | TEST DATA ONLY
+Page 45
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 089–090 of 100  Not verified business data
+SUP-0089 — Ironmere Manufacturing Partners
+Supplier code
+SUP-0089
+Status
+ACTIVE
+Country / city
+United States / Detroit
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / USD
+Standard lead time
+14 days
+Expedited lead time
+7 days
+Minimum order (MOQ)
+100 kg
+Monthly capacity
+6,400 kg
+On-time delivery
+83.1%
+Simulated risk
+HIGH
+Payment terms
+Net 45
+Incoterm
+FCA
+Contact email
+orders.sup0089@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0090 — Juniper Axis Manufacturing Partners
+Supplier code
+SUP-0090
+Status
+ACTIVE
+Country / city
+United States / Houston
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / USD
+Standard lead time
+31 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+250 kg
+Monthly capacity
+14,250 kg
+On-time delivery
+64.2%
+Simulated risk
+CRITICAL
+Payment terms
+Net 90
+Incoterm
+FCA
+Contact email
+orders.sup0090@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 46]
+SupplyShieldAI | TEST DATA ONLY
+Page 46
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 091–092 of 100  Not verified business data
+SUP-0091 — Kestrel Bay Manufacturing Partners
+Supplier code
+SUP-0091
+Status
+ACTIVE
+Country / city
+Japan / Osaka
+Category
+Automotive
+Product
+Precision bearing assemblies
+Unit / currency
+pcs / JPY
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+16,000 pcs
+On-time delivery
+99.4%
+Simulated risk
+LOW
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0091@example.com
+Policy effective
+2026-01-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0092 — Linden Forge Manufacturing Partners
+Supplier code
+SUP-0092
+Status
+INACTIVE
+Country / city
+South Korea / Busan
+Category
+Electronics
+Product
+Industrial microcontrollers
+Unit / currency
+pcs / KRW
+Standard lead time
+35 days
+Expedited lead time
+17 days
+Minimum order (MOQ)
+50 pcs
+Monthly capacity
+3,000 pcs
+On-time delivery
+97.1%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+EXW
+Contact email
+orders.sup0092@example.com
+Policy effective
+2026-02-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 47]
+SupplyShieldAI | TEST DATA ONLY
+Page 47
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 093–094 of 100  Not verified business data
+SUP-0093 — Meridian Crest Manufacturing Partners
+Supplier code
+SUP-0093
+Status
+ACTIVE
+Country / city
+Malaysia / Penang
+Category
+Machinery
+Product
+Hydraulic pump assemblies
+Unit / currency
+pcs / MYR
+Standard lead time
+39 days
+Expedited lead time
+19 days
+Minimum order (MOQ)
+1,000 pcs
+Monthly capacity
+109,000 pcs
+On-time delivery
+98.1%
+Simulated risk
+LOW
+Payment terms
+Net 45
+Incoterm
+EXW
+Contact email
+orders.sup0093@example.com
+Policy effective
+2026-03-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+SUP-0094 — Northfen Manufacturing Partners
+Supplier code
+SUP-0094
+Status
+ACTIVE
+Country / city
+Vietnam / Hai Phong
+Category
+Textiles
+Product
+Polyester industrial fabric
+Unit / currency
+m / VND
+Standard lead time
+19 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+200 m
+Monthly capacity
+14,000 m
+On-time delivery
+97.8%
+Simulated risk
+LOW
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0094@example.com
+Policy effective
+2026-04-15
+Supply policy: Normal operations; alternate production line available. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.
+
+[PAGE 48]
+SupplyShieldAI | TEST DATA ONLY
+Page 48
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 095–096 of 100  Not verified business data
+SUP-0095 — Oakspire Manufacturing Partners
+Supplier code
+SUP-0095
+Status
+ACTIVE
+Country / city
+Netherlands / Rotterdam
+Category
+Chemicals
+Product
+Epoxy resin
+Unit / currency
+kg / EUR
+Standard lead time
+30 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+36,000 kg
+On-time delivery
+94.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 45
+Incoterm
+FCA
+Contact email
+orders.sup0095@example.com
+Policy effective
+2026-05-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0096 — Pinehaven Manufacturing Partners
+Supplier code
+SUP-0096
+Status
+ACTIVE
+Country / city
+Mexico / Monterrey
+Category
+Electrical
+Product
+Copper winding wire
+Unit / currency
+kg / MXN
+Standard lead time
+30 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+500 kg
+Monthly capacity
+43,500 kg
+On-time delivery
+93.3%
+Simulated risk
+MEDIUM
+Payment terms
+Net 30
+Incoterm
+EXW
+Contact email
+orders.sup0096@example.com
+Policy effective
+2026-06-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 49]
+SupplyShieldAI | TEST DATA ONLY
+Page 49
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 097–098 of 100  Not verified business data
+SUP-0097 — Quartzfield Manufacturing Partners
+Supplier code
+SUP-0097
+Status
+ACTIVE
+Country / city
+United Arab Emirates / Dubai
+Category
+Energy
+Product
+Lithium iron phosphate cells
+Unit / currency
+pcs / AED
+Standard lead time
+13 days
+Expedited lead time
+6 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+9,500 pcs
+On-time delivery
+88.4%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0097@example.com
+Policy effective
+2026-07-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0098 — Riverholt Manufacturing Partners
+Supplier code
+SUP-0098
+Status
+ACTIVE
+Country / city
+Brazil / Sao Paulo
+Category
+Packaging
+Product
+Corrugated cartons
+Unit / currency
+pcs / BRL
+Standard lead time
+18 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+250 pcs
+Monthly capacity
+14,000 pcs
+On-time delivery
+90.7%
+Simulated risk
+MEDIUM
+Payment terms
+Net 90
+Incoterm
+DAP
+Contact email
+orders.sup0098@example.com
+Policy effective
+2026-08-15
+Supply policy: Capacity allocation required during peak demand. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+
+[PAGE 50]
+SupplyShieldAI | TEST DATA ONLY
+Page 50
+ Supplier register | Procurement & continuity
+Synthetic test dataset  Records 099–100 of 100  Not verified business data
+SUP-0099 — Silverquay Manufacturing Partners
+Supplier code
+SUP-0099
+Status
+ACTIVE
+Country / city
+Taiwan / Taipei
+Category
+Metals
+Product
+Cold rolled steel coils
+Unit / currency
+kg / TWD
+Standard lead time
+31 days
+Expedited lead time
+15 days
+Minimum order (MOQ)
+200 kg
+Monthly capacity
+5,000 kg
+On-time delivery
+79.5%
+Simulated risk
+HIGH
+Payment terms
+Net 30
+Incoterm
+DAP
+Contact email
+orders.sup0099@example.com
+Policy effective
+2026-09-15
+Supply policy: Single production site; recurring transport delays. Expedited orders are subject to stock confirmation. Lead time
+begins after written purchase order acceptance.
+SUP-0100 — Timberline Axis Manufacturing Partners
+Supplier code
+SUP-0100
+Status
+ACTIVE
+Country / city
+Singapore / Singapore
+Category
+Plastics
+Product
+Polypropylene granules
+Unit / currency
+kg / SGD
+Standard lead time
+19 days
+Expedited lead time
+9 days
+Minimum order (MOQ)
+1,000 kg
+Monthly capacity
+23,000 kg
+On-time delivery
+68.3%
+Simulated risk
+CRITICAL
+Payment terms
+Net 30
+Incoterm
+FCA
+Contact email
+orders.sup0100@example.com
+Policy effective
+2026-10-15
+Supply policy: Material shortage; new orders require written approval. Expedited orders are subject to stock confirmation. Lead
+time begins after written purchase order acceptance.

@@ -1,5 +1,6 @@
 import {
   Component,
+  OnDestroy,
   OnInit,
   computed,
   inject,
@@ -23,22 +24,27 @@ import {
 } from '../../core/services/incident-risk-assessments';
 
 import { IncidentRiskService } from '../../core/services/incident-risks';
+import { OverlayStateService } from '../../core/services/overlay-state';
+import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 @Component({
   selector: 'app-risk-management',
   standalone: true,
-  imports: [DatePipe, JsonPipe],
+  imports: [DatePipe, JsonPipe, OperatorBrief],
   templateUrl: './risk-management.html',
   styleUrl: './risk-management.scss'
 })
-export class RiskManagement implements OnInit {
+export class RiskManagement implements OnInit, OnDestroy {
   private readonly service = inject(IncidentRiskAssessmentService);
   private readonly summaryService = inject(IncidentRiskService);
+  private readonly overlayState = inject(OverlayStateService);
+  private readonly overlayOwner = 'risk-management-detail';
 
   protected readonly loadingList = signal(true);
   protected readonly loadingDetail = signal(false);
   protected readonly listError = signal(false);
   protected readonly detailError = signal(false);
+  protected readonly lastUpdated = signal<Date | null>(null);
 
   protected readonly assessments =
     signal<IncidentRiskAssessment[]>([]);
@@ -47,6 +53,7 @@ export class RiskManagement implements OnInit {
     signal<IncidentRiskAssessmentDetail | null>(null);
 
   protected readonly selectedAssessmentId = signal<string | null>(null);
+  protected readonly detailDrawerOpen = signal(false);
 
   protected readonly selectedStatus =
     signal<AssessmentStatusFilter>('ALL');
@@ -58,6 +65,56 @@ export class RiskManagement implements OnInit {
       item => item.assessment_status === 'REVIEW_REQUIRED'
     ).length
   );
+
+  protected readonly operatorState = computed(() => {
+    if (this.loadingList()) {
+      return {
+        state: 'loading' as const,
+        label: 'Refreshing',
+        detail: 'Reading persisted incident-to-operation assessments from the live risk API.',
+        nextAction: 'Wait for the assessment register to load',
+        hint: 'Run assessment writes new persisted results; refresh only reads what is already saved.'
+      };
+    }
+
+    if (this.listError()) {
+      return {
+        state: 'unavailable' as const,
+        label: 'Unavailable',
+        detail: 'The risk assessment register could not be loaded from the API.',
+        nextAction: 'Retry the assessment register',
+        hint: 'Do not interpret an unavailable register as an absence of risk.'
+      };
+    }
+
+    if (this.runningAssessment()) {
+      return {
+        state: 'attention' as const,
+        label: 'Assessment running',
+        detail: 'The backend is processing persisted incidents and saving evidence-backed assessment results.',
+        nextAction: 'Wait for the run to finish',
+        hint: 'The run does not fetch new GDELT data or execute supplier actions.'
+      };
+    }
+
+    if (this.totalReturned() === 0) {
+      return {
+        state: 'ready' as const,
+        label: 'No saved assessments',
+        detail: 'The register is available, but no persisted assessment records match the current filter.',
+        nextAction: 'Run an assessment',
+        hint: 'Use the execution form when persisted incidents are ready to be assessed.'
+      };
+    }
+
+    return {
+      state: this.reviewRequiredCount() > 0 ? 'attention' as const : 'ready' as const,
+      label: this.reviewRequiredCount() > 0 ? 'Review attention' : 'Assessed',
+      detail: `${this.totalReturned().toLocaleString('en-IN')} persisted assessment${this.totalReturned() === 1 ? '' : 's'} are available for inspection.`,
+      nextAction: this.reviewRequiredCount() > 0 ? 'Inspect review-required records' : 'Inspect an assessment record',
+      hint: 'Open a record to trace its evidence, correlation, severity, and persisted decision reason.'
+    };
+  });
 
   protected readonly evidenceCount = computed(
     () => this.selectedAssessment()?.evidence?.length ?? 0
@@ -96,15 +153,16 @@ export class RiskManagement implements OnInit {
         this.assessments.set(records);
         this.totalReturned.set(response.total_returned ?? records.length);
         this.loadingList.set(false);
+        this.lastUpdated.set(new Date());
 
         const currentId = this.selectedAssessmentId();
 
-        if (currentId && records.some(
+        // The list is useful on its own. Fetch the heavier detail payload only
+        // when the drawer is open, avoiding an extra request on every page load.
+        if (this.detailDrawerOpen() && currentId && records.some(
           item => item.assessment_id === currentId
         )) {
           this.loadAssessment(currentId);
-        } else if (records.length > 0) {
-          this.loadAssessment(records[0].assessment_id);
         } else {
           this.selectedAssessmentId.set(null);
           this.selectedAssessment.set(null);
@@ -120,6 +178,7 @@ export class RiskManagement implements OnInit {
   }
 
   protected onStatusChange(value: string): void {
+    this.closeAssessment();
     this.selectedStatus.set(value as AssessmentStatusFilter);
     this.selectedAssessmentId.set(null);
     this.selectedAssessment.set(null);
@@ -142,6 +201,17 @@ export class RiskManagement implements OnInit {
         this.detailError.set(true);
       }
     });
+  }
+
+  protected openAssessment(assessmentId: string): void {
+    this.detailDrawerOpen.set(true);
+    this.overlayState.lock(this.overlayOwner);
+    this.loadAssessment(assessmentId);
+  }
+
+  protected closeAssessment(): void {
+    this.detailDrawerOpen.set(false);
+    this.overlayState.unlock(this.overlayOwner);
   }
 
   protected openRunForm(): void {
@@ -300,5 +370,9 @@ export class RiskManagement implements OnInit {
 
   protected formatNumber(value: number): string {
     return value.toLocaleString('en-IN');
+  }
+
+  ngOnDestroy(): void {
+    this.overlayState.unlock(this.overlayOwner);
   }
 }

@@ -17,7 +17,23 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .coverage-panel strong { font-size: 22px; }
 .coverage-panel span { margin-top: 4px; color: var(--text-secondary); font-size: 11px; }
 .supplier-results { display: grid; gap: 16px; }
+.supplier-result {
+  width: 100%;
+  border: 1px solid var(--ss-border);
+  color: var(--ss-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--ss-transition-fast) ease, background var(--ss-transition-fast) ease;
+}
+.supplier-result:hover,
+.supplier-result:focus-visible { border-color: var(--ss-intelligence); background: var(--ss-bg-hover); }
 .supplier-result > .panel-heading > span { color: var(--text-secondary); font-size: 11px; }
+.supplier-summary-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.supplier-summary-modes > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--ss-border); border-radius: var(--radius-md); background: var(--ss-bg-elevated); color: var(--ss-text-secondary); font-size: 11px; }
+.supplier-summary-modes > span > strong { color: var(--ss-text-primary); }
+.inspect-hint { display: block; margin-top: 13px; color: var(--ss-intelligence); font-size: 11px; font-weight: 700; }
+.drawer-hint { margin: 0 0 12px; color: var(--ss-text-secondary); font-size: 12px; }
 .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .mode-card { padding: 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-secondary); }
 .mode-card p { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
@@ -34,7 +50,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .confirmation-list.warning { background: #fff0f1; color: #9f2732; }
 .confirmation-list ul { margin: 5px 0 0; padding-left: 16px; }
 @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .coverage-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 650px) { .form-grid, .mode-grid, .coverage-panel { grid-template-columns: 1fr; } .evaluation-header { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 650px) { .form-grid, .mode-grid, .coverage-panel, .supplier-summary-modes { grid-template-columns: 1fr; } .evaluation-header { align-items: flex-start; flex-direction: column; } }
 
 /* Keep deterministic recovery outcomes readable on the same dark surfaces. */
 input {

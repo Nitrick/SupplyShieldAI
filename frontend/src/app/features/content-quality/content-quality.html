@@ -14,6 +14,18 @@
       <strong>{{ currentRuleVersion() || 'Unavailable' }}</strong>
     </div>
   </header>
+
+  <app-operator-brief
+    eyebrow="DATA QUALITY STATUS"
+    purpose="Verify that collected article content is usable before downstream interpretation."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
   <section class="summary-grid">
     <article class="summary-card total-card">
       <span class="summary-label">Matching assessments</span>
@@ -192,13 +204,13 @@
     }
   </section>
   @if (selectedArticleId() !== null) {
-    <div class="detail-overlay" role="presentation" (click)="closeDetail()">
-    <section class="detail-panel detail-drawer"
+    <div class="ss-detail-overlay detail-overlay" role="presentation" (click)="closeDetail()" (keydown.escape)="closeDetail()">
+    <section class="detail-panel detail-drawer ss-detail-drawer ss-detail-drawer--wide"
              role="dialog"
              aria-modal="true"
              aria-label="Article quality details"
              (click)="$event.stopPropagation()">
-      <header class="detail-heading">
+      <header class="detail-heading ss-detail-drawer__header">
         <div>
           <div class="eyebrow">ARTICLE QUALITY INSPECTION</div>
           <h2>Article #{{ selectedArticleId() }}</h2>
@@ -208,6 +220,7 @@
           Close ×
         </button>
       </header>
+      <div class="ss-detail-drawer__body quality-drawer-body">
       @if (detailLoading()) {
         <div class="loading-state">
           <span class="loader"></span>
@@ -337,6 +350,7 @@
           </section>
         }
       }
+      </div>
     </section>
     </div>
   }

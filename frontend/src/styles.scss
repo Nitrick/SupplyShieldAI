@@ -1186,3 +1186,179 @@ body .risk-workbench .entity-id,
 body .risk-workbench .run-modal .run-panel-heading h2 {
   color: var(--ss-text-primary) !important;
 }
+
+/* Final table header contract.
+   Component styles previously painted Content Quality's individual <th>
+   elements light, while Global Intelligence styled only the <thead>. Keep
+   both table implementations on the same dark header surface and geometry. */
+body .intelligence-page .data-panel table thead,
+body .intelligence-page .data-panel table th,
+body .quality-page .results-panel table thead,
+body .quality-page .results-panel table th {
+  background: var(--ss-bg-elevated) !important;
+  color: var(--ss-text-secondary) !important;
+  border-color: var(--ss-border) !important;
+}
+
+body .intelligence-page .data-panel table th,
+body .quality-page .results-panel table th {
+  height: 42px;
+  padding: 0 13px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  line-height: 1;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+body .intelligence-page .data-panel table tbody tr,
+body .quality-page .results-panel table tbody tr {
+  background: var(--ss-bg-surface) !important;
+}
+
+body .intelligence-page .data-panel table tbody tr:hover,
+body .quality-page .results-panel table tbody tr:hover,
+body .quality-page .results-panel table tbody tr.selected-row {
+  background: var(--ss-bg-hover) !important;
+}
+
+body .intelligence-page .data-panel table td,
+body .quality-page .results-panel table td {
+  border-color: var(--ss-border) !important;
+}
+
+/* Shared detail surface contract. Every inspection/result surface uses the
+   same right-side drawer and locks the page behind it. Long content scrolls
+   inside the drawer only; the application viewport does not jump or scroll. */
+body.ss-overlay-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.ss-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 12px;
+  background: rgba(2, 6, 23, .78);
+  backdrop-filter: blur(5px);
+}
+
+.ss-detail-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--ss-bg-surface);
+  color: var(--ss-text-primary);
+  box-shadow: -24px 0 80px rgba(0, 0, 0, .42);
+  animation: ss-detail-drawer-in 180ms ease-out;
+}
+
+.ss-detail-drawer--wide {
+  width: min(980px, 100%);
+}
+
+.ss-detail-drawer__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--ss-border);
+  background: var(--ss-bg-surface);
+}
+
+.ss-detail-drawer__header h2,
+.ss-detail-drawer__header h3 {
+  margin: 6px 0 0;
+  color: var(--ss-text-primary);
+}
+
+.ss-detail-drawer__header p {
+  margin: 7px 0 0;
+  color: var(--ss-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ss-detail-drawer__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 24px 28px;
+}
+
+.ss-detail-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ss-detail-close:hover {
+  background: var(--ss-bg-hover);
+  border-color: var(--ss-intelligence);
+}
+
+.ss-detail-close:focus-visible {
+  outline: 2px solid var(--ss-intelligence);
+  outline-offset: 2px;
+}
+
+@keyframes ss-detail-drawer-in {
+  from {
+    opacity: .65;
+    transform: translateX(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 650px) {
+  .ss-detail-overlay {
+    padding: 8px;
+  }
+
+  .ss-detail-drawer {
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+
+  .ss-detail-drawer__header,
+  .ss-detail-drawer__body {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-detail-drawer {
+    animation: none;
+  }
+}

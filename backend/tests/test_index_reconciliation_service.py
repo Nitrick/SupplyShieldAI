@@ -15,6 +15,7 @@ class FakeDocumentRepository:
 
         return {
             "document_id": document_id,
+            "filename": "Test supplier document.txt",
             "index_status": "INDEXED",
         }
 
@@ -44,6 +45,7 @@ def test_reconciliation_reports_consistent_document():
     ).reconcile("doc-001")
 
     assert result["status"] == "CONSISTENT"
+    assert result["filename"] == "Test supplier document.txt"
     assert result["sqlite_chunk_count"] == 2
     assert result["vector_chunk_count"] == 2
     assert result["missing_vector_ids"] == []

@@ -37,15 +37,16 @@ export interface DocumentActionResponse {
   filename?: string;
   index_status?: string;
   indexed_chunks?: number;
+  chunkCount?: number;
 }
 
 export interface IndexReconciliationResponse {
   document_id: string;
-  filename: string;
+  filename?: string;
   index_status: string;
   status: 'CONSISTENT' | 'DRIFT_DETECTED';
   sqlite_chunk_count: number;
   vector_chunk_count: number;
-  missing_vector_chunk_ids: string[];
-  orphan_vector_chunk_ids: string[];
+  missing_vector_ids: string[];
+  orphan_vector_ids: string[];
 }

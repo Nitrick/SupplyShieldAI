@@ -36,6 +36,7 @@ class IndexReconciliationService:
 
         return {
             "document_id": document_id,
+            "filename": document["filename"],
             "index_status": document["index_status"],
             "status": "CONSISTENT" if consistent else "DRIFT_DETECTED",
             "sqlite_chunk_count": len(sqlite_chunk_ids),

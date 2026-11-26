@@ -5,7 +5,7 @@
 > runtime state, tools, decisions, limitations, and planned work. Update
 > it whenever meaningful work is completed.
 >
-> **Last updated:** 26 November 2026\
+> **Last updated:** 27 November 2026\
 > **Current milestone:** Initial Agentic workflow and Angular frontend
 > integration implemented and verified; broader Agentic capabilities are next.
 
@@ -857,6 +857,81 @@ when repeatable evidence exists.
     frontend implementation log.
 -   `npm run build` passed with existing component-style budget warnings;
     `npm test -- --watch=false` passed 2/2.
+
+### 2026-11-27 --- Table header consistency correction
+
+-   **Status:** Implemented; verification in progress.
+-   Corrected the remaining light-theme leakage in the Content Quality table:
+    the component stylesheet targeted individual `<th>` cells, so styling only
+    the `<thead>` was insufficient.
+-   Added a final shared table contract for Global Intelligence and Content
+    Quality that applies the same dark header surface, uppercase metadata
+    typography, cell height, padding, borders, row surface, and hover state.
+-   Benefit: table headers now remain visually consistent with the dark shell
+    and with each other instead of switching to a white strip on one route.
+-   Detailed frontend record:
+    `docs/frontend/FRONTEND-INTEGRATION-IMPLEMENTATION.md`.
+
+### 2026-11-27 --- Knowledge and Documents lifecycle correction
+
+-   **Status:** Implemented and verified for the document lifecycle slice.
+-   Root cause: the reconciliation API returned `missing_vector_ids` and
+    `orphan_vector_ids`, but the Angular model/template expected
+    `missing_vector_chunk_ids` and `orphan_vector_chunk_ids`. The API also
+    omitted the selected filename, which made the drawer header fall back to
+    a loading label.
+-   Corrected the shared API/UI contract and added the filename to the
+    reconciliation response.
+-   Added an initial register loading state so the source table does not look
+    empty while the list request is still pending.
+-   Added explicit progress labels and fading toast notifications for Upload,
+    Chunk, Index, Inspect, and Retrieval Search. Indexing explains that it
+    generates embeddings through Ollama and synchronizes ChromaDB; it can take
+    longer than the local SQLite actions.
+-   Added reconciliation explanations for SQLite chunks, vector chunks,
+    missing vectors, and orphan vectors, including next-step guidance for
+    pending and drifted indexes.
+-   Verification: focused backend reconciliation tests 3 passed; frontend
+    tests 2 passed; Angular production build passed. Live data showed the
+    selected supplier PDF as `INDEXED` and `CONSISTENT` with 100 SQLite chunks,
+    100 vector chunks, and no missing or orphan vectors.
+-   Detailed record:
+    `docs/frontend/FRONTEND-INTEGRATION-IMPLEMENTATION.md`.
+
+### 2026-11-27 --- Async frontend binding correction
+
+-   **Status:** Implemented and verified for the affected Angular surfaces.
+-   Root cause: the Angular 21 frontend does not load `zone.js`, and several
+    pages used ordinary class fields rather than signals. HTTP subscription
+    callbacks changed those fields but did not notify the view scheduler, so
+    the new values became visible only after a later user event.
+-   Added `ChangeDetectorRef.markForCheck()` after asynchronous success/error
+    updates in Documents, Supplier Intelligence, Recovery Planning, and
+    Agentic Control Centre, including drawer/report results and delayed toast
+    dismissal.
+-   Signal-based pages already had the correct notification path and were not
+    changed.
+-   Verification: frontend tests 2 passed and Angular production build passed.
+-   Detailed record:
+    `docs/frontend/FRONTEND-INTEGRATION-IMPLEMENTATION.md`.
+
+### 2026-11-27 --- End-user flow and live-data orientation pass
+
+-   **Status:** Implemented for the first product-flow slice; backlog opened
+    for the remaining operator experience work.
+-   Added a shared operator brief to all eight primary frontend modules. Each
+    surface now communicates its purpose, live data state, freshness, and
+    recommended next action using the same dark enterprise treatment.
+-   Added state derivation for loading, unavailable, attention, ready, empty,
+    pending-index, review-required, and human-approval situations where the
+    page has enough live data to determine them.
+-   This makes the application read as one guided control flow instead of a
+    set of unrelated workbenches, while keeping business policy and actions in
+    the backend.
+-   Verification: `npm run build` passed. Existing component-style budget
+    warnings remain; no new compiler errors were introduced.
+-   Detailed backlog and acceptance criteria:
+    `docs/frontend/FRONTEND-END-USER-FLOW-AND-LIVE-DATA-ROADMAP.md`.
 
 ### 2026-11-08 --- RAG-8 lifecycle hardening and real-data verification
 

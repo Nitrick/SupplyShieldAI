@@ -53,3 +53,12 @@
   background: #351d2a;
   color: var(--ss-danger);
 }
+
+.reconciliation-status { display: flex; align-items: center; gap: 10px; color: var(--ss-text-secondary); font-size: 12px; }
+.reconciliation-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.reconciliation-metrics div { padding: 14px; border: 1px solid var(--ss-border); border-radius: var(--radius-md); background: var(--ss-bg-elevated); }
+.reconciliation-metrics span, .reconciliation-metrics strong { display: block; }
+.reconciliation-metrics span { color: var(--ss-text-secondary); font-size: 11px; }
+.reconciliation-metrics strong { margin-top: 6px; font-size: 22px; }
+.empty-state.compact { padding: 16px; border: 1px solid var(--ss-border); border-radius: var(--radius-md); background: var(--ss-bg-elevated); }
+@media (max-width: 560px) { .reconciliation-metrics { grid-template-columns: 1fr; } }

@@ -29,6 +29,17 @@
     </div>
   </header>
 
+  <app-operator-brief
+    eyebrow="RISK DECISION STATUS"
+    purpose="Connect incidents to operational exposure with persisted evidence and explicit policy checks."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
   @if (runFormOpen()) {
     <div class="run-modal-backdrop"
          role="presentation"
@@ -263,7 +274,7 @@
               type="button"
               class="assessment-record"
               [class.selected]="selectedAssessmentId() === item.assessment_id"
-              (click)="loadAssessment(item.assessment_id)">
+               (click)="openAssessment(item.assessment_id)">
 
               <div class="record-topline">
                 <span class="entity-type">{{ item.entity_type }}</span>
@@ -298,7 +309,21 @@
       </div>
     </div>
 
-    <div class="assessment-detail-panel">
+    @if (detailDrawerOpen()) {
+    <div class="ss-detail-overlay" role="presentation"
+         (click)="closeAssessment()" (keydown.escape)="closeAssessment()">
+      <section class="ss-detail-drawer ss-detail-drawer--wide risk-detail-drawer"
+               role="dialog" aria-modal="true" aria-label="Risk assessment details"
+               (click)="$event.stopPropagation()">
+        <header class="ss-detail-drawer__header">
+          <div>
+            <span class="eyebrow">RISK ASSESSMENT DETAIL</span>
+            <h2>{{ selectedAssessment()?.entity_id || 'Assessment details' }}</h2>
+            <p>Classification, operational references, explanation, and evidence.</p>
+          </div>
+          <button class="ss-detail-close" type="button" (click)="closeAssessment()">Close ×</button>
+        </header>
+        <div class="ss-detail-drawer__body assessment-detail-panel">
       @if (loadingDetail()) {
         <div class="empty-state">Loading assessment details...</div>
       } @else if (detailError()) {
@@ -433,7 +458,10 @@
           </p>
         </div>
       }
+        </div>
+      </section>
     </div>
+    }
 
   </section>
 </section>

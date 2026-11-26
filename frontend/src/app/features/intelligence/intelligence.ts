@@ -12,13 +12,14 @@ import {
   ArticleRelevanceStatus,
   IncidentSummary
 } from '../../core/models/intelligence.models';
+import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
 
 @Component({
   selector: 'app-intelligence',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, DatePipe, OperatorBrief],
   templateUrl: './intelligence.html',
   styleUrl: './intelligence.scss',
 })
@@ -28,6 +29,7 @@ export class Intelligence implements OnInit {
   protected readonly activeTab = signal<IntelligenceTab>('events');
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly lastUpdated = signal<Date | null>(null);
 
   protected readonly events = signal<GdeltEvent[]>([]);
   protected readonly articles = signal<GdeltArticle[]>([]);
@@ -76,6 +78,54 @@ export class Intelligence implements OnInit {
   protected readonly currentPage = computed(() =>
     Math.floor(this.offset() / this.pageSize) + 1
   );
+
+  protected readonly operatorState = computed(() => {
+    if (this.loading()) {
+      return {
+        state: 'loading' as const,
+        label: 'Refreshing',
+        detail: 'Reading the selected intelligence stream from the live GDELT API.',
+        nextAction: 'Wait for the current page to load',
+        hint: 'Filters and pagination apply to the active stream only.'
+      };
+    }
+
+    if (this.error()) {
+      return {
+        state: 'unavailable' as const,
+        label: 'Unavailable',
+        detail: this.error()!,
+        nextAction: 'Retry the active stream',
+        hint: 'Do not treat an empty table as zero events until the API request succeeds.'
+      };
+    }
+
+    if (this.total() === 0) {
+      return {
+        state: 'attention' as const,
+        label: 'No records',
+        detail: 'The active intelligence stream returned no records for the current filters.',
+        nextAction: 'Broaden the filters or change stream',
+        hint: 'Potential relevance is an investigation signal, not a confirmed operational risk.'
+      };
+    }
+
+    const streamLabel = this.activeTab() === 'events'
+      ? 'events'
+      : this.activeTab() === 'articles'
+        ? 'source articles'
+        : this.activeTab() === 'relevance'
+          ? 'relevance assessments'
+          : 'incidents';
+
+    return {
+      state: 'ready' as const,
+      label: 'Live stream',
+      detail: `${this.total().toLocaleString('en-IN')} ${streamLabel} available in the current query.`,
+      nextAction: this.activeTab() === 'events' ? 'Investigate a signal' : 'Inspect the active records',
+      hint: 'Use the stream tabs to move from collection to relevance, then to incident review.'
+    };
+  });
 
   ngOnInit(): void {
     this.loadTab('events');
@@ -176,6 +226,7 @@ export class Intelligence implements OnInit {
     ).subscribe(result => {
       if (result !== null) {
         onSuccess(result);
+        this.lastUpdated.set(new Date());
       }
     });
   }

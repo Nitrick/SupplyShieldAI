@@ -8,6 +8,19 @@
     <button class="secondary-button" type="button" (click)="loadDocuments()" [disabled]="loading">Refresh</button>
   </div>
 
+  <app-operator-brief
+    eyebrow="SUPPLIER EVIDENCE STATUS"
+    purpose="Show which evidence sources can actually support deterministic recovery decisions."
+    [state]="operatorState.state"
+    [stateLabel]="operatorState.label"
+    [stateDetail]="operatorState.detail"
+    [nextAction]="operatorState.nextAction"
+    [nextActionHint]="operatorState.hint"
+    [actionLabel]="operatorState.actionLabel || ''"
+    [actionRoute]="operatorState.actionRoute || null"
+    [updatedAt]="lastUpdated">
+  </app-operator-brief>
+
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
 
   <section class="supplier-kpis">
@@ -28,10 +41,38 @@
     <ng-template #noSources><div class="empty-state">No supplier documents are registered. Add sources from Knowledge &amp; Documents.</div></ng-template>
   </article>
 
-  <article class="panel reconciliation-panel" *ngIf="reconciliation">
-    <span class="eyebrow">RECONCILIATION RESULT</span>
-    <h2>{{ reconciliation.filename }}</h2>
-    <p>Status: <span class="status-badge" [class]="reconciliation.status.toLowerCase()">{{ reconciliation.status }}</span></p>
-    <p>SQLite chunks: {{ reconciliation.sqlite_chunk_count }} · Vector chunks: {{ reconciliation.vector_chunk_count }}</p>
-  </article>
+  <div class="ss-detail-overlay" *ngIf="reconciliationDrawerOpen" role="presentation"
+       (click)="closeReconciliation()" (keydown.escape)="closeReconciliation()">
+    <section class="ss-detail-drawer reconciliation-drawer" role="dialog"
+             aria-modal="true" aria-label="Supplier source details"
+             (click)="$event.stopPropagation()">
+      <header class="ss-detail-drawer__header">
+        <div>
+          <span class="eyebrow">SUPPLIER SOURCE DETAIL</span>
+          <h2>{{ reconciliation?.filename || selectedDocument?.filename || 'Loading source report' }}</h2>
+          <p>Index readiness and SQLite-to-vector consistency.</p>
+        </div>
+        <button class="ss-detail-close" type="button" (click)="closeReconciliation()">Close ×</button>
+      </header>
+      <div class="ss-detail-drawer__body">
+        <div class="empty-state" *ngIf="reconciliationLoading">Loading source health…</div>
+        <div class="notice error" *ngIf="!reconciliationLoading && reconciliationError">{{ reconciliationError }}</div>
+        <ng-container *ngIf="!reconciliationLoading && reconciliation as report">
+          <div class="reconciliation-status">
+            <span class="status-badge" [class]="report.status.toLowerCase()">{{ report.status }}</span>
+            <span>Index status: <strong>{{ report.index_status }}</strong></span>
+          </div>
+          <div class="reconciliation-metrics">
+            <div><span>SQLite chunks</span><strong>{{ report.sqlite_chunk_count }}</strong></div>
+            <div><span>Vector chunks</span><strong>{{ report.vector_chunk_count }}</strong></div>
+            <div><span>Missing vectors</span><strong>{{ report.missing_vector_ids.length }}</strong></div>
+            <div><span>Orphan vectors</span><strong>{{ report.orphan_vector_ids.length }}</strong></div>
+          </div>
+          <div class="empty-state compact" *ngIf="!report.missing_vector_ids.length && !report.orphan_vector_ids.length">
+            This source is ready for deterministic evidence extraction.
+          </div>
+        </ng-container>
+      </div>
+    </section>
+  </div>
 </section>

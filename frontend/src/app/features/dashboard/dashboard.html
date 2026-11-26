@@ -22,6 +22,19 @@
     </button>
   </section>
 
+  <app-operator-brief
+    eyebrow="CONTROL TOWER STATUS"
+    purpose="One live view of supply-chain exposure and response readiness."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    [actionLabel]="operatorState().action"
+    [actionRoute]="operatorState().route"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
   @if (loading()) {
     <div class="loading-panel">
       <div class="loader"></div>

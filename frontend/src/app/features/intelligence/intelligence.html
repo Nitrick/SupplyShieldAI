@@ -13,6 +13,17 @@
     </div>
   </section>
 
+  <app-operator-brief
+    eyebrow="INTELLIGENCE STREAM STATUS"
+    purpose="Move from external signal collection to evidence-backed investigation."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
   <section class="intelligence-tabs">
     <button [class.active]="activeTab() === 'events'"
       (click)="selectTab('events')">Global Events</button>
