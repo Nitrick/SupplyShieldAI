@@ -68,6 +68,12 @@ class EvidenceService:
         )
 
     @staticmethod
+    def _content(chunk: dict) -> str:
+        """Chunk text without a leading UTF-8 byte-order mark, which would
+        otherwise stop a line-anchored field such as ``Supplier:`` matching."""
+        return chunk.get("content", "").lstrip("\ufeff")
+
+    @staticmethod
     def _normalize(value) -> str:
         if isinstance(value, list):
             return "|".join(
@@ -95,7 +101,7 @@ class EvidenceService:
         ambiguous_references = []
 
         for chunk in chunks:
-            content = chunk.get("content", "")
+            content = self._content(chunk)
 
             for match in pattern.finditer(content):
                 raw_value = match.group(1).strip()
@@ -244,7 +250,7 @@ class EvidenceService:
 
         for chunk in chunks:
             for match in pattern.finditer(
-                chunk.get("content", "")
+                self._content(chunk)
             ):
                 raw_value = match.group(1).strip()
 
@@ -437,7 +443,7 @@ class EvidenceService:
                 continue
 
             combined_content = "\n".join(
-                chunk.get("content", "")
+                self._content(chunk)
                 for chunk in chunks
             )
 
