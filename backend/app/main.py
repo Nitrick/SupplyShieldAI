@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.routes.health import router as health_router
+from app.api.routes.auth import router as auth_router
 from app.core.config import settings
 
 from app.api.routes.risks import router as risks_router
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
 app.include_router(risks_router, prefix="/api")
 app.include_router(dashboard_router, prefix="/api")
 app.include_router(recovery_router, prefix="/api")

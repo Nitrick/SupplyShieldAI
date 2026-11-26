@@ -1,20 +1,19 @@
 
-from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException
 
-from fastapi import APIRouter, HTTPException
+from app.api.dependencies.rag import (
+    get_recovery_evaluation_service,
+)
 
-from app.core.config import PROJECT_ROOT
-from app.repositories.rag.document_repository import DocumentRepository
 from app.schemas.recovery import RecoverySimulationRequest
 from app.schemas.recovery_evaluation import (
     RecoveryEvaluationResponse,
     RecoveryScenario,
 )
-from app.services.rag.retrieval_service import RetrievalService
+
 from app.services.recovery.evaluation_service import (
     RecoveryEvaluationService,
 )
-from app.services.recovery.evidence_service import EvidenceService
 from app.services.recovery.recovery_service import RecoveryService
 
 
@@ -29,29 +28,6 @@ router = APIRouter(
 # ---------------------------------------------------------
 
 recovery_service = RecoveryService()
-
-
-# ---------------------------------------------------------
-# RAG infrastructure for evidence-driven recovery evaluation
-# ---------------------------------------------------------
-
-RAG_STORAGE = PROJECT_ROOT / "data" / "rag"
-
-document_repository = DocumentRepository(
-    RAG_STORAGE / "database" / "documents.db"
-)
-
-retrieval_service = RetrievalService(
-    document_repository=document_repository,
-)
-
-evidence_service = EvidenceService(
-    document_repository=document_repository,
-)
-
-recovery_evaluation_service = RecoveryEvaluationService(
-    evidence_service=evidence_service,
-)
 
 
 # ---------------------------------------------------------
@@ -82,14 +58,19 @@ def simulate_recovery(request: RecoverySimulationRequest):
 
 
 # ---------------------------------------------------------
-# New evidence-driven recovery evaluation endpoint
+# Evidence-driven recovery evaluation endpoint
 # ---------------------------------------------------------
 
 @router.post(
     "/evaluate",
     response_model=RecoveryEvaluationResponse,
 )
-def evaluate_recovery(request: RecoveryScenario):
+def evaluate_recovery(
+    request: RecoveryScenario,
+    recovery_evaluation_service: RecoveryEvaluationService = Depends(
+        get_recovery_evaluation_service
+    ),
+):
     try:
         return recovery_evaluation_service.evaluate(request)
 

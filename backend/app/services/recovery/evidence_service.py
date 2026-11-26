@@ -1,7 +1,9 @@
 
 import re
-from collections import defaultdict
+from datetime import date
+from decimal import Decimal
 from typing import Callable, TypeVar
+from pydantic import ValidationError
 
 from app.schemas.recovery_evidence import (
     AvailabilityStatus,
@@ -11,7 +13,11 @@ from app.schemas.recovery_evidence import (
     SupplierEvidence,
 )
 from app.repositories.rag.document_repository import DocumentRepository
-from app.schemas.recovery_evaluation import EvidenceCoverage
+from app.schemas.recovery_evaluation import (
+    EvidenceCoverage,
+    InvalidSupplierDocument,
+    UnreadableDocument,
+)
 
 T = TypeVar("T")
 
@@ -42,6 +48,15 @@ class EvidenceService:
         ),
         "delivery_regions": (
             r"^Delivery Region\s*:\s*(.*?)\s*$"
+        ),
+        "policy_version": (
+            r"^Policy Version\s*:\s*(.*?)\s*$"
+        ),
+        "effective_from": (
+            r"^Effective From\s*:\s*(.*?)\s*$"
+        ),
+        "effective_to": (
+            r"^Effective To\s*:\s*(.*?)\s*$"
         ),
     }
 
@@ -165,6 +180,25 @@ class EvidenceService:
         return value.strip()
 
     @staticmethod
+    def _parse_iso_date(value: str) -> date:
+        normalized = value.strip()
+
+        if not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}",
+            normalized,
+        ):
+            raise ValueError(
+                "Date must use the YYYY-MM-DD format."
+            )
+
+        try:
+            return date.fromisoformat(normalized)
+        except ValueError as exc:
+            raise ValueError(
+                "Invalid calendar date."
+            ) from exc
+
+    @staticmethod
     def _parse_positive_days(value: str) -> int:
         match = re.fullmatch(
             r"\s*(\d+)\s+days?\s*",
@@ -183,20 +217,20 @@ class EvidenceService:
         return days
 
     @staticmethod
-    def _parse_quantity(value: str) -> tuple[int, str]:
+    def _parse_quantity(value: str) -> tuple[Decimal, str]:
         match = re.fullmatch(
-            r"\s*(\d+)\s*([a-zA-Z]+)\s*",
+            r"\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]+)\s*",
             value,
         )
 
         if not match:
             raise ValueError("Invalid MOQ format.")
 
-        quantity = int(match.group(1))
+        quantity = Decimal(match.group(1))
         unit = match.group(2).lower()
 
-        if quantity <= 0:
-            raise ValueError("MOQ must be positive.")
+        if not quantity.is_finite() or quantity <= Decimal("0"):
+            raise ValueError("MOQ must be a finite positive quantity.")
 
         return quantity, unit
 
@@ -236,6 +270,85 @@ class EvidenceService:
             return AvailabilityStatus.CONDITIONAL
 
         raise ValueError("Availability wording is not recognized.")
+
+    @staticmethod
+    def _validate_document_chunks(
+        document_id: str,
+        chunks: object,
+    ) -> tuple[bool, str | None, str | None]:
+        if not isinstance(document_id, str) or not document_id.strip():
+            return False, None, "Document ID is missing or invalid."
+
+        if not isinstance(chunks, list):
+            return False, None, "Document chunks are missing or invalid."
+
+        if not chunks:
+            return True, None, None
+
+        for index, chunk in enumerate(chunks):
+            if not isinstance(chunk, dict):
+                return (
+                    False,
+                    None,
+                    f"Chunk at position {index} is not a valid record.",
+                )
+
+            chunk_id = chunk.get("chunk_id")
+
+            if not isinstance(chunk_id, str) or not chunk_id.strip():
+                return (
+                    False,
+                    None,
+                    f"Chunk at position {index} has an invalid chunk ID.",
+                )
+
+            chunk_document_id = chunk.get("document_id")
+
+            if (
+                not isinstance(chunk_document_id, str)
+                or chunk_document_id != document_id
+            ):
+                return (
+                    False,
+                    chunk_id,
+                    f"Chunk {chunk_id} has a missing or mismatched document ID.",
+                )
+
+            filename = chunk.get("filename")
+
+            if not isinstance(filename, str) or not filename.strip():
+                return (
+                    False,
+                    chunk_id,
+                    f"Chunk {chunk_id} has an invalid filename.",
+                )
+
+            content = chunk.get("content")
+
+            if not isinstance(content, str):
+                return (
+                    False,
+                    chunk_id,
+                    f"Chunk {chunk_id} has invalid content.",
+                )
+
+            page_number = chunk.get("page_number")
+
+            if (
+                page_number is not None
+                and (
+                    isinstance(page_number, bool)
+                    or not isinstance(page_number, int)
+                    or page_number <= 0
+                )
+            ):
+                return (
+                    False,
+                    chunk_id,
+                    f"Chunk {chunk_id} has an invalid page number.",
+                )
+
+        return True, None, None
 
     def _extract_expedited_condition(
         self,
@@ -337,7 +450,7 @@ class EvidenceService:
         if raw_moq.state == EvidenceState.EXPLICIT:
             moq_value, moq_unit = raw_moq.value
 
-            minimum_order_quantity = FieldEvidence[int](
+            minimum_order_quantity = FieldEvidence[Decimal](
                 state=EvidenceState.EXPLICIT,
                 value=moq_value,
                 references=raw_moq.references,
@@ -357,7 +470,7 @@ class EvidenceService:
             )
 
         else:
-            minimum_order_quantity = FieldEvidence[int](
+            minimum_order_quantity = FieldEvidence[Decimal](
                 state=raw_moq.state,
                 references=raw_moq.references,
                 note=raw_moq.note,
@@ -392,6 +505,24 @@ class EvidenceService:
             self._parse_regions,
         )
 
+        policy_version = self._extract_field(
+            chunks,
+            "policy_version",
+            self._parse_text,
+        )
+
+        effective_from = self._extract_field(
+            chunks,
+            "effective_from",
+            self._parse_iso_date,
+        )
+
+        effective_to = self._extract_field(
+            chunks,
+            "effective_to",
+            self._parse_iso_date,
+        )
+
         return SupplierEvidence(
             supplier_id=document_id,
             supplier_name=supplier_name,
@@ -403,15 +534,19 @@ class EvidenceService:
             expedited_availability=expedited_availability,
             expedited_condition=expedited_condition,
             delivery_regions=delivery_regions,
+            policy_version=policy_version,
+            effective_from=effective_from,
+            effective_to=effective_to,
             source_document_ids=[document_id],
         )
+
 
     def extract_supplier_evidence_with_coverage(
         self,
     ) -> tuple[list[SupplierEvidence], EvidenceCoverage]:
         """
         Inspect every indexed document and extract supplier evidence.
-
+    
         Unlike similarity-based retrieval, this method scans every stored
         chunk from every indexed document. It does not apply top_k.
         """
@@ -420,7 +555,7 @@ class EvidenceService:
                 "DocumentRepository must be injected for complete "
                 "supplier evidence extraction."
             )
-
+    
         try:
             documents = (
                 self.document_repository
@@ -430,23 +565,55 @@ class EvidenceService:
             raise RuntimeError(
                 "Unable to inspect indexed documents for recovery evaluation."
             ) from exc
-
+    
         suppliers: list[SupplierEvidence] = []
         documents_without_chunks = 0
-
+        supplier_documents_identified = 0
+        invalid_supplier_documents = []
+        unreadable_documents = []
+    
         for document in documents:
-            document_id = document["document_id"]
-            chunks = document["chunks"]
-
+            document_id = document.get("document_id")
+            chunks = document.get("chunks")
+    
+            if not isinstance(document_id, str) or not document_id.strip():
+                raise ValueError(
+                    "Indexed document contains a missing or invalid document ID."
+                )
+    
+            if not isinstance(chunks, list):
+                unreadable_documents.append(
+                    UnreadableDocument(
+                        document_id=document_id,
+                        reason="Document chunks are missing or invalid.",
+                    )
+                )
+                continue
+    
             if not chunks:
                 documents_without_chunks += 1
                 continue
-
+    
+            is_valid, chunk_id, reason = self._validate_document_chunks(
+                document_id,
+                chunks,
+            )
+    
+            if not is_valid:
+                unreadable_documents.append(
+                    UnreadableDocument(
+                        document_id=document_id,
+                        chunk_id=chunk_id,
+                        reason=reason or "Document structure is invalid.",
+                    )
+                )
+                continue
+    
             combined_content = "\n".join(
                 self._content(chunk)
                 for chunk in chunks
             )
-
+    
             # Supplier identification is based on an explicit Supplier line.
             if not re.search(
                 r"^\s*Supplier\s*:",
@@ -454,36 +621,72 @@ class EvidenceService:
                 re.IGNORECASE | re.MULTILINE,
             ):
                 continue
-
-            suppliers.append(
-                self._build_supplier(document_id, chunks)
-            )
-
+    
+            supplier_documents_identified += 1
+    
+            try:
+                supplier = self._build_supplier(document_id, chunks)
+            except ValidationError as exc:
+                error_details = []
+    
+                for error in exc.errors():
+                    location = ".".join(
+                        str(part) for part in error["loc"]
+                    ) or "supplier_evidence"
+    
+                    error_details.append(
+                        f"{location}: {error['msg']}"
+                    )
+    
+                invalid_supplier_documents.append(
+                    {
+                        "document_id": document_id,
+                        "reason": "; ".join(error_details),
+                    }
+                )
+                continue
+    
+            suppliers.append(supplier)
+    
         indexed_documents_total = len(documents)
         indexed_documents_scanned = len(documents)
-
+    
         warnings = []
-
+    
         if documents_without_chunks:
             warnings.append(
                 f"{documents_without_chunks} indexed document(s) "
                 "have no stored chunks and could not be inspected for "
                 "supplier information."
             )
-
+    
+        if unreadable_documents:
+            warnings.append(
+                f"{len(unreadable_documents)} indexed document(s) "
+                "could not be inspected because their chunk data was invalid."
+            )
+    
+        if invalid_supplier_documents:
+            warnings.append(
+                f"{len(invalid_supplier_documents)} supplier document(s) "
+                "were identified but failed evidence validation."
+            )
+    
         coverage = EvidenceCoverage(
             indexed_documents_total=indexed_documents_total,
             indexed_documents_scanned=indexed_documents_scanned,
-            supplier_documents_identified=len(suppliers),
+            supplier_documents_identified=supplier_documents_identified,
             documents_without_chunks=documents_without_chunks,
             all_indexed_documents_scanned=(
                 indexed_documents_scanned == indexed_documents_total
             ),
+            invalid_supplier_documents=invalid_supplier_documents,
+            unreadable_documents=unreadable_documents,
             warnings=warnings,
         )
-
+    
         return suppliers, coverage
-
+    
     def extract_supplier_evidence(self) -> list[SupplierEvidence]:
         """
         Backward-compatible convenience method for callers that only

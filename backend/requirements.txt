@@ -14,3 +14,5 @@ pypdf
 python-docx
 python-multipart
 langsmith
+PyJWT>=2.10,<3
+pwdlib[argon2]>=0.2,<1
