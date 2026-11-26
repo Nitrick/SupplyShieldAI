@@ -9,11 +9,11 @@ lives, how it was verified, and what benefit it provides.
 
 | Milestone | Record | Status |
 | --- | --- | --- |
-| RAG 9.3 | [Evidence extraction and validation](RAG-9.3-EVIDENCE-EXTRACTION-AND-VALIDATION.md) | IN_PROGRESS |
-| RAG 9.4 | [Deterministic recovery evaluation](RAG-9.4-DETERMINISTIC-RECOVERY-EVALUATION.md) | PLANNED |
-| RAG 9.5 | [RAG retrieval integration](RAG-9.5-RAG-RETRIEVAL-INTEGRATION.md) | PLANNED |
-| RAG 9.6 | [Evidence-backed explanations and API](RAG-9.6-EVIDENCE-BACKED-EXPLANATIONS-AND-API.md) | PLANNED |
-| RAG 9.7 | [Testing and real-data validation](RAG-9.7-TESTING-AND-REAL-DATA-VALIDATION.md) | PLANNED |
+| RAG 9.3 | [Evidence extraction and validation](RAG-9.3-EVIDENCE-EXTRACTION-AND-VALIDATION.md) | VERIFIED |
+| RAG 9.4 | [Deterministic recovery evaluation](RAG-9.4-DETERMINISTIC-RECOVERY-EVALUATION.md) | VERIFIED |
+| RAG 9.5 | [RAG retrieval integration](RAG-9.5-RAG-RETRIEVAL-INTEGRATION.md) | VERIFIED |
+| RAG 9.6 | [Evidence-backed explanations and API](RAG-9.6-EVIDENCE-BACKED-EXPLANATIONS-AND-API.md) | VERIFIED |
+| RAG 9.7 | [Testing and real-data validation](RAG-9.7-TESTING-AND-REAL-DATA-VALIDATION.md) | VERIFIED |
 | RAG 9.8 | [Production readiness](RAG-9.8-PRODUCTION-READINESS.md) | VERIFIED |
 | RAG 9.9 | [Integration and reliability](RAG-9.9-INTEGRATION-AND-RELIABILITY.md) | VERIFIED |
 | RAG 10.0 | [End-to-end architecture and validation](RAG-10.0-END-TO-END-ARCHITECTURE.md) | VERIFIED |

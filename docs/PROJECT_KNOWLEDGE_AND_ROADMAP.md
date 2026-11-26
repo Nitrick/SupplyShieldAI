@@ -15,6 +15,11 @@ This file is the team's shared continuity document. It should let a
 teammate understand what exists, why it exists, how to run it, what is
 verified, and what comes next without relying on chat history.
 
+For a complete teammate-to-another-AI handoff, read
+`docs/PROJECT_HANDOVER_FOR_TEAMMATE.md` first. It captures the chat decisions,
+implementation flow, frontend design history, PR review state, deployment
+blockers, and the explicit deployment-approval gate.
+
 ### Update rules
 
 -   Update this file in the same work session as each meaningful code,
