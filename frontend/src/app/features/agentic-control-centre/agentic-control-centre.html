@@ -1,0 +1,107 @@
+<section class="page-shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">CONTROLLED AUTONOMY</span>
+      <h1>Agentic Control Centre</h1>
+      <p>Prepare evidence-backed recovery proposals. Every run pauses for human approval.</p>
+    </div>
+    <div class="safety-chip"><span></span> No external actions enabled</div>
+  </div>
+
+  <div class="notice success" *ngIf="noticeMessage">{{ noticeMessage }}</div>
+  <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <div class="workspace-grid">
+    <article class="panel request-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">NEW RUN</span>
+          <h2>Prepare recovery proposal</h2>
+        </div>
+        <span class="step-index">01</span>
+      </div>
+
+      <label>
+        Agent goal
+        <textarea [(ngModel)]="goal" rows="3"></textarea>
+      </label>
+
+      <div class="form-grid">
+        <label>Material<input [(ngModel)]="scenario.material_name" /></label>
+        <label>Quantity<input type="number" [(ngModel)]="scenario.requested_quantity" /></label>
+        <label>Unit<input [(ngModel)]="scenario.unit" /></label>
+        <label>Destination<input [(ngModel)]="scenario.destination_region" /></label>
+        <label>Required by (days)<input type="number" [(ngModel)]="scenario.required_by_days" /></label>
+      </div>
+
+      <button class="primary-button" type="button" (click)="startRun()" [disabled]="loading">
+        {{ loading ? 'Preparing evidence…' : 'Prepare proposal' }}
+      </button>
+
+      <div class="guardrail-note">
+        <strong>Guardrail</strong>
+        <span>The agent calls deterministic recovery evaluation and cannot commit supplier capacity, stock, dispatch, or purchasing actions.</span>
+      </div>
+    </article>
+
+    <article class="panel history-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">TRACE HISTORY</span>
+          <h2>Recent agent runs</h2>
+        </div>
+        <span class="count-pill">{{ recentRuns.length }}</span>
+      </div>
+
+      <button class="run-row" *ngFor="let item of recentRuns" type="button" (click)="openRun(item.run_id)" [class.selected]="run?.run_id === item.run_id">
+        <span class="run-dot" [class]="statusClass(item.status)"></span>
+        <span class="run-copy"><strong>{{ item.goal }}</strong><small>{{ item.created_at | date:'dd MMM, HH:mm' }}</small></span>
+        <span class="status-badge" [class]="statusClass(item.status)">{{ item.status.replaceAll('_', ' ') }}</span>
+      </button>
+
+      <div class="empty-state" *ngIf="!recentRuns.length">No agent runs yet. Start a controlled proposal to create the first trace.</div>
+    </article>
+  </div>
+
+  <article class="panel trace-panel" *ngIf="run">
+    <div class="panel-heading trace-heading">
+      <div>
+        <span class="eyebrow">RUN TRACE · {{ run.run_id }}</span>
+        <h2>{{ run.goal }}</h2>
+      </div>
+      <span class="status-badge large" [class]="statusClass(run.status)">{{ run.status.replaceAll('_', ' ') }}</span>
+    </div>
+
+    <div class="trace-layout">
+      <div class="timeline">
+        <div class="timeline-item" *ngFor="let step of run.steps">
+          <span class="timeline-marker"></span>
+          <div><strong>{{ step.kind.replaceAll('_', ' ') }}</strong><p>{{ step.summary }}</p><small>{{ step.completed_at | date:'dd MMM, HH:mm:ss' }}</small></div>
+        </div>
+      </div>
+
+      <div class="summary-column">
+        <div class="metric-row" *ngIf="run.recovery_evaluation?.evidence_coverage as coverage">
+          <div><span>Indexed scanned</span><strong>{{ coverage.indexed_documents_scanned }}</strong></div>
+          <div><span>Supplier docs</span><strong>{{ coverage.supplier_documents_identified }}</strong></div>
+          <div><span>Unreadable</span><strong>{{ coverage.unreadable_documents.length }}</strong></div>
+        </div>
+
+        <h3>Recommendations</h3>
+        <ul class="recommendation-list"><li *ngFor="let recommendation of run.recommendations">{{ recommendation }}</li></ul>
+
+        <div class="approval-card" *ngIf="run.status === 'WAITING_FOR_APPROVAL'">
+          <span class="eyebrow">HUMAN REVIEW REQUIRED</span>
+          <textarea [(ngModel)]="approvalComment" rows="3" placeholder="Record why this proposal is approved or rejected"></textarea>
+          <div class="approval-actions"><button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject</button><button class="primary-button" type="button" (click)="decide('APPROVE')" [disabled]="deciding">Approve proposal</button></div>
+        </div>
+
+        <div class="approval-card recorded" *ngIf="run.approval">
+          <span class="eyebrow">DECISION RECORDED</span>
+          <strong>{{ run.approval.decision }}</strong>
+          <p>{{ run.approval.comment }}</p>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>

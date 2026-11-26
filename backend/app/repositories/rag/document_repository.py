@@ -283,6 +283,20 @@ class DocumentRepository:
 
         return row["total"]
 
+    def list_chunk_ids(self, document_id: str) -> list[str]:
+        with self.get_connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT chunk_id
+                FROM document_chunks
+                WHERE document_id = ?
+                ORDER BY chunk_index
+                """,
+                (document_id,),
+            ).fetchall()
+
+        return [row["chunk_id"] for row in rows]
+
     def list_indexed_documents_with_chunks(self) -> list[dict[str, Any]]:
         """
         Return every indexed document, including documents without chunks.

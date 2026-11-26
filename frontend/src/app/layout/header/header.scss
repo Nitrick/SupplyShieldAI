@@ -11,9 +11,9 @@
   align-items: center;
   justify-content: space-between;
   height: var(--header-height);
-  padding: 0 34px;
-  border-bottom: 1px solid var(--border);
-  background: #ffffffee;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--ss-border);
+  background: rgba(13, 22, 38, .94);
   backdrop-filter: blur(12px);
 }
 
@@ -29,7 +29,7 @@
 
 .breadcrumb {
   margin-bottom: 4px;
-  color: var(--text-muted);
+  color: var(--ss-text-muted);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 1.1px;
@@ -37,7 +37,7 @@
 
 .heading-copy h1 {
   margin: 0;
-  color: var(--text-primary);
+  color: var(--ss-text-primary);
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.3px;
@@ -52,10 +52,10 @@
   align-items: center;
   gap: 7px;
   padding: 7px 10px;
-  border: 1px solid #e2eaf9;
+  border: 1px solid var(--ss-border);
   border-radius: 6px;
-  color: #4264a8;
-  background: #f5f8ff;
+  color: var(--ss-text-secondary);
+  background: var(--ss-bg-surface);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 0.6px;
@@ -65,13 +65,13 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #4776e6;
+  background: var(--ss-success);
 }
 
 .header-divider {
   width: 1px;
   height: 27px;
-  background: var(--border);
+  background: var(--ss-border);
 }
 
 .user-avatar {
@@ -79,20 +79,20 @@
   place-items: center;
   width: 35px;
   height: 35px;
-  border: 1px solid #dce6fa;
+  border: 1px solid var(--ss-border-strong);
   border-radius: 50%;
-  color: #315efb;
-  background: #edf2ff;
+  color: var(--ss-text-primary);
+  background: var(--ss-primary);
   font-size: 10px;
   font-weight: 800;
 }
 
 .menu-button {
-  display: none;
+  display: grid;
   padding: 6px;
   border: 0;
   border-radius: 7px;
-  color: var(--text-primary);
+  color: var(--ss-text-primary);
   background: transparent;
   cursor: pointer;
 }

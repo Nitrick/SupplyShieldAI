@@ -5,6 +5,7 @@ from app.api.dependencies.rag import (
     get_chunking_service,
     get_document_service,
     get_indexing_service,
+    get_reconciliation_service,
     get_retrieval_service,
 )
 
@@ -14,6 +15,9 @@ from app.services.rag.chunking_service import ChunkingService
 from app.services.rag.document_service import DocumentService
 from app.services.rag.indexing_service import IndexingService
 from app.services.rag.retrieval_service import RetrievalService
+from app.services.rag.reconciliation_service import (
+    IndexReconciliationService,
+)
 
 
 router = APIRouter(
@@ -125,6 +129,23 @@ def get_document_chunks(
 ):
     try:
         return chunking_service.get_chunks(document_id)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get("/{document_id}/index/reconciliation")
+def reconcile_document_index(
+    document_id: str,
+    reconciliation_service: IndexReconciliationService = Depends(
+        get_reconciliation_service
+    ),
+):
+    try:
+        return reconciliation_service.reconcile(document_id)
 
     except ValueError as exc:
         raise HTTPException(

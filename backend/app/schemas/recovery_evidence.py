@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import Enum
 from typing import Generic, TypeVar
 
@@ -10,7 +10,6 @@ from pydantic import (
     PositiveInt,
     model_validator,
 )
-from datetime import date, datetime, timezone
 from decimal import Decimal
 
 T = TypeVar("T")

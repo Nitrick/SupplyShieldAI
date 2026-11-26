@@ -1,7 +1,7 @@
 
 <div class="sidebar-backdrop" [class.visible]="mobileOpen" (click)="navigate.emit()"></div>
 
-<aside class="sidebar" [class.mobile-open]="mobileOpen">
+<aside class="sidebar" [class.mobile-open]="mobileOpen" [class.collapsed]="collapsed">
   <a class="brand" routerLink="/dashboard" (click)="navigate.emit()">
     <div class="brand-symbol">
       <svg viewBox="0 0 40 40" fill="none">
@@ -22,8 +22,9 @@
   <div class="workspace-label">WORKSPACE</div>
 
   <nav class="navigation">
-    <a routerLink="/dashboard" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <div class="nav-section-label">OVERVIEW</div>
+    <a routerLink="/dashboard" routerLinkActive="active" aria-label="Executive Dashboard"
+       [attr.title]="collapsed ? 'Executive Dashboard' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <rect x="3" y="3" width="8" height="8" rx="2"/>
         <rect x="13" y="3" width="8" height="5" rx="2"/>
@@ -33,8 +34,9 @@
       <span>Executive Dashboard</span>
     </a>
 
-    <a routerLink="/intelligence" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <div class="nav-section-label">INTELLIGENCE</div>
+    <a routerLink="/intelligence" routerLinkActive="active" aria-label="Global Intelligence"
+       [attr.title]="collapsed ? 'Global Intelligence' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9"/>
         <path d="M3 12H21M12 3C15 7 15 17 12 21M12 3C9 7 9 17 12 21"/>
@@ -42,8 +44,8 @@
       <span>Global Intelligence</span>
     </a>
 
-        <a routerLink="/content-quality" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <a routerLink="/content-quality" routerLinkActive="active" aria-label="Content Quality"
+       [attr.title]="collapsed ? 'Content Quality' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M4 4H20V20H4Z"/>
         <path d="M8 8H16M8 12H16M8 16H13"/>
@@ -51,8 +53,8 @@
       </svg>
       <span>Content Quality</span>
     </a>
-<a routerLink="/risk-management" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <a routerLink="/risk-management" routerLinkActive="active" aria-label="Risk Management"
+       [attr.title]="collapsed ? 'Risk Management' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M12 3L21 20H3L12 3Z"/>
         <path d="M12 9V13M12 16V16.5"/>
@@ -60,8 +62,9 @@
       <span>Risk Management</span>
     </a>
 
-    <a routerLink="/documents" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <div class="nav-section-label">RECOVERY &amp; EVIDENCE</div>
+    <a routerLink="/documents" routerLinkActive="active" aria-label="Knowledge and Documents"
+       [attr.title]="collapsed ? 'Knowledge and Documents' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M6 3H14L19 8V21H6V3Z"/>
         <path d="M14 3V8H19M9 13H16M9 17H16"/>
@@ -69,8 +72,8 @@
       <span>Knowledge & Documents</span>
     </a>
 
-    <a routerLink="/supplier-intelligence" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <a routerLink="/supplier-intelligence" routerLinkActive="active" aria-label="Supplier Intelligence"
+       [attr.title]="collapsed ? 'Supplier Intelligence' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M3 21V9L12 4L21 9V21H3Z"/>
         <path d="M8 21V14H16V21M8 10H8.01M16 10H16.01"/>
@@ -78,14 +81,24 @@
       <span>Supplier Intelligence</span>
     </a>
 
-    <a routerLink="/recovery-planning" routerLinkActive="active"
-       (click)="navigate.emit()">
+    <a routerLink="/recovery-planning" routerLinkActive="active" aria-label="Recovery Planning"
+       [attr.title]="collapsed ? 'Recovery Planning' : null" (click)="navigate.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M20 7V3M20 7H16"/>
         <path d="M20 7A9 9 0 1 0 21 14"/>
         <path d="M12 7V12L15 14"/>
       </svg>
       <span>Recovery Planning</span>
+    </a>
+
+    <div class="nav-section-label">GOVERNANCE</div>
+    <a routerLink="/agentic-control-centre" routerLinkActive="active" aria-label="Agentic AI Control Centre"
+       [attr.title]="collapsed ? 'Agentic AI Control Centre' : null" (click)="navigate.emit()">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 3V7M12 17V21M3 12H7M17 12H21M5.6 5.6L8.4 8.4M15.6 15.6L18.4 18.4M18.4 5.6L15.6 8.4M8.4 15.6L5.6 18.4"/>
+      </svg>
+      <span>Agentic Control Centre</span>
     </a>
   </nav>
 

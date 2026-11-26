@@ -14,6 +14,7 @@ export class Header {
   @Output() menuToggle = new EventEmitter<void>();
 
   protected readonly pageTitle = signal('Executive Dashboard');
+  protected readonly pageSection = signal('OVERVIEW');
 
   constructor(private readonly router: Router) {
     this.updatePageTitle(this.router.url);
@@ -34,9 +35,22 @@ export class Header {
       'risk-management': 'Risk Management',
       documents: 'Knowledge & Documents',
       'supplier-intelligence': 'Supplier Intelligence',
-      'recovery-planning': 'Recovery Planning'
+      'recovery-planning': 'Recovery Planning',
+      'agentic-control-centre': 'Agentic AI Control Centre'
     };
 
     this.pageTitle.set(titles[path] ?? 'Executive Dashboard');
+
+    const sections: Record<string, string> = {
+      dashboard: 'OVERVIEW',
+      intelligence: 'INTELLIGENCE',
+      'content-quality': 'INTELLIGENCE',
+      'risk-management': 'INTELLIGENCE',
+      documents: 'RECOVERY & EVIDENCE',
+      'supplier-intelligence': 'RECOVERY & EVIDENCE',
+      'recovery-planning': 'RECOVERY & EVIDENCE',
+      'agentic-control-centre': 'GOVERNANCE'
+    };
+    this.pageSection.set(sections[path] ?? 'WORKSPACE');
   }
 }

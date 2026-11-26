@@ -1,1 +1,54 @@
-<p>recovery-planning works!</p>
+<section class="page-shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">DETERMINISTIC DECISION SUPPORT</span>
+      <h1>Recovery Planning</h1>
+      <p>Evaluate supplier recovery options against explicit constraints and inspect the evidence behind every outcome.</p>
+    </div>
+  </div>
+
+  <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <article class="panel scenario-panel">
+    <div class="panel-heading"><div><span class="eyebrow">SCENARIO</span><h2>What must be recovered?</h2></div><span class="policy-chip">Evidence-backed</span></div>
+    <div class="form-grid">
+      <label>Material<input [(ngModel)]="scenario.material_name" /></label>
+      <label>Quantity<input type="number" [(ngModel)]="scenario.requested_quantity" /></label>
+      <label>Unit<input [(ngModel)]="scenario.unit" /></label>
+      <label>Destination<input [(ngModel)]="scenario.destination_region" /></label>
+      <label>Required by (days)<input type="number" [(ngModel)]="scenario.required_by_days" /></label>
+    </div>
+    <button class="primary-button" type="button" (click)="evaluate()" [disabled]="loading">{{ loading ? 'Evaluating evidence…' : 'Evaluate recovery options' }}</button>
+    <p class="guardrail-note">Retrieval similarity is not treated as confidence. Outcomes come from deterministic policy checks over indexed supplier evidence.</p>
+  </article>
+
+  <ng-container *ngIf="evaluation as result">
+    <div class="evaluation-header">
+      <div><span class="eyebrow">EVALUATION RESULT</span><h2>{{ result.suppliers_evaluated }} supplier(s) evaluated</h2></div>
+      <span class="policy-chip">{{ result.policy_version }} · {{ evaluatedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+    </div>
+
+    <article class="panel coverage-panel" *ngIf="result.evidence_coverage as coverage">
+      <div><strong>{{ coverage.indexed_documents_scanned }}</strong><span>indexed documents scanned</span></div>
+      <div><strong>{{ coverage.supplier_documents_identified }}</strong><span>supplier sources identified</span></div>
+      <div><strong>{{ coverage.unreadable_documents.length }}</strong><span>unreadable documents</span></div>
+      <div><strong>{{ coverage.warnings.length }}</strong><span>coverage warnings</span></div>
+    </article>
+
+    <div class="supplier-results">
+      <article class="panel supplier-result" *ngFor="let supplier of result.results">
+        <div class="panel-heading"><div><span class="eyebrow">SUPPLIER</span><h2>{{ supplier.supplier_name }}</h2></div><span>{{ supplier.supplier_id }}</span></div>
+        <div class="mode-grid">
+          <article class="mode-card" *ngFor="let mode of [supplier.standard, supplier.expedited]">
+            <div class="mode-heading"><strong>{{ mode.mode }}</strong><span class="status-badge" [class]="statusClass(mode.outcome)">{{ mode.outcome.replaceAll('_', ' ') }}</span></div>
+            <p>{{ mode.summary }}</p>
+            <div class="mode-meta"><span>Lead time: <strong>{{ mode.lead_time_days ?? 'Not evidenced' }}</strong></span><span>References: <strong>{{ referencesCount(mode) }}</strong></span></div>
+            <ul class="constraint-list"><li *ngFor="let constraint of mode.constraints"><span class="constraint-status" [class]="statusClass(constraint.status)">{{ constraint.status.replaceAll('_', ' ') }}</span><span>{{ constraint.explanation }}</span></li></ul>
+            <div class="confirmation-list" *ngIf="mode.required_confirmations.length"><strong>Confirmations required</strong><ul><li *ngFor="let confirmation of mode.required_confirmations">{{ confirmation }}</li></ul></div>
+            <div class="confirmation-list warning" *ngIf="mode.missing_information.length"><strong>Missing information</strong><ul><li *ngFor="let item of mode.missing_information">{{ item }}</li></ul></div>
+          </article>
+        </div>
+      </article>
+    </div>
+  </ng-container>
+</section>

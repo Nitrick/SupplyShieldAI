@@ -24,6 +24,32 @@
       (click)="selectTab('incidents')">Incidents</button>
   </section>
 
+  <section class="intelligence-overview-strip" aria-label="Intelligence context and geographic coverage">
+    <article class="overview-context">
+      <span class="section-eyebrow">WHY THIS MODULE EXISTS</span>
+      <h2>Early external signals</h2>
+      <p>Global Intelligence collects and classifies outside events and articles. It helps identify signals for investigation; it does not by itself confirm a disruption, risk, or supplier impact.</p>
+    </article>
+
+    <article class="geo-coverage">
+      <div class="geo-heading">
+        <div>
+          <span class="section-eyebrow">CURRENT EVENT PAGE</span>
+          <h2>Geographic coverage</h2>
+        </div>
+        <span>{{ coordinateCount() }} mapped events</span>
+      </div>
+      <div class="geo-list" *ngIf="geographicCoverage().length; else noGeoData">
+        <div class="geo-row" *ngFor="let item of geographicCoverage()">
+          <strong>{{ item.country }}</strong>
+          <div class="geo-track"><span [style.width.%]="(item.count / geographicMaximum()) * 100"></span></div>
+          <span>{{ item.count }}</span>
+        </div>
+      </div>
+      <ng-template #noGeoData><p class="geo-empty">No country or coordinate data is available on this page.</p></ng-template>
+    </article>
+  </section>
+
   <section class="data-panel">
 
     <div class="panel-toolbar">

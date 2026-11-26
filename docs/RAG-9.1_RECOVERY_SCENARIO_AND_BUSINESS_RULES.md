@@ -415,22 +415,22 @@ are agreed.
   RAG-9.1                 Scenario and business   Refined; team review
                           rules specification     pending
 
-  RAG-9.2                 Structured supplier     Planned
-                          evidence models         
+  RAG-9.2                 Structured supplier     Implemented and
+                          evidence models        verified
 
-  RAG-9.3                 Evidence extraction and Planned
+  RAG-9.3                 Evidence extraction and In progress
                           validation service      
 
-  RAG-9.4                 Deterministic recovery  Planned
+  RAG-9.4                 Deterministic recovery  Verified
                           evaluation engine       
 
-  RAG-9.5                 Integration with        Planned
+  RAG-9.5                 Integration with        Verified
                           existing RAG retrieval  
 
-  RAG-9.6                 Evidence-backed         Planned
+  RAG-9.6                 Evidence-backed         Verified
                           explanation and API     
 
-  RAG-9.7                 Unit, integration, and  Planned
+  RAG-9.7                 Unit, integration, and  Verified
                           real-data validation    
   -----------------------------------------------------------------------
 
@@ -452,6 +452,7 @@ are agreed.
 ------------------------------------------------------------------------
 
 **RAG-9.1 outcome:** Approved business decisions incorporated;
-specification refined.\
+specification refined and carried into the verified RAG-9.2 model/service
+implementation.\
 **Next:** Team review, then RAG-9.2 technical design and structured
 supplier evidence model.

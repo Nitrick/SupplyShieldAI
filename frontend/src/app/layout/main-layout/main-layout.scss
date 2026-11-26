@@ -13,6 +13,11 @@
   flex: 1;
   min-width: 0;
   margin-left: var(--sidebar-width);
+  transition: margin-left var(--ss-transition-normal) ease;
+}
+
+.app-layout.sidebar-collapsed .main-container {
+  margin-left: var(--sidebar-collapsed-width);
 }
 
 .page-content {
@@ -21,7 +26,8 @@
 }
 
 @media (max-width: 768px) {
-  .main-container {
+  .main-container,
+  .app-layout.sidebar-collapsed .main-container {
     margin-left: 0;
   }
 

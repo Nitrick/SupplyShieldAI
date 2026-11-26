@@ -3,8 +3,8 @@
 **Project:** SupplyShield AI --- Autonomous Supply Chain Risk & Recovery
 Platform\
 **Phase:** RAG-9.2 --- Structured Supplier Evidence Model Design\
-**Date:** 9 November 2026\
-**Status:** Proposed technical design; implementation not started\
+**Date:** 26 November 2026\
+**Status:** Implemented and verified; RAG-9.3 is now in progress\
 **Depends on:** RAG-9.1 --- Recovery Scenario & Business Rules
 Specification\
 **Predecessor:** RAG-8 --- Index Lifecycle and Stale Vector
@@ -632,14 +632,14 @@ outcomes:
   -----------------------------------------------------------------------
   Supplier                Standard                Expedited
   ----------------------- ----------------------- -----------------------
-  Global Raw Materials    `INFEASIBLE` --- lead   `CONDITIONAL` ---
-  Ltd                     time exceeds deadline   availability
-                                                  unspecified
+  Global Raw Materials    `INFEASIBLE` --- lead   `INSUFFICIENT_EVIDENCE` ---
+  Ltd                     time exceeds deadline;  delivery region is not
+                          region is also missing  stated; availability also
+                                                  requires confirmation
 
   Reliable Components Inc `INFEASIBLE` --- lead   `CONDITIONAL` --- MOQ
-                          time exceeds deadline;  exception and stock
-                          MOQ exception also      confirmation
-                          needed                  
+                          time exceeds deadline   exception and stock
+                                                  confirmation
 
   Advanced Industrial     `INFEASIBLE` --- lead   `CONDITIONAL` ---
   Supplies                time exceeds deadline   confirmed order
@@ -730,7 +730,10 @@ choices in the project knowledge document.
 
 ------------------------------------------------------------------------
 
-**RAG-9.2 status:** Design drafted; repository inspection and team
-review required before implementation.\
+**RAG-9.2 status:** Implemented and verified on 2026-11-26. The repository
+implementation uses the existing schema and service conventions, preserves
+the RAG-8 lifecycle boundary, and has focused, related, recovery, and complete
+regression evidence recorded in `reports/RAG_9_2_8_TEST_REPORT.md`.\
 **Next milestone:** RAG-9.3 --- Evidence Extraction and Validation
-Service.
+Service. The milestone record is maintained at
+`docs/rag-milestones/RAG-9.3-EVIDENCE-EXTRACTION-AND-VALIDATION.md`.

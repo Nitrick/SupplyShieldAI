@@ -115,6 +115,15 @@ export class Dashboard implements OnInit {
     return (value ?? 0).toLocaleString('en-IN');
   }
 
+  protected operationalStatusLabel(value: string | undefined): string {
+    if (!value) {
+      return 'Unavailable';
+    }
+
+    const label = value.replaceAll('_', ' ').toLowerCase();
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
   protected percentage(value: number): number {
     const total = this.assessedArticles();
     return total > 0 ? (value / total) * 100 : 0;

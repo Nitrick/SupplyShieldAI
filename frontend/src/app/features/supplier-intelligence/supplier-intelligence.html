@@ -1,1 +1,37 @@
-<p>supplier-intelligence works!</p>
+<section class="page-shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">SUPPLIER EVIDENCE</span>
+      <h1>Supplier Intelligence</h1>
+      <p>Review which supplier sources are available to deterministic recovery evaluation and whether their indexes are consistent.</p>
+    </div>
+    <button class="secondary-button" type="button" (click)="loadDocuments()" [disabled]="loading">Refresh</button>
+  </div>
+
+  <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <section class="supplier-kpis">
+    <article class="panel metric-card"><span>Registered sources</span><strong>{{ documents.length }}</strong><small>Documents in the RAG register</small></article>
+    <article class="panel metric-card"><span>Indexed sources</span><strong>{{ indexedCount }}</strong><small>Eligible for evidence extraction</small></article>
+    <article class="panel metric-card"><span>Needs attention</span><strong>{{ pendingCount }}</strong><small>Pending, indexing, or failed</small></article>
+  </section>
+
+  <article class="panel supplier-panel">
+    <div class="panel-heading"><div><span class="eyebrow">SOURCE HEALTH</span><h2>Evidence readiness</h2></div></div>
+    <div class="supplier-list" *ngIf="documents.length; else noSources">
+      <div class="supplier-row" *ngFor="let document of documents">
+        <div class="supplier-name"><strong>{{ document.filename }}</strong><small>{{ document.file_type }} · {{ document.extraction_status }}</small></div>
+        <span class="status-badge" [class]="document.index_status.toLowerCase()">{{ document.index_status }}</span>
+        <button class="secondary-button" type="button" (click)="inspect(document)">Inspect index</button>
+      </div>
+    </div>
+    <ng-template #noSources><div class="empty-state">No supplier documents are registered. Add sources from Knowledge &amp; Documents.</div></ng-template>
+  </article>
+
+  <article class="panel reconciliation-panel" *ngIf="reconciliation">
+    <span class="eyebrow">RECONCILIATION RESULT</span>
+    <h2>{{ reconciliation.filename }}</h2>
+    <p>Status: <span class="status-badge" [class]="reconciliation.status.toLowerCase()">{{ reconciliation.status }}</span></p>
+    <p>SQLite chunks: {{ reconciliation.sqlite_chunk_count }} · Vector chunks: {{ reconciliation.vector_chunk_count }}</p>
+  </article>
+</section>

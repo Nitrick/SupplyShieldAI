@@ -14,9 +14,29 @@ import { Header } from '../header/header';
 })
 export class MainLayout {
   protected readonly mobileMenuOpen = signal(false);
+  protected readonly sidebarCollapsed = signal(false);
 
-  protected toggleMobileMenu(): void {
-    this.mobileMenuOpen.update(value => !value);
+  constructor() {
+    if (typeof window !== 'undefined') {
+      this.sidebarCollapsed.set(
+        window.localStorage.getItem('supplyshield.sidebar.collapsed') === 'true'
+      );
+    }
+  }
+
+  protected toggleSidebar(): void {
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      this.mobileMenuOpen.update(value => !value);
+      return;
+    }
+
+    this.sidebarCollapsed.update(value => {
+      const next = !value;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('supplyshield.sidebar.collapsed', String(next));
+      }
+      return next;
+    });
   }
 
   protected closeMobileMenu(): void {

@@ -81,6 +81,14 @@ class VectorRepository:
             include=["documents", "metadatas"],
         )
 
+    def list_document_chunk_ids(self, document_id: str) -> list[str]:
+        result = self.collection.get(
+            where={"document_id": document_id},
+            include=["metadatas"],
+        )
+
+        return list(result.get("ids", []))
+
     def search(
         self,
         query_embedding: list[float],

@@ -49,6 +49,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/recovery-planning/recovery-planning')
             .then(m => m.RecoveryPlanning)
+      },
+      {
+        path: 'agentic-control-centre',
+        loadComponent: () =>
+          import('./features/agentic-control-centre/agentic-control-centre')
+            .then(m => m.AgenticControlCentre)
       }
     ]
   },

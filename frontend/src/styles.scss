@@ -1,28 +1,43 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
-  --primary: #315efb;
-  --primary-hover: #244bd4;
-  --primary-soft: #edf2ff;
+  color-scheme: dark;
 
-  --navy-950: #101827;
-  --navy-900: #172338;
-  --navy-800: #22334c;
+  --ss-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  --background: #f4f6fa;
-  --surface: #ffffff;
-  --surface-secondary: #f8f9fc;
+  --ss-bg-app: #080e1a;
+  --ss-bg-shell: #0d1626;
+  --ss-bg-surface: #111c2e;
+  --ss-bg-elevated: #172338;
+  --ss-bg-hover: #1e293b;
+  --ss-border: #243247;
+  --ss-border-strong: #334155;
+  --ss-primary: #2563eb;
+  --ss-primary-hover: #1d4ed8;
+  --ss-intelligence: #38bdf8;
+  --ss-success: #2dd4bf;
+  --ss-ai: #a78bfa;
+  --ss-warning: #fbbf24;
+  --ss-danger: #f87171;
+  --ss-text-primary: #f8fafc;
+  --ss-text-secondary: #94a3b8;
+  --ss-text-muted: #64748b;
 
-  --text-primary: #182338;
-  --text-secondary: #65738a;
-  --text-muted: #94a0b2;
-
-  --border: #e7ebf2;
-
-  --success: #159b69;
-  --warning: #d99125;
-  --danger: #dc4c54;
-  --info: #3678d8;
+  --primary: var(--ss-primary);
+  --primary-hover: var(--ss-primary-hover);
+  --primary-soft: #172b52;
+  --navy-950: var(--ss-bg-app);
+  --navy-900: var(--ss-bg-shell);
+  --navy-800: var(--ss-bg-elevated);
+  --background: var(--ss-bg-app);
+  --surface: var(--ss-bg-surface);
+  --surface-secondary: var(--ss-bg-shell);
+  --text-primary: var(--ss-text-primary);
+  --text-secondary: var(--ss-text-secondary);
+  --text-muted: var(--ss-text-muted);
+  --border: var(--ss-border);
+  --success: var(--ss-success);
+  --warning: var(--ss-warning);
+  --danger: var(--ss-danger);
+  --info: var(--ss-intelligence);
 
   /* Compatibility aliases for existing components */
   --color-primary: var(--primary);
@@ -34,14 +49,18 @@
   --color-muted: var(--text-secondary);
   --color-border: var(--border);
 
-  --sidebar-width: 264px;
-  --header-height: 72px;
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 64px;
+  --header-height: 56px;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 
-  --shadow-card: 0 2px 12px rgba(25, 42, 70, 0.045);
+  --ss-transition-fast: 150ms;
+  --ss-transition-normal: 200ms;
+
+  --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.18);
 }
 
 * {
@@ -52,13 +71,15 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  font-family: 'Inter', sans-serif;
+  /* Keep builds and offline deployments self-contained. */
+  font-family: var(--ss-font-family);
   color: var(--text-primary);
   background: var(--background);
 }
 
 body {
   min-width: 360px;
+  color-scheme: dark;
 }
 
 button,
@@ -96,6 +117,15 @@ a {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--ss-intelligence);
+  outline-offset: 2px;
 }
 
 @media (max-width: 768px) {
@@ -576,4 +606,583 @@ a {
 .risk-workbench .run-result-heading .text-button:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
+}
+
+/* Dark enterprise theme bridge for the established workbenches. */
+body .quality-page,
+body .risk-workbench,
+body .intelligence-page,
+body .dashboard,
+body .page-shell {
+  color: var(--ss-text-primary);
+}
+
+body .quality-page .summary-card,
+body .quality-page .filter-panel,
+body .quality-page .results-panel,
+body .quality-page .detail-panel,
+body .risk-workbench .stat-card,
+body .risk-workbench .assessment-list-panel,
+body .risk-workbench .assessment-detail-panel,
+body .risk-workbench .assessment-record,
+body .risk-workbench .run-panel,
+body .intelligence-page .incident-counter,
+body .intelligence-page .data-panel,
+body .page-shell .panel {
+  background: var(--ss-bg-surface);
+  border-color: var(--ss-border);
+  box-shadow: var(--shadow-card);
+}
+
+body .quality-page .filter-controls select,
+body .quality-page .filter-controls input,
+body .quality-page .refresh-button,
+body .quality-page .clear-button,
+body .quality-page .close-button,
+body .quality-page .page-button,
+body .risk-workbench .refresh-button,
+body .risk-workbench .assessment-list-panel select,
+body .risk-workbench .assessment-list-panel input,
+body .page-shell input,
+body .page-shell textarea,
+body .page-shell select {
+  color: var(--ss-text-primary);
+  background: var(--ss-bg-elevated);
+  border-color: var(--ss-border-strong);
+}
+
+body .quality-page table thead,
+body .risk-workbench .assessment-record:hover,
+body .quality-page tbody tr.selected-row,
+body .risk-workbench .assessment-reason,
+body .risk-workbench .evidence-card,
+body .risk-workbench .detail-field,
+body .risk-workbench .evidence-reference {
+  background: var(--ss-bg-elevated);
+}
+
+body .quality-page table td,
+body .quality-page table th,
+body .risk-workbench .assessment-record,
+body .risk-workbench .reference-list,
+body .risk-workbench .evidence-card,
+body .risk-workbench .detail-section {
+  border-color: var(--ss-border);
+}
+
+body .quality-page .summary-label,
+body .quality-page .summary-caption,
+body .quality-page .filter-controls label > span,
+body .quality-page td,
+body .quality-page th,
+body .risk-workbench .workbench-header p,
+body .risk-workbench .record-meta,
+body .risk-workbench .record-date,
+body .risk-workbench .evidence-count,
+body .risk-workbench .reference-list,
+body .risk-workbench .detail-meta {
+  color: var(--ss-text-secondary);
+}
+
+body .quality-page .page-heading h1,
+body .quality-page .filter-heading h2,
+body .quality-page .detail-heading h2,
+body .risk-workbench h1,
+body .risk-workbench h2,
+body .risk-workbench h3,
+body .risk-workbench .entity-id,
+body .risk-workbench .assessment-reason strong {
+  color: var(--ss-text-primary);
+}
+
+body .quality-page .status-acceptable,
+body .risk-workbench .status-pill[data-status="ASSESSED"] {
+  color: var(--ss-success);
+  background: #10352f;
+}
+
+body .quality-page .status-review,
+body .risk-workbench .status-pill[data-status="PENDING"] {
+  color: var(--ss-warning);
+  background: #392b17;
+}
+
+body .quality-page .status-low,
+body .risk-workbench .status-pill[data-status="REVIEW_REQUIRED"] {
+  color: var(--ss-danger);
+  background: #351d2a;
+}
+
+/* Shared dark component contract.
+   Keep controls, tables, statuses, and overlays identical across workbenches. */
+body .page-shell,
+body .quality-page,
+body .risk-workbench {
+  color: var(--ss-text-primary);
+}
+
+body .page-shell .panel,
+body .quality-page .summary-card,
+body .quality-page .filter-panel,
+body .quality-page .results-panel,
+body .quality-page .detail-panel,
+body .risk-workbench .stat-card,
+body .risk-workbench .assessment-list-panel,
+body .risk-workbench .assessment-detail-panel,
+body .risk-workbench .run-panel,
+body .risk-workbench .run-result-panel {
+  background: var(--ss-bg-surface);
+  border-color: var(--ss-border);
+  color: var(--ss-text-primary);
+}
+
+body .page-shell .primary-button,
+body .quality-page .primary-button,
+body .risk-workbench .run-button {
+  border: 1px solid var(--ss-primary);
+  border-radius: var(--radius-md);
+  background: var(--ss-primary);
+  color: var(--ss-text-primary);
+  box-shadow: none;
+}
+
+body .page-shell .primary-button:hover:not(:disabled),
+body .quality-page .primary-button:hover:not(:disabled),
+body .risk-workbench .run-button:hover:not(:disabled) {
+  background: var(--ss-primary-hover);
+}
+
+body .page-shell .secondary-button,
+body .page-shell .action-cell button,
+body .quality-page .refresh-button,
+body .quality-page .clear-button,
+body .quality-page .close-button,
+body .quality-page .page-button,
+body .quality-page .inspect-button,
+body .risk-workbench .refresh-button,
+body .risk-workbench .error-state button,
+body .risk-workbench .secondary-button,
+body .risk-workbench .run-close-button,
+body .risk-workbench .text-button {
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-primary);
+  box-shadow: none;
+}
+
+body .page-shell .secondary-button:hover:not(:disabled),
+body .page-shell .action-cell button:hover:not(:disabled),
+body .quality-page .refresh-button:hover:not(:disabled),
+body .quality-page .clear-button:hover:not(:disabled),
+body .quality-page .close-button:hover:not(:disabled),
+body .quality-page .page-button:hover:not(:disabled),
+body .quality-page .inspect-button:hover:not(:disabled),
+body .risk-workbench .refresh-button:hover:not(:disabled),
+body .risk-workbench .error-state button:hover:not(:disabled),
+body .risk-workbench .secondary-button:hover:not(:disabled),
+body .risk-workbench .run-close-button:hover:not(:disabled),
+body .risk-workbench .text-button:hover:not(:disabled) {
+  background: var(--ss-bg-hover);
+  border-color: var(--ss-intelligence);
+}
+
+body .page-shell input:not([type='file']),
+body .page-shell select,
+body .quality-page input,
+body .quality-page select,
+body .quality-page textarea,
+body .risk-workbench input,
+body .risk-workbench select,
+body .risk-workbench textarea {
+  border-color: var(--ss-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-primary);
+  color-scheme: dark;
+}
+
+body .page-shell input::placeholder,
+body .quality-page input::placeholder,
+body .risk-workbench input::placeholder {
+  color: var(--ss-text-muted);
+}
+
+body .page-shell input[type='file'] {
+  border-color: var(--ss-border-strong);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-secondary);
+  color-scheme: dark;
+}
+
+body .page-shell input[type='file']::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ss-bg-hover);
+  color: var(--ss-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+body .page-shell table,
+body .quality-page table {
+  color: var(--ss-text-primary);
+}
+
+body .page-shell table thead,
+body .quality-page table thead {
+  background: var(--ss-bg-elevated);
+}
+
+body .page-shell table th,
+body .page-shell table td,
+body .quality-page table th,
+body .quality-page table td {
+  border-color: var(--ss-border);
+}
+
+body .page-shell table th,
+body .quality-page table th {
+  color: var(--ss-text-secondary);
+}
+
+body .page-shell table td,
+body .quality-page table td {
+  color: var(--ss-text-secondary);
+}
+
+body .page-shell table tbody tr,
+body .quality-page table tbody tr {
+  background: var(--ss-bg-surface);
+}
+
+body .page-shell table tbody tr:hover,
+body .quality-page table tbody tr:hover,
+body .quality-page table tbody tr.selected-row {
+  background: var(--ss-bg-elevated);
+}
+
+body .page-shell .status-badge,
+body .quality-page .status-pill,
+body .risk-workbench .status-pill {
+  border: 1px solid transparent;
+}
+
+body .page-shell .status-badge,
+body .quality-page .status-neutral,
+body .risk-workbench .status-pill,
+body .risk-workbench .status-pill[data-status="NO_OPERATIONAL_LINKS"] {
+  background: #1e293b;
+  color: var(--ss-text-secondary);
+}
+
+body .page-shell .status-badge.indexed,
+body .page-shell .status-badge.completed,
+body .page-shell .status-badge.consistent,
+body .risk-workbench .status-pill[data-status="ASSESSED"],
+body .risk-workbench .status-pill[data-status="EVIDENCE_COLLECTED"] {
+  background: #10352f;
+  color: var(--ss-success);
+}
+
+body .page-shell .status-badge.pending,
+body .page-shell .status-badge.indexing,
+body .quality-page .status-review,
+body .risk-workbench .status-pill[data-status="PENDING"] {
+  background: #392b17;
+  color: var(--ss-warning);
+}
+
+body .page-shell .status-badge.failed,
+body .page-shell .status-badge.drift_detected,
+body .quality-page .status-low,
+body .risk-workbench .status-pill[data-status="REVIEW_REQUIRED"] {
+  background: #351d2a;
+  color: var(--ss-danger);
+}
+
+body .page-shell .status-badge.feasible,
+body .page-shell .constraint-status.satisfied {
+  background: #10352f;
+  color: var(--ss-success);
+}
+
+body .page-shell .status-badge.conditional,
+body .page-shell .constraint-status.conditional {
+  background: #392b17;
+  color: var(--ss-warning);
+}
+
+body .page-shell .status-badge.infeasible,
+body .page-shell .constraint-status.failed {
+  background: #351d2a;
+  color: var(--ss-danger);
+}
+
+body .page-shell .status-badge.insufficient-evidence,
+body .page-shell .constraint-status.insufficient-evidence {
+  background: #2d234b;
+  color: var(--ss-ai);
+}
+
+body .page-shell .notice.success {
+  border: 1px solid #1f554b;
+  background: #10352f;
+  color: var(--ss-success);
+}
+
+body .page-shell .notice.error,
+body .page-shell .confirmation-list.warning,
+body .quality-page .error-panel,
+body .risk-workbench .error-state,
+body .risk-workbench .run-error {
+  border-color: #6b2c3d;
+  background: #351d2a;
+  color: var(--ss-danger);
+}
+
+body .page-shell .confirmation-list {
+  border: 1px solid #5b471e;
+  background: #392b17;
+  color: var(--ss-warning);
+}
+
+body .quality-page .rule-version,
+body .quality-page .summary-card,
+body .quality-page .filter-panel,
+body .quality-page .results-panel,
+body .quality-page .detail-drawer,
+body .quality-page .metric-card,
+body .quality-page .reason-panel,
+body .quality-page .detail-card,
+body .quality-page .hash-panel,
+body .quality-page .history-list,
+body .quality-page .quality-disclaimer {
+  border-color: var(--ss-border);
+  background: var(--ss-bg-surface);
+  color: var(--ss-text-primary);
+}
+
+body .quality-page .rule-version strong,
+body .quality-page .summary-card > strong,
+body .quality-page .metric-card strong,
+body .quality-page .article-cell strong,
+body .quality-page .filter-heading h2,
+body .quality-page .detail-heading h2,
+body .quality-page .empty-state h3,
+body .quality-page .reason-panel h3,
+body .quality-page .detail-card h3,
+body .quality-page .history-section h3,
+body .quality-page .quality-disclaimer strong {
+  color: var(--ss-text-primary);
+}
+
+body .quality-page .rule-version,
+body .quality-page .page-heading p,
+body .quality-page .filter-heading p,
+body .quality-page .detail-heading p,
+body .quality-page .summary-label,
+body .quality-page .summary-caption,
+body .quality-page .filter-controls label > span,
+body .quality-page .article-cell > span,
+body .quality-page .reason-panel > p,
+body .quality-page .detail-card ul,
+body .quality-page .detail-meta,
+body .quality-page .hash-panel span,
+body .quality-page .hash-panel code,
+body .quality-page .history-item div span,
+body .quality-page .quality-disclaimer p,
+body .quality-page .loading-state,
+body .quality-page .empty-state,
+body .quality-page .pagination,
+body .quality-page .muted {
+  color: var(--ss-text-secondary);
+}
+
+body .quality-page .metric-card,
+body .quality-page .tag-list span,
+body .quality-page .flag-chip,
+body .quality-page .history-item {
+  border-color: var(--ss-border);
+  background: var(--ss-bg-elevated);
+}
+
+body .quality-page .detail-drawer .detail-heading {
+  background: var(--ss-bg-surface);
+  border-color: var(--ss-border);
+}
+
+body .quality-page .detail-overlay,
+body .run-modal-backdrop {
+  background: rgba(2, 6, 23, .78);
+}
+
+body .quality-page .detail-drawer .close-button,
+body .quality-page .inspect-button {
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-primary);
+}
+
+body .risk-workbench .workbench-notice,
+body .risk-workbench .run-policy-note,
+body .risk-workbench .run-confirmation,
+body .risk-workbench .run-empty-note,
+body .risk-workbench .assessment-reason,
+body .risk-workbench .evidence-card pre,
+body .risk-workbench .empty-evidence,
+body .risk-workbench .empty-state {
+  border-color: var(--ss-border);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-secondary);
+}
+
+body .risk-workbench .workbench-notice strong,
+body .risk-workbench .run-confirmation > strong,
+body .risk-workbench .run-panel-heading h2,
+body .risk-workbench .run-result-heading h2 {
+  color: var(--ss-text-primary);
+}
+
+body .risk-workbench .run-modal {
+  border-color: var(--ss-border);
+  background: var(--ss-bg-surface);
+  color: var(--ss-text-primary);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .45);
+}
+
+body .risk-workbench .run-modal .run-panel-heading,
+body .risk-workbench .run-modal .run-close-button,
+body .risk-workbench .run-result-grid article {
+  border-color: var(--ss-border);
+}
+
+body .risk-workbench .run-modal .run-panel-heading,
+body .risk-workbench .run-modal .run-close-button {
+  background: var(--ss-bg-surface);
+}
+
+body .risk-workbench .run-modal .run-confirmation {
+  border-color: #3b82f6;
+  background: #172b52;
+}
+
+body .risk-workbench .run-modal .run-error {
+  border-color: #6b2c3d;
+  background: #351d2a;
+}
+
+body .risk-workbench .run-result-grid article {
+  background: var(--ss-bg-elevated);
+}
+
+body .risk-workbench .run-result-grid span,
+body .risk-workbench .run-refresh-note,
+body .risk-workbench .run-form-grid small,
+body .risk-workbench .run-policy-note,
+body .risk-workbench .run-confirmation p {
+  color: var(--ss-text-secondary);
+}
+
+/* Encapsulation-safe final overrides for lazy-loaded component styles. */
+body .quality-page .rule-version,
+body .quality-page .summary-card,
+body .quality-page .filter-panel,
+body .quality-page .results-panel,
+body .quality-page .detail-panel,
+body .quality-page .detail-drawer,
+body .quality-page .metric-card,
+body .quality-page .reason-panel,
+body .quality-page .detail-card,
+body .quality-page .hash-panel,
+body .quality-page .history-list,
+body .quality-page .quality-disclaimer,
+body .risk-workbench .stat-card,
+body .risk-workbench .assessment-list-panel,
+body .risk-workbench .assessment-detail-panel,
+body .risk-workbench .assessment-record,
+body .risk-workbench .run-panel,
+body .risk-workbench .run-result-panel,
+body .risk-workbench .run-modal {
+  background: var(--ss-bg-surface) !important;
+  border-color: var(--ss-border) !important;
+  color: var(--ss-text-primary) !important;
+}
+
+body .quality-page .refresh-button,
+body .quality-page .clear-button,
+body .quality-page .close-button,
+body .quality-page .page-button,
+body .quality-page .inspect-button,
+body .quality-page .filter-controls select,
+body .quality-page .filter-controls input,
+body .risk-workbench .refresh-button,
+body .risk-workbench .secondary-button,
+body .risk-workbench .run-close-button,
+body .risk-workbench .text-button,
+body .risk-workbench .panel-heading select,
+body .risk-workbench .run-modal input {
+  background: var(--ss-bg-elevated) !important;
+  border-color: var(--ss-border-strong) !important;
+  color: var(--ss-text-primary) !important;
+}
+
+body .quality-page table thead,
+body .quality-page table tbody tr,
+body .quality-page .metric-card,
+body .quality-page .tag-list span,
+body .quality-page .flag-chip,
+body .quality-page .history-item,
+body .risk-workbench .assessment-record:hover,
+body .risk-workbench .assessment-record.selected,
+body .risk-workbench .assessment-reason,
+body .risk-workbench .evidence-card,
+body .risk-workbench .detail-field,
+body .risk-workbench .run-result-grid article,
+body .risk-workbench .run-modal .run-policy-note,
+body .risk-workbench .run-modal .run-confirmation {
+  background: var(--ss-bg-elevated) !important;
+  border-color: var(--ss-border) !important;
+}
+
+body .quality-page table th,
+body .quality-page table td,
+body .quality-page .summary-label,
+body .quality-page .summary-caption,
+body .quality-page .filter-controls label > span,
+body .quality-page .article-cell > span,
+body .quality-page .reason-panel > p,
+body .quality-page .detail-card ul,
+body .quality-page .detail-meta,
+body .quality-page .history-item div span,
+body .quality-page .quality-disclaimer p,
+body .quality-page .muted,
+body .risk-workbench .workbench-header p,
+body .risk-workbench .record-meta,
+body .risk-workbench .record-date,
+body .risk-workbench .evidence-count,
+body .risk-workbench .reference-list,
+body .risk-workbench .evidence-reference,
+body .risk-workbench .run-form-grid small,
+body .risk-workbench .run-policy-note,
+body .risk-workbench .run-confirmation p {
+  color: var(--ss-text-secondary) !important;
+}
+
+body .quality-page .rule-version strong,
+body .quality-page .summary-card > strong,
+body .quality-page .filter-heading h2,
+body .quality-page .detail-heading h2,
+body .quality-page .metric-card strong,
+body .quality-page .article-cell strong,
+body .quality-page .reason-panel h3,
+body .quality-page .detail-card h3,
+body .quality-page .history-section h3,
+body .risk-workbench h1,
+body .risk-workbench h2,
+body .risk-workbench h3,
+body .risk-workbench .entity-id,
+body .risk-workbench .run-modal .run-panel-heading h2 {
+  color: var(--ss-text-primary) !important;
 }

@@ -1,1 +1,76 @@
-<p>documents works!</p>
+<section class="page-shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">RAG KNOWLEDGE BASE</span>
+      <h1>Knowledge &amp; Documents</h1>
+      <p>Upload, validate, index, and inspect the evidence sources used by recovery decisions.</p>
+    </div>
+    <button class="secondary-button" type="button" (click)="loadDocuments()" [disabled]="loading">Refresh</button>
+  </div>
+
+  <div class="notice success" *ngIf="noticeMessage">{{ noticeMessage }}</div>
+  <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <div class="document-grid">
+    <article class="panel upload-panel">
+      <span class="eyebrow">INGESTION</span>
+      <h2>Add a supplier document</h2>
+      <p>Supported formats: PDF, DOCX, TXT, and Markdown. After upload, chunk and index the document for retrieval.</p>
+      <input type="file" accept=".pdf,.docx,.txt,.md" (change)="onFileSelected($event)" />
+      <span class="file-name" *ngIf="selectedFile">{{ selectedFile.name }}</span>
+      <button class="primary-button" type="button" (click)="upload()" [disabled]="actionDocumentId === 'upload'">
+        {{ actionDocumentId === 'upload' ? 'Uploading…' : 'Upload document' }}
+      </button>
+    </article>
+
+    <article class="panel search-panel">
+      <span class="eyebrow">RETRIEVAL</span>
+      <h2>Search indexed evidence</h2>
+      <p>Search returns source chunks with document and page references for traceable review.</p>
+      <div class="search-row">
+        <input [(ngModel)]="searchQuery" (keyup.enter)="search()" placeholder="e.g. expedited lead time" />
+        <button class="primary-button" type="button" (click)="search()" [disabled]="searching">{{ searching ? 'Searching…' : 'Search' }}</button>
+      </div>
+      <div class="search-results" *ngIf="searchResults.length">
+        <article *ngFor="let result of searchResults">
+          <strong>{{ result.filename }}<span *ngIf="result.page_number"> · page {{ result.page_number }}</span></strong>
+          <p>{{ result.content }}</p>
+        </article>
+      </div>
+      <p class="empty-state" *ngIf="searchQuery && !searching && !searchResults.length">No matching indexed evidence was returned.</p>
+    </article>
+  </div>
+
+  <article class="panel table-panel">
+    <div class="panel-heading">
+      <div><span class="eyebrow">SOURCE REGISTER</span><h2>Supplier documents</h2></div>
+      <span class="count-pill">{{ documents.length }}</span>
+    </div>
+    <div class="table-wrap" *ngIf="documents.length; else noDocuments">
+      <table>
+        <thead><tr><th>Filename</th><th>Extraction</th><th>Index</th><th>Added</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let document of documents">
+            <td><strong>{{ document.filename }}</strong><small>{{ formatBytes(document.file_size) }} · {{ document.file_type }}</small></td>
+            <td><span class="status-badge" [class]="document.extraction_status.toLowerCase()">{{ document.extraction_status }}</span></td>
+            <td><span class="status-badge" [class]="document.index_status.toLowerCase()">{{ document.index_status }}</span></td>
+            <td>{{ document.created_at | date:'dd MMM yyyy' }}</td>
+            <td class="action-cell">
+              <button type="button" (click)="process(document, 'chunk')" [disabled]="actionDocumentId === document.document_id">Chunk</button>
+              <button type="button" (click)="process(document, 'index')" [disabled]="actionDocumentId === document.document_id">Index</button>
+              <button type="button" (click)="inspectIndex(document)" [disabled]="actionDocumentId === document.document_id">Inspect</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #noDocuments><div class="empty-state">No documents are registered yet.</div></ng-template>
+  </article>
+
+  <article class="panel reconciliation-panel" *ngIf="reconciliation">
+    <div class="panel-heading"><div><span class="eyebrow">INDEX RECONCILIATION</span><h2>{{ reconciliation.filename }}</h2></div><span class="status-badge" [class]="reconciliation.status.toLowerCase()">{{ reconciliation.status }}</span></div>
+    <p>SQLite chunks: <strong>{{ reconciliation.sqlite_chunk_count }}</strong> · Vector chunks: <strong>{{ reconciliation.vector_chunk_count }}</strong></p>
+    <p *ngIf="reconciliation.missing_vector_chunk_ids.length">Missing vectors: {{ reconciliation.missing_vector_chunk_ids.join(', ') }}</p>
+    <p *ngIf="reconciliation.orphan_vector_chunk_ids.length">Orphan vectors: {{ reconciliation.orphan_vector_chunk_ids.join(', ') }}</p>
+  </article>
+</section>

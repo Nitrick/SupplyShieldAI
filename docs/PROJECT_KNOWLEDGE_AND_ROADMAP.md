@@ -5,9 +5,9 @@
 > runtime state, tools, decisions, limitations, and planned work. Update
 > it whenever meaningful work is completed.
 >
-> **Last updated:** 8 November 2026\
-> **Current milestone:** RAG-8 completed and real-database lifecycle
-> validation passed.
+> **Last updated:** 26 November 2026\
+> **Current milestone:** Initial Agentic workflow and Angular frontend
+> integration implemented and verified; broader Agentic capabilities are next.
 
 ## 1. How to maintain this document
 
@@ -19,6 +19,9 @@ verified, and what comes next without relying on chat history.
 
 -   Update this file in the same work session as each meaningful code,
     data, architecture, test, or deployment change.
+-   Update the matching milestone record under
+    `docs/rag-milestones/` and the requirements register in the same
+    work session.
 -   Distinguish **Implemented** (code exists), **Verified** (repeatable
     test/evidence passed), **In progress**, and **Planned** (not
     implemented).
@@ -29,6 +32,12 @@ verified, and what comes next without relying on chat history.
     credentials in this file.
 -   Verify the repository and runtime before relying on older paths or
     commands.
+
+Milestone records must include the requirement baseline, scope and
+exclusions, implementation decisions, affected files, API/data-contract
+impact, tests with actual results, user benefit, limitations, and follow-up
+work. Any deferred RAG 9.8–10.0 extensions remain separate from the verified
+operational slice and require their own scope decision.
 
 Use this template for future entries:
 
@@ -645,33 +654,39 @@ temporary test IDs.
 -   [x] Real-database lifecycle validation.
 -   [x] Temporary test cleanup and restored 3-document/3-vector
     baseline.
+-   [x] RAG-9.2.8 evidence model identity correction and coverage validation.
+-   [x] RAG-9.3 through RAG-9.7 extraction, evaluation, retrieval, API, and
+    real-data validation.
+-   [x] RAG-9.8 through RAG-10.0 observability, readiness, reconciliation, and
+    end-to-end contract validation.
+-   [x] Fresh pre-frontend RAG regression evidence: 502 tests passed.
+-   [x] Current complete backend/root regression evidence: 506 tests passed.
 
-### Immediate follow-up
+### Current milestone work
 
--   [ ] Re-run the current full automated test suite and record a fresh
-    result.
--   [ ] Review Git diff and confirm all RAG-8 code and tests are
-    included.
--   [ ] Add this document to the repository.
--   [ ] Commit implementation, tests, and documentation with a clear
-    message.
--   [ ] Confirm teammates can reproduce setup and API checks.
+-   [x] Complete RAG-9.3 extraction and validation hardening.
+-   [x] Complete RAG-9.4 deterministic recovery evaluation verification.
+-   [x] Complete RAG-9.5 retrieval integration and traceability.
+-   [x] Complete RAG-9.6 evidence-backed API explanation consistency.
+-   [x] Complete RAG-9.7 full and real-data validation.
+-   [x] Complete the approved RAG-9.8–10.0 operational and end-to-end scope.
+-   [x] Implement initial Agentic recovery-preparation workflow with trace and
+    approval gate.
+-   [x] Integrate the initial Agentic workflow into the Angular frontend.
+-   [ ] Add further read-only monitoring and Human Review task capabilities.
 
-### Recommended RAG follow-ups (planned, not implemented)
+Milestone-level records and the requirements register are maintained under
+`docs/rag-milestones/`.
 
-1.  **Lifecycle observability:** expose per-document status and useful
-    timestamps; make failure reasons visible without leaking sensitive
-    internals; define retry/re-index operation.
-2.  **Document deletion lifecycle:** implement supported deletion across
+### Remaining RAG follow-ups (planned, not implemented)
+
+1.  **Document deletion lifecycle:** implement supported deletion across
     SQLite, ChromaDB, and files; define partial-failure/retry behaviour;
     test isolation between documents.
-3.  **Index reconciliation:** compare SQLite chunk IDs with Chroma
-    vector IDs; detect missing/extra vectors; define safe repair and
-    restart recovery.
-4.  **Retrieval evaluation:** create representative evaluation
+2.  **Retrieval evaluation:** create representative evaluation
     questions; measure relevance, recall, precision, and grounded-answer
     quality; test chunk settings against that set.
-5.  **Grounded answer generation:** require source citations; explicitly
+3.  **Grounded answer generation:** require source citations; explicitly
     handle insufficient evidence; treat retrieved text as untrusted
     content.
 
@@ -735,6 +750,108 @@ Use these statuses consistently: `PLANNED`, `IN_PROGRESS`,
 when repeatable evidence exists.
 
 ## 12. Change log
+
+### 2026-11-26 --- RAG-9.2.8 evidence integrity correction
+
+-   **Status:** Implemented and verified.
+-   Removed duplicate `InvalidSupplierDocument`, `UnreadableDocument`, and
+    `EvidenceCoverage` declarations that caused Pydantic class identity
+    mismatches.
+-   Consolidated duplicate imports in `recovery_evidence.py`.
+-   Preserved strict chunk validation, coverage invariants, unreadable-document
+    isolation, and valid-supplier preservation.
+-   Corrected the invalid-policy test fixture so parent and chunk document IDs
+    match and the test exercises policy validation rather than structural
+    corruption.
+-   Focused suite: 33 passed; related suite: 62 passed; recovery suite: 16
+    passed; complete backend/root test trees: 487 passed.
+-   Detailed evidence: `reports/RAG_9_2_8_TEST_REPORT.md`.
+-   Next implementation record: `docs/rag-milestones/RAG-9.3-EVIDENCE-EXTRACTION-AND-VALIDATION.md`.
+
+### 2026-11-26 --- RAG-9.3 through RAG-10.0 completion
+
+-   **Status:** Implemented and verified.
+-   Hardened evidence extraction with provenance and metadata validation,
+    deterministic invalid-document isolation, and explicit empty-index
+    warnings.
+-   Verified the existing deterministic recovery engine, indexed-document
+    lifecycle filtering, evidence-backed API responses, and real-data behavior.
+-   Added structured request observability, correlation IDs, response timing,
+    read-only readiness checks, and vector drift reconciliation.
+-   Added the RAG 10 end-to-end contract test from API request through source
+    evidence and deterministic outcome.
+-   Final complete backend/root regression result: 502 passed with 3
+    dependency/cache warnings.
+-   Deferred deployment-specific metrics, automatic vector repair, and
+    external-service retry orchestration are recorded in the requirements
+    register and are not claimed as implemented.
+-   Next milestone: Agentic AI under the deterministic recovery and human
+    approval boundary.
+
+### 2026-11-26 --- Agentic AI initial workflow
+
+-   **Status:** Implemented and verified for the initial recovery-preparation
+    scope.
+-   Added persisted Agentic run schemas, ordered execution steps, evidence
+    references, recommendations, and approval decisions.
+-   Added API routes for starting, listing, reading, and deciding Agentic
+    runs.
+-   Agent runs call the deterministic recovery evaluator and stop at
+    `WAITING_FOR_APPROVAL`; no autonomous external action was introduced.
+-   Agentic service/API tests: 4 passed.
+-   Detailed record: `docs/agentic/AGENTIC-PLATFORM-IMPLEMENTATION.md`.
+
+### 2026-11-26 --- Angular frontend integration
+
+-   **Status:** Implemented and verified for the initial operator-surface
+    scope.
+-   Replaced the Documents, Supplier Intelligence, and Recovery Planning
+    placeholders with API-backed workflows.
+-   Added the Agentic Control Centre with trace history, evidence coverage,
+    recommendations, and comment-required approval/rejection controls.
+-   Removed the external Google Font build dependency and updated the stale
+    generated app test to match the routed shell.
+-   `npm run build` passed; `npm test -- --watch=false` passed 2 tests.
+-   Detailed record: `docs/frontend/FRONTEND-INTEGRATION-IMPLEMENTATION.md`.
+
+### 2026-11-26 --- Frontend visual and data-state correction
+
+-   **Status:** Implemented and verified.
+-   Replaced corrupted dashboard text glyphs with a consistent SVG icon
+    language and corrected the same encoding issue in Risk Management.
+-   Replaced hard-coded pipeline `Pending` labels with data-aware states so
+    valid zero-result data is not mistaken for a failed or unfinished request.
+-   Dashboard, risks, GDELT summary, incidents, and events API smoke checks
+    returned HTTP 200.
+-   `npm run build` passed; frontend tests passed 2/2.
+
+### 2026-11-26 --- Dark enterprise shell and intelligence context
+
+-   **Status:** Implemented and verified for the shared-shell scope.
+-   Applied the approved dark theme tokens across the application shell and
+    established workbenches.
+-   Added persistent desktop sidebar collapse, responsive mobile behavior,
+    grouped navigation, accessible collapsed labels, and route-derived
+    breadcrumbs.
+-   Added a Global Intelligence purpose panel and current-page geographic
+    coverage bars based only on actual GDELT event country/coordinate data.
+-   Deferred a geometry-based world map until a verified geometry source and
+    interaction requirement are approved.
+-   `npm run build` passed; frontend tests passed 2/2.
+
+### 2026-11-26 --- Cross-module dark component consistency
+
+-   **Status:** Implemented and verified for the implemented frontend routes.
+-   Standardized buttons, inputs, selects, tables, status badges, notices,
+    metric cards, drawers, modals, and native file controls through one shared
+    dark component contract.
+-   Corrected the light-theme leakage visible in Content Quality, Documents,
+    Supplier Intelligence, Recovery Planning, and Risk Management while
+    preserving the existing API-backed functionality.
+-   Added FE-007 to the requirements register and recorded the change in the
+    frontend implementation log.
+-   `npm run build` passed with existing component-style budget warnings;
+    `npm test -- --watch=false` passed 2/2.
 
 ### 2026-11-08 --- RAG-8 lifecycle hardening and real-data verification
 

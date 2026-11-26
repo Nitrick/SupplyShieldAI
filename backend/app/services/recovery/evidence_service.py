@@ -1,4 +1,5 @@
 
+import math
 import re
 from datetime import date
 from decimal import Decimal
@@ -279,6 +280,7 @@ class EvidenceService:
         if not chunks:
             return True, None, None
 
+        seen_chunk_ids = set()
         for index, chunk in enumerate(chunks):
             if not isinstance(chunk, dict):
                 return (
@@ -295,6 +297,15 @@ class EvidenceService:
                     None,
                     f"Chunk at position {index} has an invalid chunk ID.",
                 )
+
+            if chunk_id in seen_chunk_ids:
+                return (
+                    False,
+                    chunk_id,
+                    f"Chunk {chunk_id} is duplicated within the document.",
+                )
+
+            seen_chunk_ids.add(chunk_id)
 
             chunk_document_id = chunk.get("document_id")
 
@@ -341,6 +352,41 @@ class EvidenceService:
                     chunk_id,
                     f"Chunk {chunk_id} has an invalid page number.",
                 )
+
+            chunk_index = chunk.get("chunk_index")
+
+            if (
+                chunk_index is not None
+                and (
+                    isinstance(chunk_index, bool)
+                    or not isinstance(chunk_index, int)
+                    or chunk_index < 0
+                )
+            ):
+                return (
+                    False,
+                    chunk_id,
+                    f"Chunk {chunk_id} has an invalid chunk index.",
+                )
+
+            for metadata_name in ("distance", "similarity"):
+                metadata_value = chunk.get(metadata_name)
+
+                if metadata_value is None:
+                    continue
+
+                if (
+                    isinstance(metadata_value, bool)
+                    or not isinstance(metadata_value, (int, float))
+                    or not math.isfinite(float(metadata_value))
+                    or metadata_value < 0
+                ):
+                    return (
+                        False,
+                        chunk_id,
+                        f"Chunk {chunk_id} has an invalid "
+                        f"{metadata_name}.",
+                    )
 
         return True, None, None
 
@@ -559,6 +605,12 @@ class EvidenceService:
             raise RuntimeError(
                 "Unable to inspect indexed documents for recovery evaluation."
             ) from exc
+
+        indexed_documents = [
+            document
+            for document in documents
+            if document.get("index_status", "INDEXED") == "INDEXED"
+        ]
     
         suppliers: list[SupplierEvidence] = []
         documents_without_chunks = 0
@@ -566,7 +618,7 @@ class EvidenceService:
         invalid_supplier_documents = []
         unreadable_documents = []
     
-        for document in documents:
+        for document in indexed_documents:
             document_id = document.get("document_id")
             chunks = document.get("chunks")
     
@@ -642,11 +694,17 @@ class EvidenceService:
     
             suppliers.append(supplier)
     
-        indexed_documents_total = len(documents)
-        indexed_documents_scanned = len(documents)
+        indexed_documents_total = len(indexed_documents)
+        indexed_documents_scanned = len(indexed_documents)
     
         warnings = []
     
+        if not indexed_documents:
+            warnings.append(
+                "No indexed documents were available as current supplier "
+                "evidence."
+            )
+
         if documents_without_chunks:
             warnings.append(
                 f"{documents_without_chunks} indexed document(s) "

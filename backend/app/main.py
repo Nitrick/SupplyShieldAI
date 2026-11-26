@@ -3,6 +3,10 @@ from fastapi import FastAPI
 from app.api.routes.health import router as health_router
 from app.api.routes.auth import router as auth_router
 from app.core.config import settings
+from app.core.observability import (
+    RequestContextMiddleware,
+    configure_logging,
+)
 
 from app.api.routes.risks import router as risks_router
 
@@ -14,8 +18,11 @@ from app.api.routes.documents import router as documents_router
 
 from app.api.routes.gdelt import router as gdelt_router
 from app.api.routes.incident_risks import router as incident_risks_router
+from app.api.routes.agentic import router as agentic_router
 
 from fastapi.middleware.cors import CORSMiddleware
+
+configure_logging()
 
 app = FastAPI(
     title=settings.app_name,
@@ -24,6 +31,8 @@ app = FastAPI(
         "Autonomous Supply Chain Risk and Recovery Platform"
     ),
 )
+
+app.add_middleware(RequestContextMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -44,6 +53,7 @@ app.include_router(recovery_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(gdelt_router, prefix="/api")
 app.include_router(incident_risks_router, prefix="/api")
+app.include_router(agentic_router, prefix="/api")
 
 @app.get("/")
 def root():

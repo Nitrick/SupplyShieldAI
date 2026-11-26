@@ -1,6 +1,6 @@
 
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { Observable, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
@@ -18,7 +18,7 @@ type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
 @Component({
   selector: 'app-intelligence',
   standalone: true,
-  imports: [DatePipe],
+  imports: [CommonModule, DatePipe],
   templateUrl: './intelligence.html',
   styleUrl: './intelligence.scss',
 })
@@ -47,6 +47,30 @@ export class Intelligence implements OnInit {
 
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.total() / this.pageSize))
+  );
+
+  protected readonly geographicCoverage = computed(() => {
+    const counts = new Map<string, number>();
+
+    for (const event of this.events()) {
+      const country = event.action_country?.trim().toUpperCase();
+      if (country) {
+        counts.set(country, (counts.get(country) ?? 0) + 1);
+      }
+    }
+
+    return [...counts.entries()]
+      .map(([country, count]) => ({ country, count }))
+      .sort((left, right) => right.count - left.count)
+      .slice(0, 6);
+  });
+
+  protected readonly geographicMaximum = computed(() =>
+    Math.max(1, ...this.geographicCoverage().map(item => item.count))
+  );
+
+  protected readonly coordinateCount = computed(() =>
+    this.events().filter(event => event.latitude !== null && event.longitude !== null).length
   );
 
   protected readonly currentPage = computed(() =>

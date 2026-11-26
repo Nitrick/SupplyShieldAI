@@ -394,6 +394,47 @@ def test_non_supplier_indexed_documents_are_scanned_but_not_evaluated(
     assert coverage.all_indexed_documents_scanned is True
 
 
+def test_non_indexed_documents_are_not_current_recovery_evidence():
+    current_chunk = make_chunk(
+        "current-supplier-001",
+        "current-policy.txt",
+        "Supplier: Current Supplier",
+        "current-chunk-001",
+    )
+    stale_chunk = make_chunk(
+        "stale-supplier-001",
+        "stale-policy.txt",
+        "Supplier: Stale Supplier",
+        "stale-chunk-001",
+    )
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "current-supplier-001",
+                    "index_status": "INDEXED",
+                    "chunks": [current_chunk],
+                },
+                {
+                    "document_id": "stale-supplier-001",
+                    "index_status": "PENDING",
+                    "chunks": [stale_chunk],
+                },
+            ]
+
+    suppliers, coverage = EvidenceService(
+        document_repository=FakeRepository()
+    ).extract_supplier_evidence_with_coverage()
+
+    assert [supplier.supplier_id for supplier in suppliers] == [
+        "current-supplier-001"
+    ]
+    assert coverage.indexed_documents_total == 1
+    assert coverage.indexed_documents_scanned == 1
+    assert coverage.supplier_documents_identified == 1
+
+
 def test_indexed_document_without_chunks_is_reported(
     supplier_chunks,
 ):
@@ -421,6 +462,25 @@ def test_indexed_document_without_chunks_is_reported(
     assert coverage.documents_without_chunks == 1
     assert coverage.all_indexed_documents_scanned is True
     assert len(coverage.warnings) == 1
+
+
+def test_empty_indexed_document_set_is_reported_as_unavailable_evidence():
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return []
+
+    suppliers, coverage = EvidenceService(
+        document_repository=FakeRepository()
+    ).extract_supplier_evidence_with_coverage()
+
+    assert suppliers == []
+    assert coverage.indexed_documents_total == 0
+    assert coverage.indexed_documents_scanned == 0
+    assert coverage.all_indexed_documents_scanned is True
+    assert any(
+        "No indexed documents" in warning
+        for warning in coverage.warnings
+    )
 
 
 def test_moq_and_unit_have_correct_evidence_field_names(
@@ -813,6 +873,8 @@ def test_invalid_policy_document_does_not_abort_other_supplier_extraction(
     invalid_chunks = [
         {
             **supplier_chunks[0],
+            "document_id": "invalid-document",
+            "chunk_id": "invalid-chunk",
             "content": (
                 supplier_chunks[0]["content"]
                 + "\nPolicy Version: 1.0"
@@ -1049,6 +1111,90 @@ def test_boolean_page_number_is_rejected():
     assert suppliers == []
     assert len(coverage.unreadable_documents) == 1
     assert "page number" in (
+        coverage.unreadable_documents[0].reason.lower()
+    )
+
+
+def test_duplicate_chunk_id_makes_document_unreadable():
+    chunks = [
+        {
+            "document_id": "duplicate-chunk-document",
+            "chunk_id": "duplicate-chunk",
+            "filename": "supplier-policy.txt",
+            "chunk_index": 0,
+            "page_number": 1,
+            "content": "Supplier: Duplicate Chunk Supplier",
+        },
+        {
+            "document_id": "duplicate-chunk-document",
+            "chunk_id": "duplicate-chunk",
+            "filename": "supplier-policy.txt",
+            "chunk_index": 1,
+            "page_number": 2,
+            "content": "Material: Industrial Steel",
+        },
+    ]
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "duplicate-chunk-document",
+                    "chunks": chunks,
+                }
+            ]
+
+    suppliers, coverage = EvidenceService(
+        document_repository=FakeRepository()
+    ).extract_supplier_evidence_with_coverage()
+
+    assert suppliers == []
+    assert len(coverage.unreadable_documents) == 1
+    assert "duplicated" in coverage.unreadable_documents[0].reason
+
+
+@pytest.mark.parametrize(
+    "metadata_name,metadata_value",
+    [
+        ("chunk_index", -1),
+        ("chunk_index", True),
+        ("distance", -0.1),
+        ("distance", float("inf")),
+        ("similarity", "not-a-number"),
+    ],
+)
+def test_invalid_chunk_provenance_metadata_makes_document_unreadable(
+    metadata_name,
+    metadata_value,
+):
+    chunk = {
+        "document_id": "invalid-provenance-document",
+        "chunk_id": "invalid-provenance-chunk",
+        "filename": "supplier-policy.txt",
+        "chunk_index": 0,
+        "page_number": 1,
+        "content": "Supplier: Invalid Provenance Supplier",
+        "distance": None,
+        "similarity": None,
+    }
+    chunk[metadata_name] = metadata_value
+
+    class FakeRepository:
+        def list_indexed_documents_with_chunks(self):
+            return [
+                {
+                    "document_id": "invalid-provenance-document",
+                    "chunks": [chunk],
+                }
+            ]
+
+    suppliers, coverage = EvidenceService(
+        document_repository=FakeRepository()
+    ).extract_supplier_evidence_with_coverage()
+
+    assert suppliers == []
+    assert len(coverage.unreadable_documents) == 1
+    assert metadata_name.replace("_", " ") in (
         coverage.unreadable_documents[0].reason.lower()
     )
 

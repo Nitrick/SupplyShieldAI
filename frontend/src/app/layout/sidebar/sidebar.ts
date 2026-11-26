@@ -11,5 +11,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 })
 export class Sidebar {
   @Input() mobileOpen = false;
+  @Input() collapsed = false;
   @Output() navigate = new EventEmitter<void>();
 }
