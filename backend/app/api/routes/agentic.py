@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.dependencies.rag import get_agentic_workflow_service
+from app.core.dependencies import require_roles_when_enforced
 from app.schemas.agentic import (
     AgentApprovalRequest,
     AgentRunRequest,
@@ -76,6 +77,9 @@ def get_agent_run(
 def decide_agent_run(
     run_id: str,
     request: AgentApprovalRequest,
+    _reviewer: dict | None = Depends(
+        require_roles_when_enforced("ADMIN", "DOMAIN_EXPERT")
+    ),
     service: AgenticWorkflowService = Depends(
         get_agentic_workflow_service
     ),

@@ -11,6 +11,7 @@ import {
   IncidentSummary,
   ArticleRelevanceStatus
 } from '../models/intelligence.models';
+import { API_BASE_URL } from '../config/api-config';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +19,7 @@ import {
 export class IntelligenceService {
   private readonly http = inject(HttpClient);
 
-  private readonly baseUrl = 'http://127.0.0.1:8000/api/gdelt';
+  private readonly baseUrl = `${API_BASE_URL}/gdelt`;
 
   getEvents(filters: {
     limit?: number;

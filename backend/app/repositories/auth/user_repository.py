@@ -209,6 +209,16 @@ class UserRepository:
 
         return self._to_dict(row)
 
+    def list_users(self) -> list[dict[str, Any]]:
+        with closing(self._connect()) as connection:
+            rows = connection.execute("""
+                SELECT *
+                FROM users
+                ORDER BY email
+            """).fetchall()
+
+        return [self._to_dict(row) for row in rows]
+
     def update_last_login(self, user_id: str) -> bool:
         if not isinstance(user_id, str) or not user_id.strip():
             raise ValueError("A valid user ID is required.")

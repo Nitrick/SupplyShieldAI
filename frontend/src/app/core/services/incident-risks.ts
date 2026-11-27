@@ -3,13 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, Subject } from 'rxjs';
 
 import { IncidentRiskSummary } from '../models/incident-risk.models';
+import { API_BASE_URL } from '../config/api-config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class IncidentRiskService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://127.0.0.1:8000/api/incident-risks';
+  private readonly baseUrl = `${API_BASE_URL}/incident-risks`;
 
   private readonly summaryRefreshSubject = new Subject<void>();
   readonly summaryRefresh$ = this.summaryRefreshSubject.asObservable();

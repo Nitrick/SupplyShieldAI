@@ -1,0 +1,248 @@
+.source-strip,
+.data-panel,
+.validation-panel {
+  padding: 20px;
+}
+
+.source-strip {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1.2fr 1fr;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.source-strip > div {
+  display: grid;
+  gap: 5px;
+}
+
+.source-strip strong {
+  color: var(--ss-text-primary);
+  font-size: 14px;
+}
+
+.source-strip small,
+td small {
+  color: var(--ss-text-secondary);
+  font-size: 11px;
+}
+
+.source-status {
+  justify-items: start;
+}
+
+.hash-block code {
+  color: var(--ss-intelligence);
+  font-size: 12px;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.metric-card {
+  display: grid;
+  gap: 7px;
+  padding: 18px;
+}
+
+.metric-card span,
+.metric-card small {
+  color: var(--ss-text-secondary);
+  font-size: 12px;
+}
+
+.metric-card strong {
+  color: var(--ss-text-primary);
+  font-size: 29px;
+  line-height: 1;
+}
+
+.metric-card .warning-value { color: var(--ss-warning); }
+.metric-card .danger-value { color: var(--ss-danger); }
+
+.operational-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.panel-heading {
+  margin-bottom: 14px;
+}
+
+.panel-heading h2 {
+  margin: 7px 0 0;
+  font-size: 18px;
+}
+
+.count-chip {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 999px;
+  color: var(--ss-intelligence);
+  background: var(--ss-bg-elevated);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 480px;
+}
+
+th,
+td {
+  padding: 12px 10px;
+  border-top: 1px solid var(--ss-border);
+  color: var(--ss-text-secondary);
+  font-size: 11px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+th {
+  color: var(--ss-text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+td strong,
+td small {
+  display: block;
+}
+
+td strong {
+  color: var(--ss-text-primary);
+  font-size: 11px;
+}
+
+.status-badge {
+  display: inline-flex;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--ss-bg-hover);
+  color: var(--ss-text-secondary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .3px;
+}
+
+.status-badge.fresh,
+.status-badge.available,
+.status-badge.active,
+.status-badge.valid {
+  color: var(--ss-success);
+  background: #10352f;
+}
+
+.status-badge.stale,
+.status-badge.low-stock,
+.status-badge.delayed,
+.status-badge.valid-with-warnings {
+  color: var(--ss-warning);
+  background: #392b17;
+}
+
+.status-badge.invalid,
+.status-badge.failed,
+.status-badge.exception {
+  color: var(--ss-danger);
+  background: #351d2a;
+}
+
+.validation-panel p {
+  margin: 0 0 16px;
+  color: var(--ss-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.validation-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.validation-counts div {
+  padding: 11px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--radius-md);
+  background: var(--ss-bg-elevated);
+}
+
+.validation-counts strong,
+.validation-counts span {
+  display: block;
+}
+
+.validation-counts strong {
+  color: var(--ss-text-primary);
+  font-size: 18px;
+}
+
+.validation-counts span {
+  margin-top: 3px;
+  color: var(--ss-text-muted);
+  font-size: 10px;
+}
+
+.issue-list {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0 0;
+  padding-left: 18px;
+  color: var(--ss-warning);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.empty-state.compact {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--radius-md);
+  color: var(--ss-success);
+  background: var(--ss-bg-elevated);
+  font-size: 11px;
+}
+
+.notice.error {
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border: 1px solid #6b2c3d;
+  border-radius: 8px;
+  color: var(--ss-danger);
+  background: #351d2a;
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  .source-strip,
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .operational-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .source-strip,
+  .metric-grid,
+  .validation-counts { grid-template-columns: 1fr; }
+}

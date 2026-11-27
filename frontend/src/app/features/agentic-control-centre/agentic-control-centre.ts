@@ -8,6 +8,7 @@ import {
   AgentRunRequest
 } from '../../core/models/agentic.models';
 import { AgenticService } from '../../core/services/agentic';
+import { AuthService } from '../../core/services/auth';
 import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
@@ -19,6 +20,7 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 })
 export class AgenticControlCentre implements OnDestroy {
   private readonly agenticService = inject(AgenticService);
+  protected readonly auth = inject(AuthService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'agentic-control-centre';
@@ -44,6 +46,10 @@ export class AgenticControlCentre implements OnDestroy {
   noticeMessage = '';
   runDrawerOpen = false;
   lastUpdated: Date | string | null = null;
+
+  get canDecide(): boolean {
+    return this.auth.hasRole('ADMIN', 'DOMAIN_EXPERT');
+  }
 
   get operatorState(): {
     state: 'loading' | 'ready' | 'attention' | 'unavailable';

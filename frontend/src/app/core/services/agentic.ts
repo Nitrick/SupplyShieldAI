@@ -7,13 +7,14 @@ import {
   AgentRun,
   AgentRunRequest
 } from '../models/agentic.models';
+import { API_BASE_URL } from '../config/api-config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AgenticService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://127.0.0.1:8000/api/agentic';
+  private readonly baseUrl = `${API_BASE_URL}/agentic`;
 
   startRun(request: AgentRunRequest): Observable<AgentRun> {
     return this.http.post<AgentRun>(`${this.baseUrl}/runs`, request);

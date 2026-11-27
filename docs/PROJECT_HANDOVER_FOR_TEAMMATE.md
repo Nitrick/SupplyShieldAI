@@ -1,9 +1,9 @@
 # SupplyShield AI — Complete Project Handover and Continuity
 
-**Prepared:** 26 November 2026  
+**Prepared:** 27 November 2026
 **Repository:** `Nitrick/SupplyShieldAI`  
 **Current local branch:** `main`  
-**Current recorded HEAD:** `19ecc09` — `Changed and added RAG 9.2 to 10 and Agentic AI and API also front End so please check it once`  
+**Current recorded HEAD:** `35fe8a16eea6aec9f6cacdebf424e69f4ca83779` (working tree has local changes)
 **Purpose:** Give a teammate or another AI tool the complete project context without depending on the original chat history.
 
 This is a living handover. Read it before changing code. Update it, the relevant
@@ -25,6 +25,9 @@ The verified system currently contains:
 - A dark enterprise application shell with grouped navigation, responsive layout,
   collapsible sidebar, route-derived context, SVG icons, and shared component
   styling.
+- An authenticated Operational Supply Chain workbench that exposes the local
+  operational data model, validation state, freshness, inventory, suppliers,
+  shipments, and operational risk summaries.
 - RAG 9.2.8 through RAG 10.0 implementation records, requirements tracking,
   Agentic implementation records, frontend records, and data-quality reports.
 
@@ -37,11 +40,12 @@ The verified product boundary is intentionally conservative:
   or other autonomous external action is implemented.
 - No LLM is allowed to decide recovery feasibility.
 
-The project is not currently deployment-ready for Streamlit. The current
-architecture is Angular + FastAPI and RAG 10.0 explicitly preferred extending
-that architecture rather than creating a second application. A Streamlit
-deployment would be a separate port or a deliberate product migration, not a
-simple deployment of the current Angular frontend.
+The current product is Angular + FastAPI, while Streamlit is the user's
+intended IIT Roorkee demo platform. The existing API URL is configurable; the
+main adaptation is the Streamlit UI and the hosting/persistence boundary for
+the API and its data. See
+`docs/production/DEMO-DEPLOYMENT-OPTIONS.md` for the corrected integration
+paths. The user does not want a separate local demo treated as the deliverable.
 
 ## 2. User decisions and continuity from the original conversation
 
@@ -538,6 +542,7 @@ Next controlled increments, not yet implemented:
 - `/supplier-intelligence` — Supplier Intelligence.
 - `/recovery-planning` — Recovery Planning.
 - `/agentic-control-centre` — Agentic Control Centre.
+- `/operations` — Operational Supply Chain.
 
 ### Implemented operator surfaces
 
@@ -561,6 +566,10 @@ Next controlled increments, not yet implemented:
 - **Agentic Control Centre:** proposal preparation, trace history, evidence
   coverage, recommendations, approval/rejection with a human comment, and no
   external action.
+- **Operational Supply Chain:** read-only operational model view for suppliers,
+  inventory, shipments, source validation, freshness, dataset hash, and open
+  operational risk signals. The current sample is intentionally labeled
+  `LOCAL_SAMPLE` and `STALE`; it is not live-data integration.
 
 ### Approved frontend visual contract
 
@@ -594,9 +603,9 @@ controls across all implemented routes. This is tracked as requirement FE-007.
 ### Frontend verification
 
 - `npm run build` passes with existing component-style budget warnings.
-- `npm test -- --watch=false` passes 2 tests.
+- `npm test -- --watch=false` passes 4 tests.
 - Local frontend server has been run at `http://127.0.0.1:4200`.
-- Local backend has been run at `http://127.0.0.1:8000`.
+- Local backend has been run at `http://127.0.0.1:8001`.
 - HTTP smoke checks returned 200 for the frontend and the previously checked
   dashboard, risk, GDELT summary, incidents, and events APIs.
 - Browser-level visual QA is not yet a formal automated gate. The supplied
@@ -612,6 +621,32 @@ All routers are mounted under `/api` in `backend/app/main.py`.
 - `GET /api/health/ready`
 - `POST /api/auth/login`
 - `GET /api/auth/me`
+- `GET /api/auth/users` (admin role)
+- `POST /api/auth/users` (admin role)
+- `PATCH /api/auth/users/{user_id}/role` (admin role)
+- `PATCH /api/auth/users/{user_id}/active` (admin role)
+- `GET /api/auth/audit` (admin role)
+
+Business routers require an active bearer token by default. Agentic approval
+also requires `ADMIN` or `DOMAIN_EXPERT`; an `ANALYST` may inspect but cannot
+approve or reject a run. The Step 1B manual security checklist is recorded in
+`docs/production/STEP-1B-API-AUTHORIZATION-AND-ADMIN-LIFECYCLE.md`.
+
+### Operational supply chain
+
+- `GET /api/operations/summary`
+- `POST /api/operations/refresh`
+- `GET /api/operations/suppliers`
+- `GET /api/operations/inventory`
+- `GET /api/operations/shipments`
+- `GET /api/operations/purchase-orders`
+
+These routes require an authenticated bearer token. The service is read-only:
+it validates required collections, duplicate IDs, and cross-entity references,
+then reports freshness and a snapshot hash. It does not infer missing facts,
+repair records, place orders, or change inventory. The source is
+`data/interim/operational-sample.json` until Step 3 adds approved open/free
+adapters.
 
 ### Dashboard/risk
 
@@ -690,11 +725,12 @@ without their milestone context:
 - RAG 9.3–9.5 regression: 494 passed, with dependency/cache warnings.
 - RAG 9.8–10.0 final operational/end-to-end record: 502 passed, with three
   dependency/cache warnings.
-- Later project handover notes recorded 506 backend tests passed after the
-  Agentic additions; rerun the current tree before release instead of relying
-  on any historical count.
+- Current backend verification after Step 2: 500 passed, with two dependency
+  warnings.
+- Current focused operational verification: 6 passed.
+- Current focused authorization verification: 25 passed.
 - Frontend latest verification: production build passed with style-budget
-  warnings; Angular tests passed 2/2.
+  warnings; Angular tests passed 4/4.
 
 The separate Parv PR reports 468 passed and 6 failed on its own evaluation
 branch/base context. That is not the current project's release baseline.
@@ -733,7 +769,7 @@ Branch: `parv/evals-and-bom-fix`
 Head recorded during review: `9c164b7572eb82bc42b32ac13b28b02a895d6708`  
 Status: open; not merged; no deployment performed.
 
-The PR changes 15 files and adds:
+The PR changes 16 files and adds:
 
 - A deterministic eval package under `backend/evals/`.
 - 17 risk cases, 24 recovery cases, and 25 extraction cases.
@@ -760,55 +796,34 @@ Review findings:
 - The evaluation runner loads `backend/.env` during import. LangSmith tracing
   must be explicitly opt-in so ordinary tests cannot unexpectedly emit traces
   or expose data.
-- The PR base was recorded as `8b490f8`, while current `main` is `19ecc09`;
-  review the final diff against current main before merge.
+- The PR base is `8b490f8`, while the current local `main` is
+  `35fe8a16eea6aec9f6cacdebf424e69f4ca83779`; reconcile and review the final
+  diff against current `main` before merge.
+- Current GitHub check diagnostics returned no checks or status entries for
+  the PR head, so the PR's test claims have no current CI check evidence.
 
 Recommendation: do not merge or deploy the PR until these issues are addressed
 and the deployment target is chosen.
 
-## 14. Streamlit deployment assessment
+## 14. Demo deployment assessment
 
-The project can be deployed, but the current code is not a Streamlit app.
+The user has confirmed Streamlit as the intended IIT Roorkee demo platform.
+The application is deployable after its UI and runtime are adapted. The
+recommended Streamlit path keeps FastAPI as the API/business-logic boundary
+and builds Streamlit pages that call the deployed API. Deploying the API first
+and configuring the frontend with its public URL is a valid integration
+approach; the frontend must also be hosted in a way that matches its framework.
 
-### Option A — recommended for the current product
+The reviewed options, current platform limits, required code/configuration
+changes, PR #1 deployment relevance, and preparation sequence are recorded in
+`docs/production/DEMO-DEPLOYMENT-OPTIONS.md`. Git LFS is supported by Streamlit
+Community Cloud according to its current file-organization documentation; the
+tracked GDELT database is still a historical local snapshot, not a live feed.
 
-Keep Angular + FastAPI and deploy them together using Docker Compose, a VM, or
-a platform that supports a frontend and API. This preserves the approved
-architecture and all current pages.
-
-Required work:
-
-- Production API URL/environment configuration instead of local `127.0.0.1`.
-- Production CORS and authentication policy.
-- Persistent storage for SQLite, ChromaDB, uploads, and GDELT data.
-- Ollama hosting or a deliberately approved hosted embedding provider.
-- Secret management and network policy.
-- Production build/startup/readiness/smoke checks.
-- Deployment-specific logging, metrics, alerting, and retry policy.
-
-### Option B — Streamlit demonstration/application
-
-This requires a new Streamlit surface. Streamlit cannot directly host the
-existing Angular UI.
-
-Required work:
-
-- Decide whether Streamlit is a full product replacement or an eval/demo app
-  beside Angular.
-- Create `app/Home.py` and `app/pages/`.
-- Rebuild dashboard, GDELT intelligence, risk, documents, recovery, and Agentic
-  screens as Streamlit pages or explicitly narrow the scope.
-- Import services directly or expose a hosted FastAPI backend.
-- Add a deploy-specific requirements file including all runtime dependencies.
-- Replace local Ollama with a hosted embedding provider or present a clear
-  unavailable-search mode.
-- Move GDELT and RAG persistence to a reliable source.
-- Add startup checks, smoke tests, secrets, upload limits, and persistent
-  storage policy.
-- Verify cold start, sleep/wake, memory, network, and data behavior.
-
-No Streamlit deployment should start until the user chooses Option A or B and
-explicitly authorizes deployment.
+No merge or deployment has been performed. Streamlit is selected as the demo
+platform; the API/data hosting arrangement still needs implementation. The
+user requested feasibility first and still requires a separate approval before
+an external deployment action.
 
 ## 15. Exact next sequence
 
@@ -821,6 +836,12 @@ explicitly authorizes deployment.
 
 ### Phase 2 — release corrections
 
+- Complete the manual Step 2 operational-data checklist and record the result:
+  `docs/production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md`.
+- Confirm the current local source remains visibly `LOCAL_SAMPLE` and `STALE`;
+  do not describe it as live data.
+- After Step 2 acceptance, implement Step 3 open/free live-data adapters with
+  licensing, provenance, freshness, validation, and failure-state records.
 - Decide whether Parv's eval package belongs in the current mainline.
 - Add missing runtime dependencies to the correct deployment manifest.
 - Make LangSmith tracing explicit and opt-in.

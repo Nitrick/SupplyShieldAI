@@ -2,11 +2,18 @@
 import { Routes } from '@angular/router';
 
 import { MainLayout } from './layout/main-layout/main-layout';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/login/login').then(m => m.Login)
+  },
+  {
     path: '',
     component: MainLayout,
+    canActivate: [authGuard],
     children: [
       {
         path: '',
@@ -32,6 +39,12 @@ export const routes: Routes = [
         path: 'risk-management',
         loadComponent: () =>
           import('./features/risk-management/risk-management').then(m => m.RiskManagement)
+      },
+      {
+        path: 'operations',
+        loadComponent: () =>
+          import('./features/operational-supply-chain/operational-supply-chain')
+            .then(m => m.OperationalSupplyChain)
       },
       {
         path: 'documents',

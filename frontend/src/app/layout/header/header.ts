@@ -1,12 +1,15 @@
 
-import { Component, EventEmitter, Output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
+
+import { AuthService } from '../../core/services/auth';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [],
+  imports: [CommonModule],
   templateUrl: './header.html',
   styleUrl: './header.scss',
 })
@@ -15,6 +18,7 @@ export class Header {
 
   protected readonly pageTitle = signal('Executive Dashboard');
   protected readonly pageSection = signal('OVERVIEW');
+  protected readonly auth = inject(AuthService);
 
   constructor(private readonly router: Router) {
     this.updatePageTitle(this.router.url);
@@ -33,6 +37,7 @@ export class Header {
       dashboard: 'Executive Dashboard',
       intelligence: 'Global Intelligence',
       'risk-management': 'Risk Management',
+      operations: 'Operational Supply Chain',
       documents: 'Knowledge & Documents',
       'supplier-intelligence': 'Supplier Intelligence',
       'recovery-planning': 'Recovery Planning',
@@ -46,11 +51,17 @@ export class Header {
       intelligence: 'INTELLIGENCE',
       'content-quality': 'INTELLIGENCE',
       'risk-management': 'INTELLIGENCE',
+      operations: 'OPERATIONS',
       documents: 'RECOVERY & EVIDENCE',
       'supplier-intelligence': 'RECOVERY & EVIDENCE',
       'recovery-planning': 'RECOVERY & EVIDENCE',
       'agentic-control-centre': 'GOVERNANCE'
     };
     this.pageSection.set(sections[path] ?? 'WORKSPACE');
+  }
+
+  protected logout(): void {
+    this.auth.logout();
+    void this.router.navigate(['/login']);
   }
 }
