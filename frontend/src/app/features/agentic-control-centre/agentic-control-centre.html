@@ -118,10 +118,15 @@
               <h3>Recommendations</h3>
               <ul class="recommendation-list"><li *ngFor="let recommendation of activeRun.recommendations">{{ recommendation }}</li></ul>
 
-              <div class="approval-card" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL'">
+              <div class="approval-card" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide">
                 <span class="eyebrow">HUMAN REVIEW REQUIRED</span>
                 <textarea [(ngModel)]="approvalComment" rows="3" placeholder="Record why this proposal is approved or rejected"></textarea>
                 <div class="approval-actions"><button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject</button><button class="primary-button" type="button" (click)="decide('APPROVE')" [disabled]="deciding">Approve proposal</button></div>
+              </div>
+
+              <div class="approval-card recorded" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && !canDecide">
+                <span class="eyebrow">REVIEW ACCESS</span>
+                <p>Your {{ auth.currentUser()?.role }} role can inspect this proposal, but approval is reserved for an administrator or domain expert.</p>
               </div>
 
               <div class="approval-card recorded" *ngIf="activeRun.approval">

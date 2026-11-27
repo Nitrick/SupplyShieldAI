@@ -1,0 +1,121 @@
+<section class="page-shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">OPERATIONS / CONTROL TOWER</span>
+      <h1>Operational Supply Chain</h1>
+      <p>Review the validated supplier, inventory, shipment, production, and risk records used by downstream decision support.</p>
+    </div>
+    <button class="secondary-button" type="button" (click)="load(true)" [disabled]="loading">
+      {{ loading ? 'Refreshing…' : 'Refresh model' }}
+    </button>
+  </div>
+
+  <app-operator-brief
+    eyebrow="OPERATIONAL MODEL STATUS"
+    purpose="Make operational facts, data quality, and freshness visible before they influence a business decision."
+    [state]="operatorState.state"
+    [stateLabel]="operatorState.label"
+    [stateDetail]="operatorState.detail"
+    [nextAction]="operatorState.nextAction"
+    [nextActionHint]="operatorState.hint"
+    [updatedAt]="lastUpdated">
+  </app-operator-brief>
+
+  <div class="notice error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+
+  <ng-container *ngIf="summary as model">
+    <section class="source-strip panel">
+      <div>
+        <span class="eyebrow">SOURCE FRESHNESS</span>
+        <strong>{{ model.source.mode.replace('_', ' ') }}</strong>
+        <small>Latest record: {{ model.source.latest_record_at ? (model.source.latest_record_at | date:'dd MMM yyyy, HH:mm') : 'Not available' }}</small>
+      </div>
+      <div class="source-status">
+        <span class="status-badge" [class]="statusClass(model.source.freshness_status)">{{ model.source.freshness_status }}</span>
+        <small>{{ model.source.age_days === null ? 'Age unknown' : model.source.age_days + ' days old' }}</small>
+      </div>
+      <div>
+        <span class="eyebrow">DATA QUALITY</span>
+        <strong>{{ model.validation.status.replaceAll('_', ' ') }}</strong>
+        <small>{{ model.validation.checked_records }} records across {{ model.validation.checked_collections }} collections</small>
+      </div>
+      <div class="hash-block">
+        <span class="eyebrow">SNAPSHOT HASH</span>
+        <code>{{ model.source.dataset_hash.slice(0, 12) }}…</code>
+        <small>Use this to identify the reviewed snapshot</small>
+      </div>
+    </section>
+
+    <section class="metric-grid">
+      <article class="panel metric-card"><span>Suppliers</span><strong>{{ model.counts['suppliers'] || 0 }}</strong><small>Registered operational sources</small></article>
+      <article class="panel metric-card"><span>Available inventory</span><strong>{{ model.inventory.available_quantity_total | number:'1.0-2' }}</strong><small>Across tracked positions</small></article>
+      <article class="panel metric-card"><span>Low-stock positions</span><strong class="warning-value">{{ model.inventory.low_stock_positions }}</strong><small>At or below reorder point</small></article>
+      <article class="panel metric-card"><span>Delayed shipments</span><strong class="danger-value">{{ model.shipments.delayed }}</strong><small>Requires logistics review</small></article>
+    </section>
+
+    <section class="operational-grid">
+      <article class="panel data-panel">
+        <div class="panel-heading"><div><span class="eyebrow">SUPPLIER NETWORK</span><h2>Registered suppliers</h2></div><span class="count-chip">{{ suppliers.length }}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Supplier</th><th>Country</th><th>Status</th><th>Risk</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let supplier of suppliers">
+                <td><strong>{{ supplier.name }}</strong><small>{{ supplier.supplierId }}</small></td>
+                <td>{{ supplier.country || 'Not provided' }}</td>
+                <td><span class="status-badge" [class]="statusClass(supplier.status)">{{ supplier.status || 'UNKNOWN' }}</span></td>
+                <td>{{ supplier.riskCategory || 'Not assessed' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel data-panel">
+        <div class="panel-heading"><div><span class="eyebrow">INVENTORY CONTROL</span><h2>Inventory positions</h2></div><span class="count-chip">{{ inventory.length }}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Position</th><th>Available</th><th>Reorder point</th><th>State</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let position of inventory">
+                <td><strong>{{ position.productId }}</strong><small>{{ position.locationId }} · {{ position.inventoryId }}</small></td>
+                <td>{{ position.availableQuantity | number:'1.0-2' }}</td>
+                <td>{{ position.reorderPoint ?? position.reorderLevel ?? 'Not set' }}</td>
+                <td><span class="status-badge" [class]="position.lowStock ? 'low-stock' : 'available'">{{ position.lowStock ? 'LOW STOCK' : 'AVAILABLE' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel data-panel">
+        <div class="panel-heading"><div><span class="eyebrow">LOGISTICS FLOW</span><h2>Shipment exceptions</h2></div><span class="count-chip">{{ shipments.length }}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Shipment</th><th>Purchase order</th><th>ETA</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let shipment of shipments">
+                <td><strong>{{ shipment.shipmentId }}</strong><small>{{ shipment.destinationLocationId || 'Destination not provided' }}</small></td>
+                <td>{{ shipment.purchaseOrderId || 'Not linked' }}</td>
+                <td>{{ shipment.estimatedArrivalDate ? (shipment.estimatedArrivalDate | date:'dd MMM yyyy') : 'Not provided' }}</td>
+                <td><span class="status-badge" [class]="statusClass(shipment.status)">{{ shipment.status || 'UNKNOWN' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel validation-panel">
+        <div class="panel-heading"><div><span class="eyebrow">VALIDATION REPORT</span><h2>Trust boundary</h2></div><span class="status-badge" [class]="statusClass(model.validation.status)">{{ model.validation.status.replaceAll('_', ' ') }}</span></div>
+        <p>The model reports explicit references and freshness. It does not repair broken records or infer missing supply-chain facts.</p>
+        <div class="validation-counts"><div><strong>{{ model.validation.errors.length }}</strong><span>errors</span></div><div><strong>{{ model.validation.warnings.length }}</strong><span>warnings</span></div><div><strong>{{ model.orders.open }}</strong><span>open POs</span></div><div><strong>{{ model.production.active_orders }}</strong><span>active production</span></div></div>
+        <ul class="issue-list" *ngIf="model.validation.errors.length || model.validation.warnings.length">
+          <li *ngFor="let issue of model.validation.errors.slice(0, 3)">{{ issue['message'] }}</li>
+          <li *ngFor="let issue of model.validation.warnings.slice(0, 3)">{{ issue['message'] }}</li>
+          <li *ngFor="let warning of model.source.warnings">{{ warning }}</li>
+        </ul>
+        <div class="empty-state compact" *ngIf="!model.validation.errors.length && !model.validation.warnings.length && !model.source.warnings.length">No validation issues reported.</div>
+      </article>
+    </section>
+  </ng-container>
+</section>

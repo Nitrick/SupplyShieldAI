@@ -1,0 +1,32 @@
+
+{
+  "policyVersion": "1.0",
+  "dataClassification": "synthetic_simulation_assumptions",
+  "currency": "INR",
+  "asOfDate": "2026-10-30T00:00:00Z",
+  "strategies": {
+    "inventoryTransfer": {
+      "enabled": true,
+      "transferLeadTimeDays": 1,
+      "costPerUnit": 10,
+      "maximumTransferQuantity": 50
+    },
+    "alternateSupplier": {
+      "enabled": true,
+      "supplierId": "SUP-002",
+      "procurementLeadTimeDays": 5,
+      "additionalExpediteDays": 2,
+      "expediteCostPerUnit": 25
+    },
+    "expeditedShipment": {
+      "enabled": true,
+      "expediteDays": 2,
+      "additionalCost": 3000
+    },
+    "productionRescheduling": {
+      "enabled": true,
+      "maximumDelayDays": 10,
+      "dailyDelayPenalty": 500
+    }
+  }
+}

@@ -5,12 +5,13 @@ import {
   GdeltArticleQualityDetailResponse,
   GdeltQualityListResponse
 } from '../models/gdelt-content-quality.models';
+import { API_BASE_URL } from '../config/api-config';
 @Injectable({
   providedIn: 'root'
 })
 export class GdeltContentQualityService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://127.0.0.1:8000/api/gdelt';
+  private readonly baseUrl = `${API_BASE_URL}/gdelt`;
   getAssessments(
     limit: number,
     offset: number,

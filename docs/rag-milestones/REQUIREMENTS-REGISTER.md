@@ -1,6 +1,6 @@
 # SupplyShieldAI Requirements Register
 
-Last reviewed: 2026-11-26
+Last reviewed: 2026-11-27
 
 This register is the source of truth for milestone requirements. A requirement
 is not considered complete because code exists; it needs implementation and
@@ -79,6 +79,26 @@ additional failure-policy decision.
 | FE-006 | Show Global Intelligence geographic coverage only from actual returned event data and clearly distinguish signals from confirmed risk. | VERIFIED | Frontend integration record; typed GDELT event model and build/tests |
 | FE-007 | Keep shared controls, fields, tables, statuses, metric cards, notices, drawers, modals, and file controls visually consistent with the approved dark enterprise theme across every implemented route. | VERIFIED | Frontend integration record; shared style contract; Angular build/tests |
 
+## Open-source/local-first production closure requirements
+
+These requirements are the active next phase after the verified RAG 9.3–10.0
+and initial Agentic slices. They are intentionally staged so a login screen is
+not mistaken for complete production authorization.
+
+| ID | Requirement | Status | Evidence / owner record |
+| --- | --- | --- | --- |
+| AUTH-001 | Reuse the backend Argon2id/JWT/SQLite identity contract with the approved `ADMIN`, `ANALYST`, and `DOMAIN_EXPERT` roles. | VERIFIED | Existing auth service, repository, dependency, and auth test records |
+| AUTH-002 | Provide a dark, local-first frontend login, session-only token storage, bearer interceptor, `401` session clearing, guarded shell routes, and logout. | VERIFIED | [Step 1A identity record](../production/STEP-1-IDENTITY-FOUNDATION.md); user manual validation reported complete |
+| AUTH-003 | Keep Agentic approval controls role-aware: `ADMIN` and `DOMAIN_EXPERT` may review/decide; `ANALYST` may inspect. | VERIFIED | Step 1A identity record; frontend build/tests and user manual role check |
+| AUTH-004 | Enforce authentication and role authorization on direct business API routes, not only in the browser. | VERIFIED | [Step 1B API authorization record](../production/STEP-1B-API-AUTHORIZATION-AND-ADMIN-LIFECYCLE.md); 25 focused authorization tests and 500 backend tests passed; user manual test reported complete |
+| AUTH-005 | Add minimal administrator user lifecycle and auditable role/activation changes. | VERIFIED | Step 1B API authorization record; focused authorization tests; user manual test reported complete |
+| PROD-001 | Keep local development and future deployment configuration explicit for JWT secrets, CORS, persistent storage, and readiness checks. | PLANNED | Production closure backlog; deployment target still approval-gated |
+| DATA-001 | Define a validated operational supply-chain model for suppliers, products/materials, locations, inventory, orders, shipments, and freshness metadata. | IN VERIFICATION | [Step 2 operational model record](../production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md); 6 focused tests and 500-test regression |
+| LIVE-001 | Ingest approved open/free external sources through repeatable adapters with provenance, freshness, validation, and failure state. | PLANNED | Step 3 in the open-source implementation plan |
+| DEC-001 | Produce explainable business outputs for exposure, impact, mitigation, routing, and five/ten-day recovery scenarios from authoritative data. | PLANNED | Step 4 in the open-source implementation plan |
+| AI-001 | Add advanced local AI assistance only after deterministic operational and decision layers are verified; AI must not replace business-rule authority. | DEFERRED | LangChain/LangGraph intentionally paused by user |
+| DEMO-001 | Prepare a reproducible IIT Roorkee demonstration on Streamlit using the existing business/API logic, no new paid service, clear sample/historical data labels, and the appropriate login boundary. | IN VERIFICATION | [Demo deployment assessment](../production/DEMO-DEPLOYMENT-OPTIONS.md); Streamlit target confirmed; UI/API integration and data hosting pending |
+
 ## Requirement change log
 
 ### 2026-11-26 — Documentation traceability added
@@ -104,6 +124,20 @@ additional failure-policy decision.
 - Added the RAG 9.5 non-`INDEXED` evidence boundary check.
 - Recorded the current RAG 9.6 response/API contract baseline.
 - Started the RAG 9.7 full-regression and real-data evidence record.
+
+### 2026-11-27 — Open-source production-closure steps advanced
+
+- Marked direct business API authorization and the local administrator
+  lifecycle verified after the user reported the manual security checks
+  complete; the focused authorization suite passed 25 tests.
+- Added the operational supply-chain model requirement as `DATA-001` and
+  placed it in verification pending the user's manual Step 2 acceptance.
+- Recorded the local sample boundary explicitly as `LOCAL_SAMPLE` and `STALE`;
+  live external data remains the separate `LIVE-001` Step 3 requirement.
+- Assessed no-budget IIT Roorkee demo deployment options and recorded the
+  required configuration, persistence, and authentication work. The user
+  confirmed Streamlit as the intended platform; Streamlit UI/API integration
+  remains to be implemented.
 - Recovery/evidence/API regression result: 85 passed.
 
 ### 2026-11-26 — Real-data expectation corrected

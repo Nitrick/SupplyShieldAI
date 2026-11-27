@@ -21,6 +21,7 @@ class Settings(BaseSettings):
         / "interim"
         / "operational-sample.json"
     )
+    operational_stale_after_days: int = 7
 
     recovery_policy_path: Path = (
         PROJECT_ROOT
@@ -80,6 +81,9 @@ class Settings(BaseSettings):
     auth_jwt_secret: SecretStr | None = None
     auth_jwt_algorithm: str = "HS256"
     auth_access_token_expire_minutes: int = 15
+    # Keep this enabled by default. Test suites may explicitly disable it on
+    # their isolated application process so legacy service tests stay focused.
+    auth_enforcement_enabled: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

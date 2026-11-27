@@ -21,6 +21,13 @@
 
     <div class="header-divider"></div>
 
-    <div class="user-avatar">SS</div>
+    <button class="user-menu" type="button" (click)="logout()"
+      [attr.title]="(auth.currentUser()?.email ?? 'Sign out') + ' · Sign out'">
+      <span class="user-avatar">{{ auth.displayInitials() }}</span>
+      <span class="user-copy" *ngIf="auth.currentUser() as user">
+        <strong>{{ user.role }}</strong>
+        <small>{{ user.email }}</small>
+      </span>
+    </button>
   </div>
 </header>

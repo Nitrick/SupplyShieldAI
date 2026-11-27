@@ -238,8 +238,8 @@ recorded here**. Track each data pipeline separately.
   Chroma collection         `supplyshield_documents`
   Embedding model           `nomic-embed-text`
   Embedding dimension       `768`
-  API base URL              `http://127.0.0.1:8000`
-  Swagger UI                `http://127.0.0.1:8000/docs`
+  API base URL              `http://127.0.0.1:8001`
+  Swagger UI                `http://127.0.0.1:8001/docs`
 
 ### Start the backend
 
@@ -559,7 +559,7 @@ $body = @{
 
 Invoke-RestMethod `
     -Method Post `
-    -Uri "http://127.0.0.1:8000/api/documents/search" `
+    -Uri "http://127.0.0.1:8001/api/documents/search" `
     -ContentType "application/json" `
     -Body $body |
     ConvertTo-Json -Depth 6
@@ -595,7 +595,7 @@ unsupported. `curl.exe -F` worked:
 curl.exe -sS --fail-with-body `
     -X POST `
     -F "file=@supplier-policy.txt;type=text/plain" `
-    "http://127.0.0.1:8000/api/documents/upload"
+    "http://127.0.0.1:8001/api/documents/upload"
 ```
 
 Use a real file path and inspect the API response. Do not reuse
@@ -932,6 +932,86 @@ when repeatable evidence exists.
     warnings remain; no new compiler errors were introduced.
 -   Detailed backlog and acceptance criteria:
     `docs/frontend/FRONTEND-END-USER-FLOW-AND-LIVE-DATA-ROADMAP.md`.
+
+### 2026-11-27 --- Open-source stepwise production closure started
+
+-   **Status:** Step 1A implemented; automated and manual verification are
+    being recorded before the next step starts.
+-   The user approved a local-first, open-source delivery sequence and paused
+    LangChain/LangGraph until identity, operational supply-chain data, live
+    source integration, and the business decision layer are complete.
+-   Step 1A connects the existing backend identity contract to the Angular
+    application: dark login, session-only storage, bearer interception, shell
+    route guard, logout, role/email context, and role-aware Agentic approval
+    controls.
+-   Added an interactive local-user provisioning script that never puts a
+    password in shell history.
+-   Direct business API enforcement, admin lifecycle/audit support, operational
+    data modeling, live/free source adapters, and business decision outputs are
+    intentionally tracked as later steps and are not claimed as complete.
+-   Detailed execution plan and manual test script:
+    `docs/production/OPEN-SOURCE-STEPWISE-IMPLEMENTATION-PLAN.md`.
+-   Step-specific record:
+    `docs/production/STEP-1-IDENTITY-FOUNDATION.md`.
+
+### 2026-11-27 --- Direct API authorization and admin lifecycle verified
+
+-   **Status:** Verified; automated verification passed and the user reported
+    the manual security checklist complete.
+-   Business API routers now require an active bearer-authenticated user by
+    default. Health endpoints remain public, and `/api/auth/me` remains
+    explicitly protected.
+-   Agentic approval now requires `ADMIN` or `DOMAIN_EXPERT` at the API
+    boundary, not only in the Angular UI.
+-   Added admin-only local user creation, listing, role updates, activation
+    updates, and SQLite-backed audit events.
+-   Focused authorization tests: 25 passed. Complete backend regression:
+    494 passed with 2 dependency deprecation warnings.
+-   Detailed record and manual checklist:
+    `docs/production/STEP-1B-API-AUTHORIZATION-AND-ADMIN-LIFECYCLE.md`.
+
+### 2026-11-27 --- Operational supply-chain model implemented
+
+-   **Status:** Implemented; automated verification passed; manual user
+    validation is next.
+-   Added a read-only operational model boundary for suppliers, products,
+    supplier-product links, locations, inventory, purchase orders, shipments,
+    production orders, BOM dependencies, and operational risk summaries.
+-   Added duplicate-ID and cross-entity reference validation without silently
+    repairing or inferring missing facts.
+-   Added freshness and snapshot-hash reporting. The current local sample is
+    intentionally shown as `LOCAL_SAMPLE` and `STALE`, not live data.
+-   Added the authenticated `/operations` API and the Angular Operational
+    Supply Chain workbench with supplier, inventory, shipment, validation, and
+    freshness views.
+-   Centralized the local frontend API URL at
+    `frontend/src/app/core/config/api-config.ts` for the current backend port
+    `8001`.
+-   Operational focused tests: 6 passed. Complete backend regression: 500
+    passed with 2 dependency warnings. Frontend tests: 4 passed; build passed
+    with existing style-budget warnings.
+-   Detailed record and manual checklist:
+    `docs/production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md`.
+
+### 2026-11-27 --- IIT Roorkee Streamlit demo architecture clarified
+
+-   **Status:** Streamlit confirmed as the intended demo platform; UI/API
+    integration plan recorded; no deployment performed.
+-   The `127.0.0.1` API URL is a fixable configuration value. The main
+    architecture mismatch is that the existing frontend is Angular, while
+    Streamlit Community Cloud runs Streamlit Python pages and does not deploy
+    Angular + FastAPI as a Compose stack.
+-   The corrected target path preserves FastAPI and builds Streamlit pages that
+    call the deployed API. The API host must provide durable application/RAG
+    data and a reachable embedding service for write/index workflows.
+-   Earlier work should have treated the user's Streamlit target as an
+    architecture constraint before expanding the Angular frontend; the
+    separate local-demo recommendation was not the requested deliverable.
+-   Current PR #1 remains open and unmerged, is based on an older commit, and
+    adds evals/BOM handling rather than deployment support. No GitHub checks
+    were returned for its current head.
+-   Detailed platform comparison and preparation checklist:
+    `docs/production/DEMO-DEPLOYMENT-OPTIONS.md`.
 
 ### 2026-11-08 --- RAG-8 lifecycle hardening and real-data verification
 
