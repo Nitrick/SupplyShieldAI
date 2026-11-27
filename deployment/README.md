@@ -112,6 +112,7 @@ settings.
 
 - Deployment files and the Angular static bundle are prepared in this folder.
 - No source frontend/backend files have been changed by this deployment work.
-- No branch has been pushed and no cloud service has been created or deployed.
+- The deployment-only branch has been pushed; no cloud service has been
+  created or deployed.
 - A durable API host and provider access are still required for the full
   application.
