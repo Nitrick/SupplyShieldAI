@@ -27,5 +27,6 @@ data/application/*.db
 models/*.pkl
 models/*.joblib
 models/*.onnx
+.bin
 *.bak_*
 *.backup_*
