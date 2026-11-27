@@ -8,11 +8,12 @@ import {
   DocumentSearchResponse,
   IndexReconciliationResponse
 } from '../models/document.models';
+import { API_BASE_URL } from '../config/api-config';
 
 @Injectable({ providedIn: 'root' })
 export class DocumentsService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://127.0.0.1:8000/api/documents';
+  private readonly baseUrl = `${API_BASE_URL}/documents`;
 
   list(): Observable<DocumentListResponse> {
     return this.http.get<DocumentListResponse>(this.baseUrl);

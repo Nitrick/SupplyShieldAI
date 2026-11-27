@@ -28,3 +28,23 @@ class TokenResponse(BaseModel):
     token_type: Literal["bearer"]
     expires_in: int = Field(gt=0)
     user: PublicUserResponse
+
+
+class CreateUserRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=12, max_length=256)
+    role: UserRole
+
+
+class UpdateUserRoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: UserRole
+
+
+class UpdateUserActiveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool

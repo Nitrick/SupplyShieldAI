@@ -9,6 +9,7 @@ import {
   RunIncidentRiskAssessmentRequest,
   RunIncidentRiskAssessmentResponse
 } from '../models/incident-risk-assessment.models';
+import { API_BASE_URL } from '../config/api-config';
 
 @Injectable({
   providedIn: 'root'
@@ -16,7 +17,7 @@ import {
 export class IncidentRiskAssessmentService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl =
-    'http://127.0.0.1:8000/api/incident-risks';
+    `${API_BASE_URL}/incident-risks`;
 
   getAssessments(
     status: AssessmentStatus | null = null,

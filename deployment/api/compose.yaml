@@ -1,0 +1,22 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      AUTH_ENFORCEMENT_ENABLED: "true"
+      DEBUG: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - application_data:/app/data/application
+      - rag_data:/app/data/rag
+      - gdelt_data:/app/data/external/gdelt
+
+volumes:
+  application_data:
+  rag_data:
+  gdelt_data:

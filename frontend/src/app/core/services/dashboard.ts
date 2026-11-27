@@ -9,6 +9,7 @@ import {
   GdeltSummary,
   IncidentSummary
 } from '../models/dashboard.models';
+import { API_BASE_URL } from '../config/api-config';
 
 @Injectable({
   providedIn: 'root'
@@ -16,7 +17,7 @@ import {
 export class DashboardService {
   private readonly http = inject(HttpClient);
 
-  private readonly baseUrl = 'http://127.0.0.1:8000/api';
+  private readonly baseUrl = API_BASE_URL;
 
   getDashboardSummary(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(

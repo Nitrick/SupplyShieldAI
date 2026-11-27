@@ -1,0 +1,38 @@
+<main class="login-shell">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 40 40" fill="none">
+        <path d="M20 3L34 11V29L20 37L6 29V11L20 3Z" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 20L18 26L29 14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="eyebrow">SUPPLYSHIELD AI / SECURE WORKSPACE</div>
+    <h1 id="login-title">Sign in to the control tower</h1>
+    <p class="intro">Use your local SupplyShield account to review intelligence, evidence, risk, and recovery decisions.</p>
+
+    <form (ngSubmit)="submit()" novalidate>
+      <label>
+        Work email
+        <input name="email" type="email" autocomplete="username" [(ngModel)]="email" placeholder="analyst@example.com" required />
+      </label>
+      <label>
+        Password
+        <input name="password" type="password" autocomplete="current-password" [(ngModel)]="password" placeholder="Enter your password" required />
+      </label>
+
+      <div class="error-message" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+
+      <button class="primary-button" type="submit" [disabled]="loading">
+        {{ loading ? 'Signing in…' : 'Sign in' }}
+      </button>
+    </form>
+
+    <div class="security-note">
+      <span class="status-dot"></span>
+      Local-first authentication · Argon2id passwords · short-lived session tokens
+    </div>
+
+    <a class="back-link" routerLink="/dashboard">Return to workspace</a>
+  </section>
+</main>

@@ -113,7 +113,7 @@ import {
 })
 export class GdeltContentQualityService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://127.0.0.1:8000/api/gdelt';
+  private readonly baseUrl = 'http://127.0.0.1:8001/api/gdelt';
   getAssessments(
     limit: number,
     offset: number,
