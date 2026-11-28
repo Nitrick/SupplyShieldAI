@@ -1,0 +1,167 @@
+
+<section class="research-page">
+  <header class="research-heading">
+    <div>
+      <span class="eyebrow">KNOWLEDGE &amp; SECONDARY RESEARCH</span>
+      <h1>Research Copilot</h1>
+      <p>Explore indexed uploads alongside public supply-chain intelligence. Answers identify the evidence used and its limitations.</p>
+    </div>
+    <button class="clear-button" type="button" (click)="clearConversation()" [disabled]="loading || !messages.length">New conversation</button>
+  </header>
+
+  <div class="research-workspace">
+    <aside class="research-context panel">
+      <span class="eyebrow">RESEARCH SCOPE</span>
+      <h2>Choose evidence sources</h2>
+
+      <label class="source-toggle">
+        <input type="checkbox" [(ngModel)]="useUploadedData">
+        <span>
+          <strong>Uploaded documents</strong>
+          <small>Search documents that have been uploaded, chunked and indexed in Knowledge &amp; Documents.</small>
+        </span>
+      </label>
+
+      <label class="source-toggle">
+        <input type="checkbox" [(ngModel)]="usePublicResearch">
+        <span>
+          <strong>Public research</strong>
+          <small>Discover relevant public article metadata through GDELT. Full article text is not guaranteed.</small>
+        </span>
+      </label>
+
+      <div class="scope-note">
+        <strong>Evidence discipline</strong>
+        <p>Internal evidence and public sources are kept distinct. The assistant is instructed not to invent unsupported claims or citations.</p>
+      </div>
+
+      <div class="setup-note">
+        <strong>Before you start</strong>
+        <p>Upload files in Knowledge &amp; Documents, then Chunk and Index them. Configure your workspace OpenRouter key in the backend environment.</p>
+      </div>
+
+      <div class="ai-settings">
+        <span class="eyebrow">AI CONFIGURATION</span>
+        <h2>AI Provider Settings</h2>
+
+        <label class="setting-field">
+          <span>Provider</span>
+          <select
+            name="provider"
+            [(ngModel)]="provider"
+            (ngModelChange)="updateProvider()"
+            [disabled]="loading">
+            <option value="workspace">Workspace default — OpenRouter</option>
+            <option value="openrouter">OpenRouter — personal key</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic Claude</option>
+          </select>
+        </label>
+
+        <div class="provider-description" *ngIf="provider === 'workspace'">
+          Using the workspace OpenRouter configuration. No personal API key is required.
+        </div>
+
+        <ng-container *ngIf="requiresApiKey">
+          <label class="setting-field">
+            <span>Personal API key</span>
+            <input
+              type="password"
+              name="apiKey"
+              [(ngModel)]="apiKey"
+              (ngModelChange)="saveAISettings()"
+              autocomplete="off"
+              placeholder="Enter your API key"
+              [disabled]="loading">
+          </label>
+
+          <label class="setting-field">
+            <span>Model name <small>(optional, except Anthropic)</small></span>
+            <input
+              type="text"
+              name="model"
+              [(ngModel)]="model"
+              (ngModelChange)="saveAISettings()"
+              placeholder="Enter model identifier"
+              [disabled]="loading">
+          </label>
+
+          <div class="provider-description">
+            Your personal key is used for your requests and retained only for this browser session.
+          </div>
+        </ng-container>
+
+        <div class="provider-status">
+          <span class="status-dot"></span>
+          {{ providerLabel }}
+        </div>
+      </div>
+    </aside>
+
+    <section class="chat-panel panel" aria-label="Research conversation">
+      <div class="chat-topline">
+        <div>
+          <span class="eyebrow">SUPPLYSHIELD AI</span>
+          <h2>Ask your research question</h2>
+        </div>
+        <span class="model-pill" *ngIf="lastModel">{{ lastModel }}</span>
+      </div>
+
+      <div class="welcome" *ngIf="!messages.length">
+        <div class="welcome-icon">✦</div>
+        <h2>What would you like to investigate?</h2>
+        <p>Ask about suppliers, commodities, geographies, operational exposure or emerging risks.</p>
+        <div class="suggestion-grid">
+          <button type="button" *ngFor="let suggestion of suggestions" (click)="askSuggestion(suggestion)">
+            {{ suggestion }} <span>↗</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="conversation" *ngIf="messages.length">
+        <article class="message" *ngFor="let message of messages" [class.user-message]="message.role === 'user'">
+          <div class="message-avatar">{{ message.role === 'user' ? 'You' : 'AI' }}</div>
+          <div class="message-body">
+            <div class="message-role">{{ message.role === 'user' ? 'YOU' : 'RESEARCH COPILOT' }}</div>
+            <p class="message-content">{{ message.content }}</p>
+
+            <div class="source-list" *ngIf="message.sources?.length">
+              <strong>Evidence used ({{ message.sources?.length }})</strong>
+              <div class="source-card" *ngFor="let source of message.sources; trackBy: trackSource">
+                <span class="source-type">{{ source.source_type === 'uploaded_document' ? 'INTERNAL' : 'PUBLIC' }}</span>
+                <a *ngIf="source.url; else noUrl" [href]="source.url" target="_blank" rel="noopener noreferrer">{{ sourceLabel(source) }}</a>
+                <ng-template #noUrl><span>{{ sourceLabel(source) }}</span></ng-template>
+                <small *ngIf="source.excerpt">{{ source.excerpt }}</small>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="thinking" *ngIf="loading">
+          <span></span><span></span><span></span> Researching evidence…
+        </div>
+      </div>
+
+      <div class="error-banner" *ngIf="error" role="alert">{{ error }}</div>
+
+      <form class="composer" (ngSubmit)="send()">
+        <textarea
+          name="prompt"
+          [(ngModel)]="draft"
+          rows="3"
+          maxlength="8000"
+          [disabled]="loading"
+          placeholder="Ask a question about your uploaded data and public information…"
+          (keydown.control.enter)="send()"
+          (keydown.meta.enter)="send()">
+        </textarea>
+        <div class="composer-footer">
+          <span>Ctrl + Enter to send · Responses may require verification</span>
+          <button type="submit" [disabled]="loading || !draft.trim()">
+            {{ loading ? 'Researching…' : 'Send question ↑' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</section>

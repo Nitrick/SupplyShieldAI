@@ -59,7 +59,6 @@ class AgentRunRequest(BaseModel):
 
     goal: str = Field(min_length=1)
     scenario: RecoveryScenario
-    decision_context: AgentDecisionContext | None = None
 
     @model_validator(mode="after")
     def validate_goal(self):
@@ -111,7 +110,6 @@ class AgentRunResponse(BaseModel):
     )
     goal: str = Field(min_length=1)
     scenario: RecoveryScenario
-    decision_context: AgentDecisionContext | None = None
     status: AgentRunStatus
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)

@@ -29,14 +29,7 @@ export interface OperationalSummary {
     available_quantity_total: number;
     low_stock_positions: number;
   };
-  shipments: {
-    total: number;
-    delayed: number;
-    route_recorded?: number;
-    route_missing?: number;
-    by_transport_mode?: Record<string, number>;
-    average_transit_days?: number | null;
-  };
+  shipments: { total: number; delayed: number };
   orders: { total: number; open: number };
   production: { orders: number; active_orders: number; planned_quantity: number };
   risk: { events: number; open: number };
@@ -67,18 +60,9 @@ export interface OperationalShipment {
   shipmentId: string;
   purchaseOrderId?: string;
   status?: string;
-  originCountry?: string;
-  transportMode?: string;
-  routeCode?: string;
-  plannedDepartureDate?: string;
-  actualDepartureDate?: string;
-  plannedArrivalDate?: string;
   destinationLocationId?: string;
   estimatedArrivalDate?: string;
   actualArrivalDate?: string;
-  transitDays?: number | null;
-  scheduleVarianceDays?: number | null;
-  routeCoverageStatus?: string;
 }
 
 export interface OperationalSupplierListResponse {

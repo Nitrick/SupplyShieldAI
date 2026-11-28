@@ -15,7 +15,7 @@ This document is the working checklist for closing that gap without moving
 business decisions into the browser or presenting a valid zero-result as a
 system failure.
 
-## Current product flow: two separate tracks
+## Current end-user flow
 
 ```text
 EXTERNAL SIGNAL / OPERATIONS TRACK
@@ -62,7 +62,7 @@ flow already exists.
 | Shared operator orientation | Added one reusable status surface to all eight primary modules. | Every page now states its purpose, live state, last refresh, and recommended next action. |
 | Dashboard | Added control-tower state derived from the four live summary sources. | Partial API failures, active risks, external signals, and healthy zero-risk state are distinguishable. |
 | Knowledge & Documents | Added live register state and lifecycle-oriented status copy. | Operators can see whether the knowledge base is empty, pending indexing, or retrieval-ready before inspecting records. |
-| Global Intelligence | Added active-stream state and refresh timestamp. Bound the incident list and detail/evidence APIs, added an inspect drawer, and ignored stale list responses after a tab/filter change. | A blank table is explained as no matches, loading, API failure, or a genuinely empty extracted-incident register; records can be inspected before risk correlation. |
+| Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Content Quality | Added persisted-assessment state and review attention state. | Quality is clearly positioned as extraction integrity, separate from relevance and risk. |
 | Risk Management | Added assessment-register state and execution state. | Operators can distinguish no saved assessments, a running assessment, review-required records, and an API outage. |
 | Supplier Intelligence | Added evidence-readiness state. | Recovery readiness is tied to indexed, consistent sources rather than document count alone. |
@@ -173,10 +173,6 @@ request rather than wondering whether the page is frozen.
 
 - A first-time operator can enter from Dashboard and identify the next safe
   action without reading project documentation.
-- A user can tell apart stored external signals, incident-to-operations
-  correlation, supplier-policy RAG evaluation, and the governed Agentic trace.
-- No UI implies that exposure/severity scores, mitigation, routing, or a
-  connected risk-to-recovery case exist before Step 4 implements them.
 - Every API-backed page distinguishes loading, success-with-zero, attention,
   and failure states on first render.
 - Every mutation or long-running action gives immediate progress feedback and

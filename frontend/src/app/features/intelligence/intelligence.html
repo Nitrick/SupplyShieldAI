@@ -15,7 +15,7 @@
 
   <app-operator-brief
     eyebrow="INTELLIGENCE STREAM STATUS"
-    purpose="Review stored external signals, then inspect extracted incident evidence."
+    purpose="Move from external signal collection to evidence-backed investigation."
     [state]="operatorState().state"
     [stateLabel]="operatorState().label"
     [stateDetail]="operatorState().detail"
@@ -513,7 +513,7 @@
           Showing {{ total() === 0 ? 0 : offset() + 1 }}–{{ offset() + (
             activeTab() === 'events' ? events().length :
             activeTab() === 'articles' ? articles().length :
-            activeTab() === 'relevance' ? relevanceArticles().length : incidents().length
+            activeTab() === 'relevance' ? relevanceArticles().length : 0
           ) }} of {{ total().toLocaleString('en-IN') }}
         </span>
 

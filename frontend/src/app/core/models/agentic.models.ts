@@ -116,7 +116,6 @@ export interface AgentRun {
   run_id: string;
   goal: string;
   scenario: AgentRunRequest['scenario'];
-  decision_context?: AgentDecisionContext | null;
   status: AgentRunStatus;
   created_at: string;
   updated_at: string;

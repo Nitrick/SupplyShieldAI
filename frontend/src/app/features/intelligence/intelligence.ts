@@ -1,7 +1,6 @@
 
-import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
@@ -9,8 +8,6 @@ import { IntelligenceService } from '../../core/services/intelligence';
 import {
   GdeltEvent,
   GdeltArticle,
-  GdeltIncident,
-  GdeltIncidentDetail,
   ArticleRelevance,
   ArticleRelevanceStatus,
   IncidentSummary,
@@ -18,7 +15,6 @@ import {
   GdeltPipelineActionResult,
   GdeltLiveSourceStatus
 } from '../../core/models/intelligence.models';
-import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
@@ -36,17 +32,12 @@ type GdeltPipelineAction =
 @Component({
   selector: 'app-intelligence',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, OperatorBrief],
+  imports: [CommonModule, DatePipe, OperatorBrief],
   templateUrl: './intelligence.html',
   styleUrl: './intelligence.scss',
 })
-export class Intelligence implements OnInit, OnDestroy {
+export class Intelligence implements OnInit {
   private readonly service = inject(IntelligenceService);
-  private readonly router = inject(Router);
-  private readonly overlayState = inject(OverlayStateService);
-  private readonly overlayOwner = 'intelligence-incident-detail';
-  private listRequestSequence = 0;
-  private detailRequestSequence = 0;
 
   protected readonly activeTab = signal<IntelligenceTab>('events');
   protected readonly loading = signal(false);
@@ -56,7 +47,6 @@ export class Intelligence implements OnInit, OnDestroy {
   protected readonly events = signal<GdeltEvent[]>([]);
   protected readonly articles = signal<GdeltArticle[]>([]);
   protected readonly relevanceArticles = signal<ArticleRelevance[]>([]);
-  protected readonly incidents = signal<GdeltIncident[]>([]);
   protected readonly incidentSummary = signal<IncidentSummary | null>(null);
   protected readonly pipelineSummary = signal<GdeltPipelineSummary | null>(null);
   protected readonly liveStatus = signal<GdeltLiveSourceStatus | null>(null);
@@ -124,7 +114,7 @@ export class Intelligence implements OnInit, OnDestroy {
       return {
         state: 'loading' as const,
         label: 'Refreshing',
-        detail: 'Reading the selected stream from the configured backend GDELT dataset.',
+        detail: 'Reading the selected intelligence stream from the live GDELT API.',
         nextAction: 'Wait for the current page to load',
         hint: 'Filters and pagination apply to the active stream only.'
       };
@@ -160,8 +150,8 @@ export class Intelligence implements OnInit, OnDestroy {
 
     return {
       state: 'ready' as const,
-      label: 'Stored dataset',
-      detail: `${this.total().toLocaleString('en-IN')} stored ${streamLabel} available in the current query.`,
+      label: 'Live stream',
+      detail: `${this.total().toLocaleString('en-IN')} ${streamLabel} available in the current query.`,
       nextAction: this.activeTab() === 'events' ? 'Investigate a signal' : 'Inspect the active records',
       hint: 'Use the stream tabs to move from collection to relevance, then to incident review.'
     };
@@ -384,7 +374,6 @@ export class Intelligence implements OnInit, OnDestroy {
 
 
   protected loadTab(tab: IntelligenceTab = this.activeTab()): void {
-    const requestSequence = ++this.listRequestSequence;
     this.loading.set(true);
     this.error.set(null);
 
@@ -404,8 +393,7 @@ export class Intelligence implements OnInit, OnDestroy {
           result => {
             this.total.set(result.total);
             this.events.set(result.events);
-          },
-          requestSequence
+          }
         );
         break;
 
@@ -419,8 +407,7 @@ export class Intelligence implements OnInit, OnDestroy {
           result => {
             this.total.set(result.total);
             this.articles.set(result.articles);
-          },
-          requestSequence
+          }
         );
         break;
 
@@ -435,8 +422,7 @@ export class Intelligence implements OnInit, OnDestroy {
           result => {
             this.total.set(result.total);
             this.relevanceArticles.set(result.articles);
-          },
-          requestSequence
+          }
         );
         break;
 
@@ -448,9 +434,7 @@ export class Intelligence implements OnInit, OnDestroy {
           }),
           result => {
             this.total.set(result.total);
-            this.incidents.set(result.incidents);
-          },
-          requestSequence
+          }
         );
         break;
     }
@@ -458,25 +442,18 @@ export class Intelligence implements OnInit, OnDestroy {
 
   private loadRequest<T>(
     request: Observable<T>,
-    onSuccess: (result: T) => void,
-    requestSequence: number
+    onSuccess: (result: T) => void
   ): void {
     request.pipe(
       catchError(() => {
-        if (requestSequence === this.listRequestSequence) {
-          this.error.set(
-            'Unable to load this intelligence data. Please try again.'
-          );
-        }
+        this.error.set(
+          'Unable to load this intelligence data. Please try again.'
+        );
         return of(null);
       }),
-      finalize(() => {
-        if (requestSequence === this.listRequestSequence) {
-          this.loading.set(false);
-        }
-      })
+      finalize(() => this.loading.set(false))
     ).subscribe(result => {
-      if (result !== null && requestSequence === this.listRequestSequence) {
+      if (result !== null) {
         onSuccess(result);
         this.lastUpdated.set(new Date());
       }
@@ -489,43 +466,6 @@ export class Intelligence implements OnInit, OnDestroy {
       next: result => this.incidentSummary.set(result),
       error: () => this.incidentSummary.set(null)
     });
-  }
-
-  protected inspectIncident(incident: GdeltIncident): void {
-    const requestSequence = ++this.detailRequestSequence;
-    this.selectedIncident.set(null);
-    this.incidentDetailError.set(null);
-    this.incidentDetailLoading.set(true);
-    this.incidentDrawerOpen.set(true);
-    this.overlayState.lock(this.overlayOwner);
-
-    this.service.getIncident(incident.incident_id).subscribe({
-      next: result => {
-        if (requestSequence !== this.detailRequestSequence) {
-          return;
-        }
-        this.selectedIncident.set(result);
-        this.incidentDetailLoading.set(false);
-      },
-      error: () => {
-        if (requestSequence !== this.detailRequestSequence) {
-          return;
-        }
-        this.incidentDetailError.set(
-          'Unable to load the incident details. Refresh the incident list and try again.'
-        );
-        this.incidentDetailLoading.set(false);
-      }
-    });
-  }
-
-  protected closeIncident(): void {
-    this.detailRequestSequence += 1;
-    this.incidentDrawerOpen.set(false);
-    this.incidentDetailLoading.set(false);
-    this.incidentDetailError.set(null);
-    this.selectedIncident.set(null);
-    this.overlayState.unlock(this.overlayOwner);
   }
 
   protected applyFilters(): void {
@@ -568,18 +508,5 @@ export class Intelligence implements OnInit, OnDestroy {
     }
 
     window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
-  protected openRiskManagement(incidentId: string): void {
-    this.closeIncident();
-    void this.router.navigate(['/risk-management'], {
-      state: { incidentId }
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.listRequestSequence += 1;
-    this.detailRequestSequence += 1;
-    this.overlayState.unlock(this.overlayOwner);
   }
 }

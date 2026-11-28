@@ -88,8 +88,8 @@ Expected result:
 
 ### Prepare a local manual account
 
-From the repository root, the local API launcher creates/persists a private
-JWT signing key if needed and provides it to Uvicorn:
+From the repository root, after setting `AUTH_JWT_SECRET` to a local secret of
+at least 32 characters:
 
 ```powershell
 python backend/scripts/create_local_user.py --email admin@example.com --role ADMIN
@@ -100,8 +100,7 @@ local SQLite authentication database.
 
 ### Manual browser verification
 
-1. Start the backend from the repository root with
-   `D:\SupplyShieldAI\run_local_api.ps1` and open
+1. Start the backend from `D:\SupplyShieldAI\backend` and open
    `http://127.0.0.1:8001/docs`.
 2. Start the Angular frontend from `D:\SupplyShieldAI\frontend` and open
    `http://127.0.0.1:4200/dashboard`.

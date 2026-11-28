@@ -51,7 +51,6 @@
       <article class="panel metric-card"><span>Available inventory</span><strong>{{ model.inventory.available_quantity_total | number:'1.0-2' }}</strong><small>Across tracked positions</small></article>
       <article class="panel metric-card"><span>Low-stock positions</span><strong class="warning-value">{{ model.inventory.low_stock_positions }}</strong><small>At or below reorder point</small></article>
       <article class="panel metric-card"><span>Delayed shipments</span><strong class="danger-value">{{ model.shipments.delayed }}</strong><small>Requires logistics review</small></article>
-      <article class="panel metric-card"><span>Routes recorded</span><strong>{{ model.shipments.route_recorded ?? 0 }}</strong><small>{{ model.shipments.route_missing ?? 0 }} shipment(s) without route metadata</small></article>
     </section>
 
     <section class="operational-grid">
@@ -93,13 +92,12 @@
         <div class="panel-heading"><div><span class="eyebrow">LOGISTICS FLOW</span><h2>Shipment exceptions</h2></div><span class="count-chip">{{ shipments.length }}</span></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Shipment</th><th>Route / mode</th><th>Schedule</th><th>Transit</th><th>Status</th></tr></thead>
+            <thead><tr><th>Shipment</th><th>Purchase order</th><th>ETA</th><th>Status</th></tr></thead>
             <tbody>
               <tr *ngFor="let shipment of shipments">
                 <td><strong>{{ shipment.shipmentId }}</strong><small>{{ shipment.destinationLocationId || 'Destination not provided' }}</small></td>
-                <td><strong>{{ shipment.routeCode || 'Route not recorded' }}</strong><small>{{ shipment.transportMode || 'Transport not recorded' }} · {{ shipment.originCountry || 'Origin not recorded' }}</small></td>
-                <td><strong>{{ shipment.estimatedArrivalDate ? (shipment.estimatedArrivalDate | date:'dd MMM yyyy') : 'ETA not provided' }}</strong><small>Plan variance: {{ shipment.scheduleVarianceDays === null || shipment.scheduleVarianceDays === undefined ? 'Not calculable' : shipment.scheduleVarianceDays + ' days' }}</small></td>
-                <td>{{ shipment.transitDays === null || shipment.transitDays === undefined ? 'Not calculable' : shipment.transitDays + ' days' }}</td>
+                <td>{{ shipment.purchaseOrderId || 'Not linked' }}</td>
+                <td>{{ shipment.estimatedArrivalDate ? (shipment.estimatedArrivalDate | date:'dd MMM yyyy') : 'Not provided' }}</td>
                 <td><span class="status-badge" [class]="statusClass(shipment.status)">{{ shipment.status || 'UNKNOWN' }}</span></td>
               </tr>
             </tbody>

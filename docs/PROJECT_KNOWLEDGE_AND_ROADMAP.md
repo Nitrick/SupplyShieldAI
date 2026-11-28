@@ -23,10 +23,6 @@ For a complete teammate-to-another-AI handoff, read
 implementation flow, frontend design history, PR review state, deployment
 blockers, and the explicit deployment-approval gate.
 
-For the current endpoint-by-endpoint API contracts, authentication setup,
-request examples, module boundaries, and API workflow map, see
-`docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md`.
-
 ### Update rules
 
 -   Update this file in the same work session as each meaningful code,
@@ -110,26 +106,6 @@ unverified operational decisions.
 
 Generated statements must not be presented as verified facts unless
 supported by source data or a validated calculation.
-
-### Cross-module acceptance gate
-
-Every user-visible decision path must be traceable from the originating
-signal through the operational impact, supplier evidence, deterministic
-recovery evaluation, and human decision. A page or endpoint is not accepted
-as complete merely because it loads or returns JSON. The corresponding UI
-must explain its purpose, show the source/record identifiers it used, expose
-freshness and missing-data states, and provide the next approved workflow
-action. Any value that is unavailable must remain explicitly unavailable; it
-must not be inferred to make the demo look complete.
-
-The minimum connected path is:
-
-`GDELT event/article -> relevance/context -> incident -> operational impact ->
-risk assessment -> supplier-document evidence -> recovery options -> Agentic
-review -> human decision`
-
-This gate applies to future work and must be checked during implementation,
-not only during final manual review.
 
 ## 3. Team and workstream ownership
 
@@ -273,14 +249,14 @@ recorded here**. Track each data pipeline separately.
 Run in PowerShell:
 
 ``` powershell
-Set-Location D:\SupplyShieldAI
-.\run_local_api.ps1
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 ```
 
-The launcher loads the persistent, gitignored root `.env` signing key,
-configures `PYTHONPATH`, and starts the API on port `8001`. Keep the process
-running while using the Angular frontend or Swagger UI. Stop an older API
-process with **Ctrl+C** before launching this one.
+The API process must remain running while requests are made from another
+terminal or Swagger UI.
 
 **Important route prefix:** the document router is registered with
 `/api`. Use `/api/documents/...`, not `/documents/...`.
@@ -570,8 +546,10 @@ evidence and status entries.
 ### Start backend
 
 ``` powershell
-Set-Location D:\SupplyShieldAI
-.\run_local_api.ps1
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 ```
 
 ### Global semantic search

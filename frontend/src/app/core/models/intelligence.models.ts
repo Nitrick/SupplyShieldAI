@@ -154,6 +154,7 @@ export interface GdeltIncidentImpactAssessment {
 
 export interface IncidentListResponse {
   total: number;
+  total_returned: number;
   limit: number;
   offset: number;
   incidents: GdeltIncident[];

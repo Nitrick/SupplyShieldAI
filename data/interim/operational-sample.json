@@ -160,14 +160,8 @@
       "shipmentId": "SHIP-001",
       "purchaseOrderId": "PO-001",
       "status": "delayed",
-      "originCountry": "India",
-      "transportMode": "RAIL",
-      "routeCode": "IN-AHMEDABAD-LOC001-RAIL",
-      "plannedDepartureDate": "2026-10-24T09:00:00Z",
-      "actualDepartureDate": "2026-10-25T09:00:00Z",
       "destinationLocationId": "LOC-001",
       "dispatchDate": "2026-10-25T09:00:00Z",
-      "plannedArrivalDate": "2026-10-30T09:00:00Z",
       "estimatedArrivalDate": "2026-11-03T09:00:00Z",
       "items": [
         {
@@ -180,14 +174,8 @@
       "shipmentId": "SHIP-002",
       "purchaseOrderId": "PO-002",
       "status": "in_transit",
-      "originCountry": "Germany",
-      "transportMode": "AIR",
-      "routeCode": "DE-FRA-LOC002-AIR",
-      "plannedDepartureDate": "2026-10-28T09:00:00Z",
-      "actualDepartureDate": "2026-10-29T09:00:00Z",
       "destinationLocationId": "LOC-002",
       "dispatchDate": "2026-10-29T09:00:00Z",
-      "plannedArrivalDate": "2026-11-02T09:00:00Z",
       "estimatedArrivalDate": "2026-11-02T09:00:00Z",
       "items": [
         {
