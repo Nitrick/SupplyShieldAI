@@ -25,6 +25,6 @@
   <div class="operator-brief__meta">
     <span class="operator-brief__state">{{ stateLabel }}</span>
     <span *ngIf="updatedAt; else liveSource">Updated {{ updatedAt | date:'dd MMM, HH:mm:ss' }}</span>
-    <ng-template #liveSource><span>Live API state</span></ng-template>
+    <ng-template #liveSource><span>{{ sourceLabel }}</span></ng-template>
   </div>
 </section>

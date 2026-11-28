@@ -9,6 +9,7 @@ import {
   ArticleRelevanceResponse,
   IncidentListResponse,
   IncidentSummary,
+  GdeltIncidentDetail,
   ArticleRelevanceStatus
 } from '../models/intelligence.models';
 import { API_BASE_URL } from '../config/api-config';
@@ -149,6 +150,12 @@ export class IntelligenceService {
     return this.http.get<IncidentListResponse>(
       `${this.baseUrl}/incidents`,
       { params }
+    );
+  }
+
+  getIncident(incidentId: string): Observable<GdeltIncidentDetail> {
+    return this.http.get<GdeltIncidentDetail>(
+      `${this.baseUrl}/incidents/${encodeURIComponent(incidentId)}`
     );
   }
 }

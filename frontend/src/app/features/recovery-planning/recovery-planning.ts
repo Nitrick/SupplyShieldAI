@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
 import {
   AgentRunRequest,
@@ -13,12 +14,13 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 @Component({
   selector: 'app-recovery-planning',
-  imports: [CommonModule, FormsModule, OperatorBrief],
+  imports: [CommonModule, FormsModule, RouterLink, OperatorBrief],
   templateUrl: './recovery-planning.html',
   styleUrl: './recovery-planning.scss',
 })
 export class RecoveryPlanning implements OnDestroy {
   private readonly recoveryService = inject(RecoveryService);
+  private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'recovery-planning';
@@ -101,6 +103,14 @@ export class RecoveryPlanning implements OnDestroy {
         this.loading = false;
         this.errorMessage = error?.error?.detail ?? 'Recovery evaluation is unavailable.';
         this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  openInAgenticControlCentre(): void {
+    void this.router.navigate(['/agentic-control-centre'], {
+      state: {
+        recoveryScenario: { ...this.scenario }
       }
     });
   }

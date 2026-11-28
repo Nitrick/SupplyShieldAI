@@ -8,6 +8,13 @@ input { min-width: 0; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8
 .primary-button { border: 1px solid var(--primary); border-radius: 8px; padding: 10px 15px; background: var(--primary); color: white; cursor: pointer; font-size: 12px; font-weight: 700; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .guardrail-note { margin: 16px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.workflow-note { margin: 10px 0 0; color: var(--ss-text-muted); font-size: 11px; line-height: 1.6; }
+.workflow-note a { margin-left: 5px; color: var(--ss-intelligence); font-weight: 700; text-decoration: none; }
+.workflow-note a:hover { text-decoration: underline; }
+.governed-handoff { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 18px 0 24px; padding: 18px; border: 1px solid var(--ss-border-strong); border-radius: 12px; background: var(--ss-bg-surface); }
+.governed-handoff h2 { margin: 6px 0; color: var(--ss-text-primary); font-size: 15px; }
+.governed-handoff p { max-width: 760px; color: var(--ss-text-secondary); font-size: 11px; line-height: 1.6; }
+.governed-handoff .primary-button { flex: 0 0 auto; margin: 0; }
 .policy-chip { padding: 5px 9px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 10px; font-weight: 800; }
 .notice.error { margin-bottom: 14px; padding: 11px 14px; border-radius: 8px; background: #fff0f1; color: #b4232d; font-size: 13px; }
 .evaluation-header { align-items: center; margin: 0 0 14px; }
@@ -50,7 +57,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .confirmation-list.warning { background: #fff0f1; color: #9f2732; }
 .confirmation-list ul { margin: 5px 0 0; padding-left: 16px; }
 @media (max-width: 900px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .coverage-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 650px) { .form-grid, .mode-grid, .coverage-panel, .supplier-summary-modes { grid-template-columns: 1fr; } .evaluation-header { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 650px) { .form-grid, .mode-grid, .coverage-panel, .supplier-summary-modes { grid-template-columns: 1fr; } .evaluation-header { align-items: flex-start; flex-direction: column; } .governed-handoff { align-items: flex-start; flex-direction: column; } .governed-handoff .primary-button { width: 100%; } }
 
 /* Keep deterministic recovery outcomes readable on the same dark surfaces. */
 input {

@@ -31,7 +31,7 @@
 
   <app-operator-brief
     eyebrow="RISK DECISION STATUS"
-    purpose="Connect incidents to operational exposure with persisted evidence and explicit policy checks."
+    purpose="Correlate extracted incidents with operational records and preserve evidence for review."
     [state]="operatorState().state"
     [stateLabel]="operatorState().label"
     [stateDetail]="operatorState().detail"
@@ -200,12 +200,15 @@
     </section>
   }
   <div class="workbench-notice">
-    <strong>Assessment policy</strong>
+    <strong>What Risk Management assesses today</strong>
     <span>
-      Exposure and risk severity are not inferred from missing evidence.
-      Values marked UNASSESSED require validated evidence and approved
-      scoring criteria.
+      It correlates saved external incidents with the operational supply-chain model and stores supporting evidence. It does not use supplier-document RAG, calculate exposure or severity scores, or produce mitigation, routing, or five/ten-day recovery decisions. Supplier-document RAG is used by Recovery Planning to check supplier policy constraints.
     </span>
+    <div class="workbench-flow-links">
+      <a routerLink="/intelligence">Review extracted incidents →</a>
+      <a routerLink="/operations">Review operational data →</a>
+      <a routerLink="/recovery-planning">Compare supplier recovery evidence →</a>
+    </div>
   </div>
 
   <section class="workbench-stats">

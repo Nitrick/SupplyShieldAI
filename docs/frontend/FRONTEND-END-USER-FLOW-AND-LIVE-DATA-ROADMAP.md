@@ -15,22 +15,44 @@ This document is the working checklist for closing that gap without moving
 business decisions into the browser or presenting a valid zero-result as a
 system failure.
 
-## Current end-user flow
+## Current product flow: two separate tracks
 
 ```text
-Dashboard
-  → Global Intelligence: collect and investigate external signals
-  → Content Quality: verify article extraction quality
-  → Risk Management: correlate incidents with operational exposure
-  → Knowledge & Documents: upload → chunk → index → inspect evidence
-  → Supplier Intelligence: confirm evidence sources are decision-ready
-  → Recovery Planning: evaluate explicit recovery constraints
-  → Agentic Control Centre: prepare a proposal → human review → decision record
+EXTERNAL SIGNAL / OPERATIONS TRACK
+Configured GDELT dataset
+  → Global Intelligence: browse stored events, articles, and relevance results
+  → GDELT import/classification/relevance, article fetch/context analysis,
+     and incident extraction (backend APIs only)
+  → Extracted Incident Register
+  → Risk Management: correlate saved incidents with operational records
+
+SUPPLIER POLICY / RECOVERY TRACK
+Knowledge & Documents: upload → chunk → index → inspect
+  → Supplier Intelligence: check source registration/index consistency
+  → Recovery Planning: compare supplier policy evidence with a scenario
+  → Agentic Control Centre: repeat that deterministic evaluation, save a trace,
+     and record a human approval/rejection
+
+OPERATIONAL FOUNDATION
+Operational Supply Chain: local sample entities, inventory, orders, shipments,
+and freshness metadata used by current incident correlation
 ```
 
-The arrows describe the intended operator journey. They are not autonomous
-transitions: the operator remains responsible for choosing when to move to
-the next stage.
+These are separate tracks today. Risk Management does not consume supplier
+document RAG, Recovery Planning does not consume incident assessments, and the
+Agentic workflow is not yet a business-case orchestrator. Its free-text goal is
+stored for trace context; structured scenario fields drive the deterministic
+recovery evaluator. The current page has no controls for GDELT import,
+classification, relevance assessment, article fetch/context analysis, or
+incident extraction, even though backend endpoints exist.
+Content Quality is a separate workbench for persisted article-text quality;
+it does not classify event relevance or assess operational risk.
+
+The intended Step 4 product flow is to connect a validated incident to
+operational impact, evidence-backed mitigation and recovery options, and a
+governed review record. The rules and mappings for that connection are not yet
+approved or implemented, so the UI must not imply that this end-to-end decision
+flow already exists.
 
 ## Implemented in this improvement pass
 
@@ -39,12 +61,22 @@ the next stage.
 | Shared operator orientation | Added one reusable status surface to all eight primary modules. | Every page now states its purpose, live state, last refresh, and recommended next action. |
 | Dashboard | Added control-tower state derived from the four live summary sources. | Partial API failures, active risks, external signals, and healthy zero-risk state are distinguishable. |
 | Knowledge & Documents | Added live register state and lifecycle-oriented status copy. | Operators can see whether the knowledge base is empty, pending indexing, or retrieval-ready before inspecting records. |
-| Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
+| Global Intelligence | Added active-stream state and refresh timestamp. Bound the incident list and detail/evidence APIs, added an inspect drawer, and ignored stale list responses after a tab/filter change. | A blank table is explained as no matches, loading, API failure, or a genuinely empty extracted-incident register; records can be inspected before risk correlation. |
 | Content Quality | Added persisted-assessment state and review attention state. | Quality is clearly positioned as extraction integrity, separate from relevance and risk. |
 | Risk Management | Added assessment-register state and execution state. | Operators can distinguish no saved assessments, a running assessment, review-required records, and an API outage. |
 | Supplier Intelligence | Added evidence-readiness state. | Recovery readiness is tied to indexed, consistent sources rather than document count alone. |
 | Recovery Planning | Added scenario/evaluation state. | The user sees whether the scenario is ready, being evaluated, blocked, or has evidence-coverage warnings. |
 | Agentic Control Centre | Added governance state and refresh timestamp. | Pending human review is treated as the primary action, while guardrails remain visible. |
+| Cross-page handoff | Added a Recovery Planning → Agentic scenario handoff, and an incident register → Risk Management link. | Scenario values carry forward and the operator can open the next actual stage without pretending it is already a unified case. |
+
+## Flow corrections in progress
+
+| Area | Current boundary | User-facing correction |
+| --- | --- | --- |
+| Global Intelligence incidents | The incident list and detail APIs exist, but the page previously ignored the list response and rendered a hard-coded empty state. The UI does not trigger GDELT import, classification, relevance, article fetch/context, or incident extraction. | Bind actual incidents and source evidence into the register/drawer; state which processing stages have no UI controls when the register is empty; link the operator to Risk Management. |
+| Risk Management | Correlates extracted incidents to operational entities and stores evidence/status. Exposure/severity scoring is explicitly deferred; RAG is not part of this service. | Explain that scope and link to the actual source modules. |
+| Recovery Planning | Deterministically compares indexed supplier document facts with an operator-entered scenario. It is not incident-risk assessment. | Name the supplier-document input and offer an explicit scenario handoff to the governed trace page. |
+| Agentic Control Centre | Reuses the Recovery Planning evaluator, stores the run trace/recommendations, and pauses for a human decision. It does not use the risk assessment or execute actions. | Explain the audit/approval value, carry over scenario fields, and state the current AI/operations boundary. |
 
 ## Live-data contract
 
@@ -86,9 +118,13 @@ request rather than wondering whether the page is frozen.
 
 ### P0 — Make the product feel like one guided system
 
-- [ ] Add explicit route handoff actions where the next step is known, for
-  example Dashboard → Risk Management, Documents → Supplier Intelligence,
-  and Supplier Intelligence → Recovery Planning.
+- [ ] Add remaining explicit route handoff actions where the next step is
+  known, including Dashboard → Risk Management, Documents → Supplier
+  Intelligence, and Supplier Intelligence → Recovery Planning. Incident
+  Register → Risk Management and Recovery Planning → Agentic are implemented.
+- [ ] Add UI controls for the existing GDELT ingest/classification/relevance/
+  fetch/context/extraction stages, with per-stage progress/results and clear
+  source/freshness labels.
 - [ ] Add a shared action-result notification service so all pages use one
   accessible toast pattern, rather than each page owning a different notice
   implementation.
@@ -136,6 +172,10 @@ request rather than wondering whether the page is frozen.
 
 - A first-time operator can enter from Dashboard and identify the next safe
   action without reading project documentation.
+- A user can tell apart stored external signals, incident-to-operations
+  correlation, supplier-policy RAG evaluation, and the governed Agentic trace.
+- No UI implies that exposure/severity scores, mitigation, routing, or a
+  connected risk-to-recovery case exist before Step 4 implements them.
 - Every API-backed page distinguishes loading, success-with-zero, attention,
   and failure states on first render.
 - Every mutation or long-running action gives immediate progress feedback and
@@ -147,6 +187,23 @@ request rather than wondering whether the page is frozen.
   logs without exposing internals to ordinary users.
 - No page presents a white control, white table header, or light modal surface
   against the dark enterprise shell.
+
+## Change log
+
+### 2026-11-28 — Actual risk, RAG, and Agentic boundaries clarified
+
+- Corrected the roadmap from one misleading linear chain into the two current
+  tracks: external incidents/operations and supplier-policy RAG/recovery.
+- Recorded the missing GDELT import/classification/relevance/article-processing
+  controls and the not-yet-built
+  business-case bridge as product gaps, rather than implying the pages already
+  share a risk case.
+- Added incident list/detail binding and the Recovery Planning → Agentic
+  scenario handoff through Angular navigation state to the current
+  implementation scope. Scenario values do not appear in the URL.
+- Angular production build passed with existing component style-budget
+  warnings. Manual review with populated and empty incident data remains
+  outstanding; frontend tests were not run in this pass.
 
 ## Verification baseline
 

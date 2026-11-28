@@ -1,6 +1,6 @@
 # SupplyShieldAI Requirements Register
 
-Last reviewed: 2026-11-27
+Last reviewed: 2026-11-28
 
 This register is the source of truth for milestone requirements. A requirement
 is not considered complete because code exists; it needs implementation and
@@ -78,6 +78,15 @@ additional failure-policy decision.
 | FE-005 | Use one dark enterprise shell with grouped navigation, collapsible sidebar, route-derived context, and responsive behavior across modules. | VERIFIED | Frontend integration record; Angular build/tests |
 | FE-006 | Show Global Intelligence geographic coverage only from actual returned event data and clearly distinguish signals from confirmed risk. | VERIFIED | Frontend integration record; typed GDELT event model and build/tests |
 | FE-007 | Keep shared controls, fields, tables, statuses, metric cards, notices, drawers, modals, and file controls visually consistent with the approved dark enterprise theme across every implemented route. | VERIFIED | Frontend integration record; shared style contract; Angular build/tests |
+| FE-008 | Bind the persisted GDELT incident list and incident detail/evidence response in Global Intelligence; do not present a hard-coded empty state. | IN VERIFICATION | Typed list/detail API bindings and drawer implemented; Angular production build passed; manual populated/empty-state review pending |
+
+## Cross-module workflow requirements
+
+| ID | Requirement | Status | Evidence / owner record |
+| --- | --- | --- | --- |
+| FLOW-001 | Explain the current boundary between incident-to-operations correlation, supplier-policy RAG recovery evaluation, and the Agentic audit/approval wrapper. | IN VERIFICATION | Updated risk, recovery, and Agentic UI copy; manual user review pending |
+| FLOW-002 | Expose the existing GDELT ingest, classification, relevance, article-fetch/context-analysis, and incident-extraction stages in Global Intelligence with progress and results. | PLANNED | Backend APIs exist; UI controls and source/freshness handling remain to be implemented |
+| FLOW-003 | Connect a validated incident and its operational impact to supplier evidence, recovery options, and a governed review case using approved rules. | PLANNED | Step 4 business-decision layer; no shared case model or approved mappings exist yet |
 
 ## Open-source/local-first production closure requirements
 
@@ -92,6 +101,8 @@ not mistaken for complete production authorization.
 | AUTH-003 | Keep Agentic approval controls role-aware: `ADMIN` and `DOMAIN_EXPERT` may review/decide; `ANALYST` may inspect. | VERIFIED | Step 1A identity record; frontend build/tests and user manual role check |
 | AUTH-004 | Enforce authentication and role authorization on direct business API routes, not only in the browser. | VERIFIED | [Step 1B API authorization record](../production/STEP-1B-API-AUTHORIZATION-AND-ADMIN-LIFECYCLE.md); 25 focused authorization tests and 500 backend tests passed; user manual test reported complete |
 | AUTH-005 | Add minimal administrator user lifecycle and auditable role/activation changes. | VERIFIED | Step 1B API authorization record; focused authorization tests; user manual test reported complete |
+| AUTH-006 | Persist and load a private local JWT signing key for API startup, and report missing/invalid signing configuration safely rather than returning an unhandled login failure. | IMPLEMENTED — runtime confirmation pending | Root `.env` (gitignored), `backend/app/core/config.py`, `run_local_api.ps1`, and safe login `503`; user restart/manual login pending |
+| API-001 | Maintain a discoverable API reference covering every registered route, request parameters, examples, auth roles, data boundaries, and cross-module workflow. | IMPLEMENTED — ongoing maintenance | [API Reference and Workflow Guide](../production/API-REFERENCE-AND-WORKFLOW-GUIDE.md); generated Swagger contract at `/docs` |
 | PROD-001 | Keep local development and future deployment configuration explicit for JWT secrets, CORS, persistent storage, and readiness checks. | PLANNED | Production closure backlog; deployment target still approval-gated |
 | DATA-001 | Define a validated operational supply-chain model for suppliers, products/materials, locations, inventory, orders, shipments, and freshness metadata. | IN VERIFICATION | [Step 2 operational model record](../production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md); 6 focused tests and 500-test regression |
 | LIVE-001 | Ingest approved open/free external sources through repeatable adapters with provenance, freshness, validation, and failure state. | PLANNED | Step 3 in the open-source implementation plan |
@@ -139,6 +150,35 @@ not mistaken for complete production authorization.
   confirmed Streamlit as the intended platform; Streamlit UI/API integration
   remains to be implemented.
 - Recovery/evidence/API regression result: 85 passed.
+
+### 2026-11-28 — Cross-module flow audit
+
+- Confirmed Step 1A/1B remain reported complete and Step 2 remains implemented
+  pending the user's manual operational-data acceptance.
+- Corrected the product flow record to show the separate GDELT incident/
+  operations track and supplier-document RAG/recovery track.
+- Added FE-008 for incident list/detail binding, FLOW-001 for clear module
+  boundaries, FLOW-002 for missing GDELT processing controls, and FLOW-003 for
+  the planned business-case connection.
+- No exposure/scoring, routing, or five/ten-day business rules were invented.
+- Angular production build passed with the repository's existing component
+  style-budget warnings; no frontend tests were run in this turn.
+- Manual populated/empty incident review remains pending; no deployment was
+  performed.
+
+### 2026-11-28 — Login configuration and API documentation
+
+- Added `AUTH-006` after the browser showed a login HTTP 500 while the local
+  administrator account had been created successfully.
+- Added `API-001` and a current route-by-route API reference with request
+  examples, parameters, role rules, and workflow boundaries.
+- Generated a fresh local signing key in the ignored root `.env`, made settings
+  load that file independent of current working directory, and added a local
+  API launcher that injects the persisted key into Uvicorn. Login
+  configuration exceptions are translated into HTTP 503; runtime login is
+  pending user verification after restarting the API.
+- The submitted screenshots exposed the typed password and prior JWT signing
+  value; rotate both. No credential value was recorded in the repository.
 
 ### 2026-11-26 — Real-data expectation corrected
 

@@ -88,8 +88,8 @@ Expected result:
 
 ### Prepare a local manual account
 
-From the repository root, after setting `AUTH_JWT_SECRET` to a local secret of
-at least 32 characters:
+From the repository root, the local API launcher creates/persists a private
+JWT signing key if needed and provides it to Uvicorn:
 
 ```powershell
 python backend/scripts/create_local_user.py --email admin@example.com --role ADMIN
@@ -100,7 +100,8 @@ local SQLite authentication database.
 
 ### Manual browser verification
 
-1. Start the backend from `D:\SupplyShieldAI\backend` and open
+1. Start the backend from the repository root with
+   `D:\SupplyShieldAI\run_local_api.ps1` and open
    `http://127.0.0.1:8001/docs`.
 2. Start the Angular frontend from `D:\SupplyShieldAI\frontend` and open
    `http://127.0.0.1:4200/dashboard`.
@@ -142,6 +143,32 @@ manual checks are recorded as passed.
    and time-to-recovery scenarios.
 4. Step 5: only then evaluate local multi-step AI assistance. LangChain and
    LangGraph remain paused until there is a verified need for orchestration.
+
+## Product-flow review — 2026-11-28
+
+The page sequence previously shown in the frontend roadmap overstated the
+current integration. There are two separate tracks:
+
+1. Stored GDELT events/articles → GDELT classification, article relevance,
+   article fetch/context analysis, incident extraction → incident-to-operations
+   correlation in Risk Management.
+2. Supplier documents → chunk/index/retrieval → deterministic recovery
+   evaluation → optional Agentic trace and human decision.
+
+The first track's ingestion/classification/relevance/article-fetch/content/
+context/extraction stages have backend APIs, but Global Intelligence currently
+does not expose controls to run them. The
+second track does not use Risk Management output. The Step 4 business-decision
+layer is the planned point to connect validated external incidents, operational
+impact, supplier evidence, and recovery options. No exposure score, mitigation,
+route, or five/ten-day output should be described as implemented before that
+work is built and verified.
+
+The current UI correction binds the incident list/detail response and carries
+Recovery Planning scenario fields into Agentic Control Centre. It clarifies
+the existing boundary but does not complete the GDELT processing controls or
+Step 4 cross-track decision layer. Step 2 remains awaiting the user's manual
+operational-data acceptance.
 
 ## Change-log rule
 

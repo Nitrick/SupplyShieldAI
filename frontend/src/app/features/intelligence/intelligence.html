@@ -15,12 +15,13 @@
 
   <app-operator-brief
     eyebrow="INTELLIGENCE STREAM STATUS"
-    purpose="Move from external signal collection to evidence-backed investigation."
+    purpose="Review stored external signals, then inspect extracted incident evidence."
     [state]="operatorState().state"
     [stateLabel]="operatorState().label"
     [stateDetail]="operatorState().detail"
     [nextAction]="operatorState().nextAction"
     [nextActionHint]="operatorState().hint"
+    sourceLabel="Configured backend GDELT dataset"
     [updatedAt]="lastUpdated()">
   </app-operator-brief>
 
@@ -39,7 +40,7 @@
     <article class="overview-context">
       <span class="section-eyebrow">WHY THIS MODULE EXISTS</span>
       <h2>Early external signals</h2>
-      <p>Global Intelligence collects and classifies outside events and articles. It helps identify signals for investigation; it does not by itself confirm a disruption, risk, or supplier impact.</p>
+      <p>This page reads the configured GDELT dataset stored by the backend. Event classification and article relevance are screening signals; only extracted incidents can enter Risk Management, and those still need operational evidence review.</p>
     </article>
 
     <article class="geo-coverage">
@@ -301,11 +302,60 @@
           </div>
         </div>
 
-        <div class="empty-state">
-          <div class="empty-icon">◎</div>
-          <strong>No incidents extracted yet</strong>
-          <p>Potentially relevant articles must pass through article-content investigation and incident extraction before appearing here.</p>
+        <div class="incident-flow-note">
+          <div>
+            <span class="section-eyebrow">WHAT THIS REGISTER CONTAINS</span>
+            <p>Incidents extracted from analyzed article content, with source evidence. Article relevance alone does not create an incident or prove supplier impact.</p>
+          </div>
+          <a routerLink="/risk-management">Open Risk Management <span aria-hidden="true">→</span></a>
         </div>
+
+        @if (incidents().length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Incident</th>
+                  <th>Location</th>
+                  <th>Event dates</th>
+                  <th>Commodities</th>
+                  <th>Evidence status</th>
+                  <th>Updated</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (incident of incidents(); track incident.incident_id) {
+                  <tr>
+                    <td>
+                      <strong class="primary-cell">{{ incident.title }}</strong>
+                      <small>{{ incident.incident_type.replaceAll('_', ' ') }} · {{ incident.incident_id }}</small>
+                    </td>
+                    <td>{{ incident.event_location || 'Unknown location' }}<small>{{ incident.event_country || 'Country not recorded' }}</small></td>
+                    <td>{{ incident.event_start_date || 'Date not recorded' }}<small *ngIf="incident.event_end_date">Through {{ incident.event_end_date }}</small></td>
+                    <td>{{ incident.commodities.length ? incident.commodities.join(', ') : 'Not identified' }}</td>
+                    <td><span class="status-badge review">{{ incident.evidence_status.replaceAll('_', ' ') }}</span></td>
+                    <td>{{ incident.updated_at | date:'dd MMM yyyy, HH:mm' }}</td>
+                    <td><button type="button" class="inspect-button" (click)="inspectIncident(incident)">Inspect</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="empty-cell">No incidents match this page.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (total() === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">◎</div>
+            <strong>No extracted incidents are stored</strong>
+            <p>No incident has been saved. This page currently has no controls to import or classify GDELT data, assess article relevance, fetch/analyze article content, or extract incidents; those processing APIs are backend-only.</p>
+          </div>
+        } @else {
+          <div class="empty-state">
+            <strong>No incidents on this page</strong>
+            <p>{{ total().toLocaleString('en-IN') }} incidents exist in the register. Move to another page to inspect them.</p>
+          </div>
+        }
       }
 
       <div class="pagination">
@@ -313,7 +363,7 @@
           Showing {{ total() === 0 ? 0 : offset() + 1 }}–{{ offset() + (
             activeTab() === 'events' ? events().length :
             activeTab() === 'articles' ? articles().length :
-            activeTab() === 'relevance' ? relevanceArticles().length : 0
+            activeTab() === 'relevance' ? relevanceArticles().length : incidents().length
           ) }} of {{ total().toLocaleString('en-IN') }}
         </span>
 
@@ -327,6 +377,75 @@
       </div>
     }
   </section>
+
+  <div class="ss-detail-overlay" *ngIf="incidentDrawerOpen" role="presentation"
+       (click)="closeIncident()" (keydown.escape)="closeIncident()">
+    <section class="ss-detail-drawer ss-detail-drawer--wide incident-detail-drawer"
+             role="dialog" aria-modal="true" aria-label="Extracted incident details"
+             (click)="$event.stopPropagation()">
+      <header class="ss-detail-drawer__header">
+        <div>
+          <span class="eyebrow">EXTRACTED INCIDENT DETAIL</span>
+          <h2>{{ selectedIncident()?.title || 'Loading incident' }}</h2>
+          <p>{{ selectedIncident()?.incident_id || 'Loading saved incident and evidence' }}</p>
+        </div>
+        <button class="ss-detail-close" type="button" (click)="closeIncident()">Close ×</button>
+      </header>
+      <div class="ss-detail-drawer__body incident-detail-body">
+        @if (incidentDetailLoading()) {
+          <div class="loading-state">Loading incident details and source evidence…</div>
+        } @else if (incidentDetailError()) {
+          <div class="error-state" role="alert">{{ incidentDetailError() }}</div>
+        } @else if (selectedIncident(); as incident) {
+          <div class="incident-detail-summary">
+            <div><span>Type</span><strong>{{ incident.incident_type.replaceAll('_', ' ') }}</strong></div>
+            <div><span>Evidence status</span><strong>{{ incident.evidence_status.replaceAll('_', ' ') }}</strong></div>
+            <div><span>Location</span><strong>{{ incident.event_location || 'Not recorded' }}{{ incident.event_country ? ', ' + incident.event_country : '' }}</strong></div>
+            <div><span>Extraction</span><strong>{{ incident.extraction_method }} · {{ incident.extraction_version }}</strong></div>
+          </div>
+
+          <section class="incident-detail-section">
+            <h3>What was extracted</h3>
+            <p>{{ incident.description || 'No description was stored.' }}</p>
+            <p><strong>Operational impact stated in source:</strong> {{ incident.operational_impact || 'Not stated in the extracted record.' }}</p>
+          </section>
+
+          <section class="incident-detail-section">
+            <h3>Affected entities and commodities</h3>
+            <div class="incident-chip-list">
+              <span *ngFor="let entity of incident.affected_entities">{{ entity }}</span>
+              <span *ngFor="let commodity of incident.commodities">{{ commodity }}</span>
+              <span *ngIf="!incident.affected_entities.length && !incident.commodities.length">None identified in the extracted record</span>
+            </div>
+          </section>
+
+          <section class="incident-detail-section">
+            <h3>Source articles <span>{{ incident.source_articles.length }}</span></h3>
+            <div class="incident-source-row" *ngFor="let source of incident.source_articles">
+              <strong>Article #{{ source.article_id }}</strong>
+              <span>{{ source.relationship_type.replaceAll('_', ' ') }}</span>
+              <small>{{ source.linked_at | date:'medium' }}</small>
+            </div>
+            <p *ngIf="!incident.source_articles.length">No source article is linked to this incident.</p>
+          </section>
+
+          <section class="incident-detail-section">
+            <h3>Extracted evidence <span>{{ incident.evidence.length }}</span></h3>
+            <article class="incident-evidence-item" *ngFor="let evidence of incident.evidence">
+              <strong>{{ evidence.evidence_type.replaceAll('_', ' ') }} · Article #{{ evidence.article_id }}</strong>
+              <blockquote>{{ evidence.evidence_text }}</blockquote>
+            </article>
+            <p *ngIf="!incident.evidence.length">No evidence excerpts are stored for this incident.</p>
+          </section>
+
+          <div class="incident-risk-handoff">
+            <p>Risk Management compares persisted incidents with the operational supply-chain model. It does not use supplier-document RAG or calculate a severity score yet.</p>
+            <a routerLink="/risk-management" (click)="closeIncident()">Open Risk Management <span aria-hidden="true">→</span></a>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
 
   <div class="intelligence-disclaimer">
     <strong>Evidence note:</strong>

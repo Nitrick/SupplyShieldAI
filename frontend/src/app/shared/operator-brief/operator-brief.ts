@@ -21,5 +21,6 @@ export class OperatorBrief {
   @Input() nextActionHint = '';
   @Input() actionLabel = '';
   @Input() actionRoute: string | readonly unknown[] | null = null;
+  @Input() sourceLabel = 'Live API state';
   @Input() updatedAt: Date | string | null = null;
 }

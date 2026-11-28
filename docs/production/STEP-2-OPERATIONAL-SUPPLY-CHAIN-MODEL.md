@@ -33,6 +33,22 @@ The service validates required collections, duplicate IDs, and cross-entity
 references. It does not repair records, infer missing values, place orders, or
 alter inventory.
 
+### How this model fits the product flow
+
+The model is the operational-data foundation used by current incident
+correlation. It is not itself a risk score or recovery planner. Risk Management
+correlates extracted GDELT incidents with these normalized records and stores
+matches/evidence; it currently leaves exposure and severity as `UNASSESSED`.
+Supplier-document RAG is a separate evidence track used by Recovery Planning
+to check supplier policy constraints. The current Agentic workflow wraps that
+recovery evaluation with a trace and human decision record; it does not yet
+consume a Risk Management assessment.
+
+The local operational snapshot therefore helps verify that operational facts
+are present, linked, and fresh enough to interpret. It does not yet produce
+mitigation choices, transport routes, or five/ten-day recovery plans. Those
+belong to the planned Step 4 business-decision layer.
+
 ## Backend API
 
 - `GET /api/operations/summary`
@@ -102,3 +118,19 @@ The next implementation is Step 3: open/free live-data adapters with explicit
 source licensing, freshness, provenance, validation, and failure states. The
 operational model must remain the normalized destination; external feeds must
 not be chunked as if they were supplier documents.
+
+## Flow review addendum — 2026-11-28
+
+- Confirmed the external-signal/operations path and supplier-policy RAG path
+  are separate in the current implementation.
+- Global Intelligence now binds the persisted incident list and detail API;
+  the GDELT import/classification/relevance/article-processing/extraction
+  APIs still have no processing controls in that page.
+- The risk page now explains its current correlation-only scope and links to
+  the incident, operations, and recovery pages.
+- Recovery Planning can carry its structured scenario through Angular
+  navigation state into Agentic Control Centre. The Agentic page now explains
+  that it saves a governed trace around a second deterministic evaluation and
+  does not use Risk Management output.
+- Manual validation of the local Step 2 sample is still required; this addendum
+  does not mark Step 2 accepted or live-data integration complete.

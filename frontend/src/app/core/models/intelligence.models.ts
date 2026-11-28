@@ -92,10 +92,45 @@ export interface IncidentSummary {
   by_type: Record<string, number>;
 }
 
+export interface GdeltIncident {
+  incident_id: string;
+  incident_type: string;
+  title: string;
+  description: string | null;
+  event_country: string | null;
+  event_location: string | null;
+  event_start_date: string | null;
+  event_end_date: string | null;
+  affected_entities: string[];
+  commodities: string[];
+  operational_impact: string | null;
+  evidence_status: string;
+  extraction_method: string;
+  extraction_version: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GdeltIncidentDetail extends GdeltIncident {
+  source_articles: Array<{
+    article_id: number;
+    relationship_type: string;
+    linked_at: string;
+  }>;
+  evidence: Array<{
+    evidence_id: string;
+    article_id: number;
+    evidence_type: string;
+    evidence_text: string;
+    start_offset: number | null;
+    end_offset: number | null;
+    created_at: string;
+  }>;
+}
+
 export interface IncidentListResponse {
   total: number;
-  total_returned: number;
   limit: number;
   offset: number;
-  incidents: unknown[];
+  incidents: GdeltIncident[];
 }

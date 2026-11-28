@@ -5,9 +5,11 @@
 > runtime state, tools, decisions, limitations, and planned work. Update
 > it whenever meaningful work is completed.
 >
-> **Last updated:** 27 November 2026\
-> **Current milestone:** Initial Agentic workflow and Angular frontend
-> integration implemented and verified; broader Agentic capabilities are next.
+> **Last updated:** 28 November 2026\
+> **Current milestone:** Step 1 identity/API authorization are reported verified;
+> Step 2 operational model is implemented pending manual acceptance. Cross-page
+> risk, RAG, and Agentic boundaries are clarified in the current UI, pending
+> manual review; the integrated business decision layer remains planned.
 
 ## 1. How to maintain this document
 
@@ -19,6 +21,10 @@ For a complete teammate-to-another-AI handoff, read
 `docs/PROJECT_HANDOVER_FOR_TEAMMATE.md` first. It captures the chat decisions,
 implementation flow, frontend design history, PR review state, deployment
 blockers, and the explicit deployment-approval gate.
+
+For the current endpoint-by-endpoint API contracts, authentication setup,
+request examples, module boundaries, and API workflow map, see
+`docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md`.
 
 ### Update rules
 
@@ -246,14 +252,14 @@ recorded here**. Track each data pipeline separately.
 Run in PowerShell:
 
 ``` powershell
-cd D:\SupplyShieldAI
-.\.venv\Scripts\Activate.ps1
-$env:PYTHONPATH = "$PWD\backend;$PWD"
-uvicorn app.main:app --app-dir backend --reload
+Set-Location D:\SupplyShieldAI
+.\run_local_api.ps1
 ```
 
-The API process must remain running while requests are made from another
-terminal or Swagger UI.
+The launcher loads the persistent, gitignored root `.env` signing key,
+configures `PYTHONPATH`, and starts the API on port `8001`. Keep the process
+running while using the Angular frontend or Swagger UI. Stop an older API
+process with **Ctrl+C** before launching this one.
 
 **Important route prefix:** the document router is registered with
 `/api`. Use `/api/documents/...`, not `/documents/...`.
@@ -543,10 +549,8 @@ evidence and status entries.
 ### Start backend
 
 ``` powershell
-cd D:\SupplyShieldAI
-.\.venv\Scripts\Activate.ps1
-$env:PYTHONPATH = "$PWD\backend;$PWD"
-uvicorn app.main:app --app-dir backend --reload
+Set-Location D:\SupplyShieldAI
+.\run_local_api.ps1
 ```
 
 ### Global semantic search
@@ -1012,6 +1016,51 @@ when repeatable evidence exists.
     were returned for its current head.
 -   Detailed platform comparison and preparation checklist:
     `docs/production/DEMO-DEPLOYMENT-OPTIONS.md`.
+
+### 2026-11-28 --- Risk, RAG, and Agentic flow review
+
+-   **Status:** Current flow audited; UI corrections implemented; Angular
+    production build passed with existing style-budget warnings; manual review
+    remains pending.
+-   Confirmed two distinct product tracks: GDELT incidents correlated against
+    operational supply data, and supplier-document RAG used for recovery
+    policy checks.
+-   Confirmed Risk Management currently persists incident-to-operation
+    correlations/evidence but does not assign exposure or severity scores.
+-   Confirmed Agentic Control Centre repeats the deterministic recovery
+    evaluation, saves trace/recommendations, and waits for a human decision;
+    it does not currently use risk assessments or multiple LLM agents.
+-   Added incident list/detail binding and an explicit Recovery Planning
+    scenario handoff to Agentic Control Centre.
+-   Step 2 remains pending manual user acceptance. GDELT ingest,
+    classification, relevance, article-processing controls, and the Step 4
+    cross-track business-decision layer remain planned.
+
+### 2026-11-28 --- Login signing diagnosis, local startup fix, and API guide
+
+-   **Status:** Persistent local signing configuration and startup launcher
+    implemented; the user must restart the local API and manually retry login.
+    Runtime login has not been confirmed in this workspace.
+-   The browser request uses the expected OAuth2 form fields and reaches the
+    correct API/database. The project-root `.env` was absent, and backend
+    settings previously resolved `.env` relative to the process working
+    directory. Setting a key for the user-creation script does not update a
+    separate or already-running API process.
+-   Generated a fresh, 64-byte local signing key in the ignored project-root
+    `.env`; its value is not recorded or displayed. Backend settings now load
+    this root file by absolute path. Added `run_local_api.ps1` to load the
+    persisted key, override stale shell values, and start Uvicorn consistently.
+-   Token-signing configuration failures map to HTTP 503 with a safe,
+    actionable message rather than an unhandled HTTP 500.
+-   Added an endpoint-by-endpoint API guide with request examples, parameter
+    details, role requirements, storage/side-effect boundaries, and the
+    relationship between GDELT, operations, RAG recovery, and Agentic review.
+-   The submitted screenshots expose the entered password and the prior JWT
+    signing value; rotate both after troubleshooting. No credentials were
+    added to project files.
+-   Static syntax and all 63 OpenAPI route/document entries were checked; no
+    automated test suite or live login was run. User restart and manual
+    sign-in remain required to confirm the local process configuration.
 
 ### 2026-11-08 --- RAG-8 lifecycle hardening and real-data verification
 

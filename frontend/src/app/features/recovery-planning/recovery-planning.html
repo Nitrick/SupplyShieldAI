@@ -31,6 +31,10 @@
     </div>
     <button class="primary-button" type="button" (click)="evaluate()" [disabled]="loading">{{ loading ? 'Evaluating evidence…' : 'Evaluate recovery options' }}</button>
     <p class="guardrail-note">Retrieval similarity is not treated as confidence. Outcomes come from deterministic policy checks over indexed supplier evidence.</p>
+    <p class="workflow-note">
+      This evaluator uses indexed supplier documents to check documented constraints. It does not assess GDELT incidents or calculate inventory impact.
+      <a routerLink="/documents">Open Knowledge &amp; Documents →</a>
+    </p>
   </article>
 
   <ng-container *ngIf="evaluation as result">
@@ -57,6 +61,15 @@
         <span class="inspect-hint">Open supplier details →</span>
       </button>
     </div>
+
+    <section class="governed-handoff">
+      <div>
+        <span class="eyebrow">OPTIONAL GOVERNED REVIEW</span>
+        <h2>Save this scenario as a reviewable proposal</h2>
+        <p>Agentic Control Centre carries these scenario values forward, repeats the deterministic supplier-evidence evaluation, saves a trace, and pauses for human approval. Risk Management results are not part of that run yet.</p>
+      </div>
+      <button type="button" class="primary-button" (click)="openInAgenticControlCentre()">Continue to Agentic Control Centre</button>
+    </section>
   </ng-container>
 
   <div class="ss-detail-overlay" *ngIf="supplierDrawerOpen" role="presentation"

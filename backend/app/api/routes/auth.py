@@ -23,6 +23,7 @@ from app.schemas.auth import (
 )
 from app.services.auth.authentication_service import (
     AuthenticationError,
+    AuthenticationConfigurationError,
     AuthenticationService,
 )
 
@@ -53,6 +54,14 @@ def login(
             detail="Invalid email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    except AuthenticationConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Login is temporarily unavailable. Configure a valid "
+                "AUTH_JWT_SECRET in the API process and restart the API."
+            ),
+        ) from exc
 
 
 @router.get(

@@ -44,12 +44,6 @@ class Settings(BaseSettings):
 
     chroma_collection_name: str = "supplyshield_documents"
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
-
     # GDELT intelligence
     gdelt_input_path: Path = (
         PROJECT_ROOT
@@ -85,8 +79,11 @@ class Settings(BaseSettings):
     # their isolated application process so legacy service tests stay focused.
     auth_enforcement_enabled: bool = True
 
+    # Resolve the local settings file from the repository root regardless of
+    # the shell's current working directory. A shell environment variable
+    # still takes precedence, as expected for deployment configuration.
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )

@@ -1,6 +1,6 @@
 # SupplyShield AI — Complete Project Handover and Continuity
 
-**Prepared:** 27 November 2026
+**Prepared:** 28 November 2026
 **Repository:** `Nitrick/SupplyShieldAI`  
 **Current local branch:** `main`  
 **Current recorded HEAD:** `35fe8a16eea6aec9f6cacdebf424e69f4ca83779` (working tree has local changes)
@@ -30,6 +30,10 @@ The verified system currently contains:
   shipments, and operational risk summaries.
 - RAG 9.2.8 through RAG 10.0 implementation records, requirements tracking,
   Agentic implementation records, frontend records, and data-quality reports.
+
+The verified slices should not be mistaken for one connected business flow.
+The GDELT/operations track and supplier-policy RAG/recovery track remain
+separate; see the 28 November flow review addendum in section 18.
 
 The verified product boundary is intentionally conservative:
 
@@ -550,8 +554,11 @@ Next controlled increments, not yet implemented:
   incident/pipeline/source indicators, SVG icons, data-aware zero/unavailable
   states, and operational overview.
 - **Global Intelligence:** Global events, source articles, relevance
-  assessment, incidents, purpose explanation, and current-page geographic
-  coverage based only on actual returned event country/coordinate data.
+  assessment, persisted incident list/detail evidence, purpose explanation,
+  and current-page geographic coverage based only on actual returned event
+  country/coordinate data. It still lacks controls for running GDELT ingest,
+  classification, relevance, article fetch/context analysis, and incident
+  extraction.
 - **Content Quality:** persisted article-quality assessments, filters, rule
   version, table records, and inspection drawer/modal.
 - **Risk Management:** incident-to-operation assessment list/detail view,
@@ -562,10 +569,12 @@ Next controlled increments, not yet implemented:
   and reconciliation inspection.
 - **Recovery Planning:** material/quantity/unit/destination/deadline inputs and
   deterministic standard/expedited outcome cards with constraints,
-  confirmations, and missing information.
+  confirmations, and missing information. It can carry its scenario fields to
+  Agentic Control Centre.
 - **Agentic Control Centre:** proposal preparation, trace history, evidence
   coverage, recommendations, approval/rejection with a human comment, and no
-  external action.
+  external action. It repeats the deterministic recovery evaluation to save a
+  governed trace; it does not yet consume Risk Management output or use an LLM.
 - **Operational Supply Chain:** read-only operational model view for suppliers,
   inventory, shipments, source validation, freshness, dataset hash, and open
   operational risk signals. The current sample is intentionally labeled
@@ -898,6 +907,65 @@ The teammate AI must:
 - [x] User sequence and design decisions documented.
 - [x] RAG 9.2.8–10.0 flow documented.
 - [x] Agentic workflow and approval boundary documented.
+
+## 18. 28 November 2026 — Cross-module flow review
+
+### Actual product flow today
+
+```text
+Stored GDELT events/articles
+  → GDELT classification/relevance, article fetch/context analysis, and
+     incident extraction (API only)
+  → Global Intelligence incident register
+  → Risk Management correlation against operational model
+
+Supplier policy documents
+  → Knowledge & Documents chunk/index/retrieval
+  → Recovery Planning deterministic policy evaluation
+  → Agentic trace/recommendations/human approval record
+```
+
+These tracks are not connected. Risk Management does not use supplier-document
+RAG. Recovery Planning does not consume an incident assessment. Agentic does
+not combine the two. Exposure/severity scoring, business impact, mitigation,
+route selection, and five/ten-day recovery planning remain planned Step 4 work.
+Content Quality is a separate workbench for persisted article-text quality;
+it does not classify event relevance or assess operational risk.
+
+### Corrections made in this session
+
+- Global Intelligence now binds incidents from `GET /api/gdelt/incidents` and
+  opens a detail drawer from `GET /api/gdelt/incidents/{incident_id}` with
+  source article and extracted evidence records.
+- Risk Management now states that it performs incident-to-operations
+  correlation/evidence collection only and links to its input modules.
+- Recovery Planning now explains its supplier-document RAG boundary and can
+  pass the structured scenario to Agentic Control Centre through router state
+  without placing the values in the URL.
+- Agentic Control Centre now explains its trace/approval value, receives the
+  carried scenario values, and states that it does not yet use risk results,
+  LLM reasoning, route planning, or external actions.
+- GDELT ingest/classification/relevance/article processing/extraction controls
+  remain a known gap. Step 2's local operational sample still requires the
+  user's manual acceptance.
+- `npm run build` from `frontend` passed with existing component-style budget
+  warnings. No frontend tests were added or run in this pass.
+
+### Required manual review
+
+1. Open Global Intelligence → Incidents. With persisted incidents, verify rows,
+   Inspect detail loading, source articles, evidence excerpts, and the Risk
+   Management link. With no records, verify the page says extraction has not
+   produced a saved incident and does not imply zero risk.
+2. Open Risk Management and read the scope notice. If incidents are present,
+   run an assessment and verify results show operational correlation/evidence;
+   `UNASSESSED` exposure/severity remains expected.
+3. Upload/index a supplier policy document, evaluate a recovery scenario, and
+   use the Agentic handoff. Verify all five scenario values carry over, the run
+   saves a trace, and it waits for a role-authorized human decision.
+4. Complete the Step 2 local sample checklist in
+   `docs/production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md` before starting
+   Step 3 live/free data adapters.
 - [x] Frontend routes, visual contract, and design history documented.
 - [x] Backend API map and persistence paths documented.
 - [x] Verification history and test-count context documented.

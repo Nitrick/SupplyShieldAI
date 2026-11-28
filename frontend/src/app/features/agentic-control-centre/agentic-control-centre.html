@@ -19,8 +19,18 @@
     [updatedAt]="lastUpdated">
   </app-operator-brief>
 
+  <section class="workflow-context" aria-label="Agentic workflow purpose">
+    <div>
+      <span class="eyebrow">WHAT THIS PAGE ADDS TODAY</span>
+      <p>Recovery Planning checks supplier policy evidence. This page runs that same deterministic evaluation for a structured scenario, stores the run trace and recommendations, then records an authorized human decision.</p>
+      <p class="workflow-boundary">The free-text goal is saved for the audit trail; it does not control an LLM or multiple agents. Risk Management assessments, inventory impact, and route planning are not inputs to this workflow yet. Approval records a decision but does not execute an external action.</p>
+    </div>
+    <a routerLink="/recovery-planning">Open Recovery Planning →</a>
+  </section>
+
   <div class="notice success" *ngIf="noticeMessage">{{ noticeMessage }}</div>
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="notice scenario-prefill" *ngIf="scenarioPrefilled">Scenario values were carried over from Recovery Planning. Review them before preparing the governed run.</div>
 
   <div class="workspace-grid">
     <article class="panel request-panel">
@@ -35,6 +45,7 @@
       <label>
         Agent goal
         <textarea [(ngModel)]="goal" rows="3"></textarea>
+        <small class="goal-help">Stored with the trace for context. The deterministic evaluator uses the material, quantity, unit, destination, and required-by fields below.</small>
       </label>
 
       <div class="form-grid">
