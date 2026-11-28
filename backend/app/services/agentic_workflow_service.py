@@ -113,17 +113,28 @@ class AgenticWorkflowService:
         run = AgentRunResponse(
             goal=request.goal.strip(),
             scenario=request.scenario,
+            decision_context=request.decision_context,
             status=AgentRunStatus.RUNNING,
             approval_required=True,
         )
         self.repository.save(run)
 
         try:
+            context_suffix = ""
+            if request.decision_context is not None:
+                context_suffix = (
+                    " Upstream context carried: "
+                    f"incident={request.decision_context.incident_id or 'not linked'}, "
+                    f"assessment={request.decision_context.assessment_id or 'not linked'}, "
+                    f"entity={request.decision_context.entity_type or 'not linked'}"
+                    f"/{request.decision_context.entity_id or 'not linked'}."
+                )
+
             self._save_step(
                 run,
                 AgentStepKind.EVIDENCE_ANALYSIS,
                 AgentRunStatus.RUNNING,
-                "Inspecting current indexed supplier evidence.",
+                "Inspecting current indexed supplier evidence." + context_suffix,
             )
 
             evaluation = self.evaluation_service.evaluate(

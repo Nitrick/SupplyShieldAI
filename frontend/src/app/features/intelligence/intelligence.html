@@ -25,6 +25,134 @@
     [updatedAt]="lastUpdated()">
   </app-operator-brief>
 
+  <section class="pipeline-workbench" aria-label="GDELT processing pipeline">
+    <div class="pipeline-workbench__heading">
+      <div>
+        <span class="section-eyebrow">PIPELINE CONTROL</span>
+        <h2>Move evidence from event to incident</h2>
+        <p>{{ pipelineSourceLabel() }}</p>
+      </div>
+      <button class="clear-button" type="button"
+        [disabled]="pipelineLoading() || pipelineAction() !== null"
+        (click)="loadPipelineSummary()">
+        {{ pipelineLoading() ? 'Refreshing…' : 'Refresh pipeline' }}
+      </button>
+    </div>
+
+    <div class="pipeline-stage-grid">
+      <article>
+        <span>Events loaded</span>
+        <strong>{{ pipelineCount('database', 'total_events').toLocaleString('en-IN') }}</strong>
+        <small>Raw GDELT records available for classification.</small>
+      </article>
+      <article>
+        <span>Events classified</span>
+        <strong>{{ pipelineCount('classification', 'total_classified_events').toLocaleString('en-IN') }}</strong>
+        <small>Potential signal, needs review, or irrelevant.</small>
+      </article>
+      <article>
+        <span>Articles assessed</span>
+        <strong>{{ pipelineCount('relevance', 'total_assessed_articles').toLocaleString('en-IN') }}</strong>
+        <small>Article-level screening based on event evidence.</small>
+      </article>
+      <article>
+        <span>Content analyzed</span>
+        <strong>{{ pipelineCount('context', 'total_assessed').toLocaleString('en-IN') }}</strong>
+        <small>Fetched article text evaluated for context.</small>
+      </article>
+      <article>
+        <span>Incidents extracted</span>
+        <strong>{{ pipelineCount('incidents', 'total_incidents').toLocaleString('en-IN') }}</strong>
+        <small>Persisted incidents ready for Risk Management.</small>
+      </article>
+    </div>
+
+    <div class="pipeline-action-grid">
+      <article class="pipeline-action-card">
+        <div><strong>1. Load configured data</strong><span>Import the local extracted GDELT CSV. This is not a live internet poll.</span></div>
+        <button class="filter-button" type="button"
+          [disabled]="pipelineAction() !== null"
+          (click)="runPipelineAction('ingest')">
+          {{ pipelineAction() === 'ingest' ? 'Loading…' : 'Ingest dataset' }}
+        </button>
+      </article>
+
+      <article class="pipeline-action-card">
+        <div><strong>2. Classify and assess</strong><span>Apply deterministic event rules, then create article relevance assessments.</span></div>
+        <div class="pipeline-action-card__buttons">
+          <button class="filter-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('classify')">
+            {{ pipelineAction() === 'classify' ? 'Classifying…' : 'Classify events' }}
+          </button>
+          <button class="filter-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('assess')">
+            {{ pipelineAction() === 'assess' ? 'Assessing…' : 'Assess relevance' }}
+          </button>
+        </div>
+      </article>
+
+      <article class="pipeline-action-card">
+        <div><strong>3. Fetch and analyze content</strong><span>Retrieve article text, then inspect context using the current quality and context rules.</span></div>
+        <div class="pipeline-inline-controls">
+          <label>Limit<input type="number" min="1" max="100" [value]="fetchLimit()" (input)="fetchLimit.set(+$any($event.target).value)"></label>
+          <label class="checkbox-control"><input type="checkbox" [checked]="retryFailedFetches()" (change)="retryFailedFetches.set($any($event.target).checked)"> Retry failed</label>
+          <button class="filter-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('fetch')">
+            {{ pipelineAction() === 'fetch' ? 'Fetching…' : 'Fetch content' }}
+          </button>
+          <button class="filter-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('analyze')">
+            {{ pipelineAction() === 'analyze' ? 'Analyzing…' : 'Analyze context' }}
+          </button>
+        </div>
+        <label class="pipeline-limit">Analysis limit<input type="number" min="1" max="500" [value]="analysisLimit()" (input)="analysisLimit.set(+$any($event.target).value)"></label>
+      </article>
+
+      <article class="pipeline-action-card">
+        <div><strong>4. Extract incidents</strong><span>Convert eligible, analyzed article context into persisted incident records for Risk Management.</span></div>
+        <div class="pipeline-inline-controls">
+          <label>Batch limit<input type="number" min="1" max="100" [value]="extractionLimit()" (input)="extractionLimit.set(+$any($event.target).value)"></label>
+          <button class="filter-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('extract-batch')">
+            {{ pipelineAction() === 'extract-batch' ? 'Extracting…' : 'Extract incident batch' }}
+          </button>
+        </div>
+        <div class="pipeline-targeted-controls">
+          <label>Targeted article IDs<input type="text" placeholder="e.g. 42, 43" [value]="targetedArticleIds()" (input)="targetedArticleIds.set($any($event.target).value)"></label>
+          <button class="clear-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('analyze-targeted')">
+            Analyze selected
+          </button>
+          <label>Extract one article ID<input type="number" min="1" [value]="extractionArticleId()" (input)="extractionArticleId.set($any($event.target).value)"></label>
+          <button class="clear-button" type="button"
+            [disabled]="pipelineAction() !== null"
+            (click)="runPipelineAction('extract')">
+            Extract one
+          </button>
+        </div>
+      </article>
+    </div>
+
+    @if (pipelineError()) {
+      <div class="pipeline-message error-state" role="alert">{{ pipelineError() }}</div>
+    }
+    @if (pipelineNotice()) {
+      <div class="pipeline-message success-state" role="status">{{ pipelineNotice() }}</div>
+    }
+    @if (pipelineResult(); as result) {
+      <details class="pipeline-result">
+        <summary>Show last operation result</summary>
+        <pre>{{ result | json }}</pre>
+      </details>
+    }
+  </section>
+
   <section class="intelligence-tabs">
     <button [class.active]="activeTab() === 'events'"
       (click)="selectTab('events')">Global Events</button>
@@ -378,7 +506,7 @@
     }
   </section>
 
-  <div class="ss-detail-overlay" *ngIf="incidentDrawerOpen" role="presentation"
+  <div class="ss-detail-overlay" *ngIf="incidentDrawerOpen()" role="presentation"
        (click)="closeIncident()" (keydown.escape)="closeIncident()">
     <section class="ss-detail-drawer ss-detail-drawer--wide incident-detail-drawer"
              role="dialog" aria-modal="true" aria-label="Extracted incident details"
@@ -440,7 +568,7 @@
 
           <div class="incident-risk-handoff">
             <p>Risk Management compares persisted incidents with the operational supply-chain model. It does not use supplier-document RAG or calculate a severity score yet.</p>
-            <a routerLink="/risk-management" (click)="closeIncident()">Open Risk Management <span aria-hidden="true">→</span></a>
+            <a href="/risk-management" (click)="$event.preventDefault(); openRiskManagement(incident.incident_id)">Open Risk Management <span aria-hidden="true">→</span></a>
           </div>
         }
       </div>

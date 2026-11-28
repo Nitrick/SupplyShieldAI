@@ -85,8 +85,13 @@ additional failure-policy decision.
 | ID | Requirement | Status | Evidence / owner record |
 | --- | --- | --- | --- |
 | FLOW-001 | Explain the current boundary between incident-to-operations correlation, supplier-policy RAG recovery evaluation, and the Agentic audit/approval wrapper. | IN VERIFICATION | Updated risk, recovery, and Agentic UI copy; manual user review pending |
-| FLOW-002 | Expose the existing GDELT ingest, classification, relevance, article-fetch/context-analysis, and incident-extraction stages in Global Intelligence with progress and results. | PLANNED | Backend APIs exist; UI controls and source/freshness handling remain to be implemented |
-| FLOW-003 | Connect a validated incident and its operational impact to supplier evidence, recovery options, and a governed review case using approved rules. | PLANNED | Step 4 business-decision layer; no shared case model or approved mappings exist yet |
+| FLOW-002 | Expose the existing GDELT ingest, classification, relevance, article-fetch/context-analysis, and incident-extraction stages in Global Intelligence with progress and results. | IN VERIFICATION | Pipeline workbench actions, stage counts, notices, and last-operation results implemented; populated/empty-state review pending |
+| FLOW-003 | Connect a validated incident and its operational impact to supplier evidence, recovery options, and a governed review case using approved rules. | IN PROGRESS | Incident context now hands off through Risk Management, Recovery Planning, and Agentic Control Centre; shared governed case and approved mappings remain open |
+| FLOW-004 | Make the GDELT event -> article -> relevance/context -> incident path visible and attributable to its source record, status, and latest operation. | IN VERIFICATION | Global Intelligence pipeline workbench and typed GDELT service actions; frontend build and manual review pending |
+| FLOW-005 | Carry validated incident/risk context into recovery and Agentic review without inventing recovery quantities, dates, or feasibility values. | IN VERIFICATION | Router-state handoff plus persisted Agentic `decision_context`; end-to-end manual trace pending |
+| FLOW-006 | Show RAG evidence coverage and supplier decision reasoning at document, chunk, field, value, and missing-confirmation level. | IN VERIFICATION | Agentic evidence coverage and supplier-decision detail UI; focused workflow verification pending |
+| FLOW-007 | Show operational route, transport mode, planned/actual dates, transit time, schedule variance, and route-data gaps for shipment decisions. | IN VERIFICATION | Operational API enrichment, typed frontend model, and shipment table; sample-data acceptance pending |
+| FLOW-008 | Map every workflow API to a user-visible purpose or explicitly document it as an internal orchestration boundary. | IN PROGRESS | GDELT pipeline methods and API guide expanded; remaining route-to-screen audit is open |
 
 ## Open-source/local-first production closure requirements
 
@@ -165,6 +170,21 @@ not mistaken for complete production authorization.
   style-budget warnings; no frontend tests were run in this turn.
 - Manual populated/empty incident review remains pending; no deployment was
   performed.
+
+### 2026-11-28 — Connected workflow implementation started
+
+- Replaced the earlier planned-only GDELT control requirement with an
+  implementation-backed verification record: the Global Intelligence page
+  now exposes each existing processing action and its latest result.
+- Added FLOW-004 through FLOW-008 to prevent the annotated gaps from being
+  lost: source attribution, cross-module context, RAG evidence detail,
+  operational route/schedule data, and API-to-UI traceability are now explicit
+  acceptance criteria.
+- Recorded the remaining boundary honestly: shared decision cases,
+  authoritative exposure/severity/routing policy, live source adapters, and
+  post-approval execution still require separate approved work.
+- Automated verification and user manual testing are pending for this slice;
+  no deployment or merge was performed.
 
 ### 2026-11-28 — Login configuration and API documentation
 

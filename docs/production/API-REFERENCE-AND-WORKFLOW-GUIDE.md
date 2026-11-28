@@ -220,7 +220,7 @@ it does not change business records.
 | `POST /api/operations/refresh` | Bearer | None | Explicitly reload and summarize the configured file. `POST /api/operations/refresh` |
 | `GET /api/operations/suppliers` | Bearer | Optional query `status` | List suppliers; status filter is case-insensitive. `GET /api/operations/suppliers?status=active` |
 | `GET /api/operations/inventory` | Bearer | Optional `product_id`, `location_id`; boolean `low_stock_only` default `false` | Filter inventory positions. `GET /api/operations/inventory?low_stock_only=true` |
-| `GET /api/operations/shipments` | Bearer | Optional query `status` | List/filter shipments. `GET /api/operations/shipments?status=delayed` |
+| `GET /api/operations/shipments` | Bearer | Optional query `status` | List/filter shipments. Each row includes route/transport fields when recorded, planned/estimated dates, transit days, schedule variance, and `ROUTE_NOT_RECORDED` when route metadata is absent. `GET /api/operations/shipments?status=delayed` |
 | `GET /api/operations/purchase-orders` | Bearer | Optional query `status` | List/filter purchase orders. `GET /api/operations/purchase-orders?status=open` |
 
 ### Knowledge documents, chunks, index, and retrieval
@@ -307,7 +307,7 @@ does not currently publish a fixed enumeration for them.
 | `GET /api/recovery/strategies` | Bearer | None | List the existing recovery strategies. `GET /api/recovery/strategies` |
 | `POST /api/recovery/simulate` | Bearer | JSON `scenario_id`; currently only `SCN-004` | Run the existing synthetic demo simulator. It is separate from evidence-backed recovery evaluation. `POST /api/recovery/simulate` with `{"scenario_id":"SCN-004"}` |
 | `POST /api/recovery/evaluate` | Bearer | JSON `RecoveryScenario` (Section 5) | Evaluate indexed supplier evidence with deterministic constraints; returns separate standard and expedited outcomes, evidence coverage and references. `POST /api/recovery/evaluate` with the Section 5 scenario body. |
-| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario` | Persist an Agentic run, trace evidence analysis/evaluation/recommendation preparation, and wait for human approval. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
+| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted `incident_id`, `assessment_id`, `correlation_id`, entity identifiers, assessment status, exposure level, and risk severity | Persist an Agentic run, trace evidence analysis/evaluation/recommendation preparation, and wait for human approval. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
 | `GET /api/agentic/runs` | Bearer | None | List stored run traces. `GET /api/agentic/runs` |
 | `GET /api/agentic/runs/{run_id}` | Bearer | Path `run_id` | Read one trace and evaluation. `GET /api/agentic/runs/<run-id>` |
 | `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. Approval completes the trace; rejection cancels it. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
@@ -358,6 +358,16 @@ ambiguous evidence remains visible in the outcome.
     "unit": "kg",
     "destination_region": "India",
     "required_by_days": 6
+  },
+  "decision_context": {
+    "incident_id": "<persisted-incident-id>",
+    "assessment_id": "<persisted-assessment-id>",
+    "correlation_id": "<persisted-correlation-id>",
+    "entity_type": "SUPPLIER",
+    "entity_id": "<persisted-entity-id>",
+    "assessment_status": "REVIEW_REQUIRED",
+    "exposure_level": "UNASSESSED",
+    "risk_severity": "UNASSESSED"
   }
 }
 ```
@@ -365,7 +375,9 @@ ambiguous evidence remains visible in the outcome.
 The response contains a generated `run_id`. Use it with `GET
 /api/agentic/runs/{run_id}` to inspect the saved trace and later with the
 approval route. A run can only be decided while its status is
-`WAITING_FOR_APPROVAL`.
+`WAITING_FOR_APPROVAL`. `decision_context` is optional and should contain only
+IDs/status values already returned by the incident-risk workflow; it does not
+fill in recovery quantity, dates, feasibility, or route values.
 
 ### Run an incident-to-operations correlation pass
 

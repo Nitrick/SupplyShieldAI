@@ -110,6 +110,26 @@ unverified operational decisions.
 Generated statements must not be presented as verified facts unless
 supported by source data or a validated calculation.
 
+### Cross-module acceptance gate
+
+Every user-visible decision path must be traceable from the originating
+signal through the operational impact, supplier evidence, deterministic
+recovery evaluation, and human decision. A page or endpoint is not accepted
+as complete merely because it loads or returns JSON. The corresponding UI
+must explain its purpose, show the source/record identifiers it used, expose
+freshness and missing-data states, and provide the next approved workflow
+action. Any value that is unavailable must remain explicitly unavailable; it
+must not be inferred to make the demo look complete.
+
+The minimum connected path is:
+
+`GDELT event/article -> relevance/context -> incident -> operational impact ->
+risk assessment -> supplier-document evidence -> recovery options -> Agentic
+review -> human decision`
+
+This gate applies to future work and must be checked during implementation,
+not only during final manual review.
+
 ## 3. Team and workstream ownership
 
   Team member         Recorded workstream
@@ -1032,9 +1052,45 @@ when repeatable evidence exists.
     it does not currently use risk assessments or multiple LLM agents.
 -   Added incident list/detail binding and an explicit Recovery Planning
     scenario handoff to Agentic Control Centre.
--   Step 2 remains pending manual user acceptance. GDELT ingest,
-    classification, relevance, article-processing controls, and the Step 4
-    cross-track business-decision layer remain planned.
+-   Step 2 remains pending manual user acceptance. The GDELT processing
+    controls and cross-track context handoff are now being implemented as a
+    vertical slice; the governed shared business-decision case remains open.
+
+### 2026-11-28 --- Connected workflow vertical slice
+
+-   **Status:** Implemented in code; focused backend tests, Angular build
+    confirmation, and populated/empty-state manual review remain required.
+-   Added a Global Intelligence pipeline workbench that maps ingest,
+    classification, relevance assessment, article fetching, context analysis,
+    and incident extraction to visible actions, stage counts, statuses, and
+    last-operation results.
+-   Added incident context handoff into Risk Management, then Recovery
+    Planning, then Agentic Control Centre. Only persisted identifiers and
+    measured risk fields cross the boundary; scenario quantities remain
+    explicit user inputs and are never invented from an incident.
+-   Added evidence coverage and supplier-decision detail so indexed scan
+    counts, invalid/unreadable documents, constraints, required values,
+    source chunks, pages, excerpts, and missing confirmations are visible.
+-   Added operational shipment route, transport mode, planned/actual dates,
+    transit days, schedule variance, and route-coverage status to make a
+    recovery recommendation explainable.
+-   Remaining gaps are tracked rather than hidden: a shared governed
+    decision-case model, approved exposure/severity/routing rules, live
+    source adapters, and post-approval action-plan execution are not yet
+    claimed complete.
+
+### 2026-11-28 --- GitHub README and teammate entry point refreshed
+
+-   Replaced the original audit-only README with a product and demo guide
+    covering the IIT Roorkee purpose, current Angular/FastAPI architecture,
+    connected workflow, screen meanings, local setup, roles, API route groups,
+    data-trust rules, testing, deployment boundaries, and maintenance rules.
+-   Linked the README to the handover, roadmap, requirements register, API
+    guide, milestone records, frontend/Agentic records, and deployment
+    assessment so a teammate can continue without the original chat history.
+-   Kept the current limitations explicit: stored/local GDELT data, local
+    sample operational data, `UNASSESSED` exposure/severity, deterministic
+    human approval, and no deployment authorization.
 
 ### 2026-11-28 --- Login signing diagnosis, local startup fix, and API guide
 

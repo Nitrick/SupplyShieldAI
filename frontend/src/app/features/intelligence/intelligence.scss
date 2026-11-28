@@ -8,6 +8,192 @@
   margin: 0 auto;
 }
 
+.pipeline-workbench {
+  margin-bottom: 17px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ss-bg-surface);
+}
+
+.pipeline-workbench__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.pipeline-workbench__heading h2 {
+  margin: 7px 0 5px;
+  font-size: 16px;
+}
+
+.pipeline-workbench__heading p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.pipeline-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.pipeline-stage-grid article {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--ss-bg-elevated);
+}
+
+.pipeline-stage-grid span,
+.pipeline-stage-grid small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.pipeline-stage-grid strong {
+  display: block;
+  margin: 7px 0 5px;
+  color: var(--ss-text-primary);
+  font-size: 21px;
+}
+
+.pipeline-stage-grid small {
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.pipeline-action-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.pipeline-action-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--ss-bg-deep, #0d1626);
+}
+
+.pipeline-action-card > div:first-child {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.pipeline-action-card strong {
+  color: var(--ss-text-primary);
+  font-size: 11px;
+}
+
+.pipeline-action-card span {
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.pipeline-action-card__buttons,
+.pipeline-inline-controls,
+.pipeline-targeted-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.pipeline-inline-controls label,
+.pipeline-targeted-controls label,
+.pipeline-limit {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+
+.pipeline-inline-controls input[type='number'],
+.pipeline-targeted-controls input,
+.pipeline-limit input {
+  width: 88px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--ss-text-primary);
+  background: var(--ss-bg-elevated);
+  font-size: 10px;
+}
+
+.pipeline-targeted-controls input {
+  width: 132px;
+}
+
+.pipeline-limit {
+  margin-left: auto;
+  margin-top: 8px;
+}
+
+.checkbox-control {
+  display: flex !important;
+  align-items: center;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.checkbox-control input {
+  accent-color: var(--ss-primary);
+}
+
+.pipeline-message {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.pipeline-message.success-state {
+  border: 1px solid rgba(45, 212, 191, .35);
+  color: var(--ss-success);
+  background: rgba(45, 212, 191, .08);
+}
+
+.pipeline-result {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--ss-bg-deep, #0d1626);
+}
+
+.pipeline-result summary {
+  padding: 10px 12px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.pipeline-result pre {
+  max-height: 220px;
+  margin: 0;
+  padding: 0 12px 12px;
+  overflow: auto;
+  color: var(--text-secondary);
+  font-size: 9px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 .page-intro {
   display: flex;
   align-items: center;
@@ -512,6 +698,21 @@ td small {
 }
 
 @media (max-width: 768px) {
+  .pipeline-stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pipeline-action-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pipeline-action-card__buttons,
+  .pipeline-inline-controls,
+  .pipeline-targeted-controls {
+    justify-content: flex-start;
+  }
+
   .page-intro {
     align-items: flex-start;
     flex-direction: column;
@@ -537,5 +738,16 @@ td small {
   .pagination > div {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 560px) {
+  .pipeline-stage-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pipeline-workbench__heading {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

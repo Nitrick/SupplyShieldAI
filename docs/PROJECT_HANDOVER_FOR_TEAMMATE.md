@@ -915,7 +915,7 @@ The teammate AI must:
 ```text
 Stored GDELT events/articles
   → GDELT classification/relevance, article fetch/context analysis, and
-     incident extraction (API only)
+     incident extraction (Global Intelligence pipeline workbench)
   → Global Intelligence incident register
   → Risk Management correlation against operational model
 
@@ -925,12 +925,30 @@ Supplier policy documents
   → Agentic trace/recommendations/human approval record
 ```
 
-These tracks are not connected. Risk Management does not use supplier-document
-RAG. Recovery Planning does not consume an incident assessment. Agentic does
-not combine the two. Exposure/severity scoring, business impact, mitigation,
-route selection, and five/ten-day recovery planning remain planned Step 4 work.
-Content Quality is a separate workbench for persisted article-text quality;
-it does not classify event relevance or assess operational risk.
+The first connected vertical slice is now in place, but it is deliberately
+explicit about what is and is not inferred:
+
+```text
+GDELT event/article
+  → classification and relevance
+  → article fetch/content quality/context analysis
+  → incident detail and evidence
+  → Risk Management incident-to-operations assessment
+  → Recovery Planning receives persisted risk context while the user enters
+    the recovery scenario values explicitly
+  → supplier-document RAG deterministic evaluation
+  → Agentic trace with the incident/assessment identifiers
+  → human approval or rejection record
+```
+
+Risk Management still does not calculate exposure/severity scores because an
+approved scoring policy has not been defined. Recovery Planning does not
+invent quantity, date, route, or feasibility values from an incident. The
+shared governed decision-case model, approved business impact/routing rules,
+live-source adapters, and post-approval action plan remain planned work.
+Content Quality remains a separate workbench for persisted article-text
+quality; its output is a gate for article context and incident extraction, not
+an operational risk score.
 
 ### Corrections made in this session
 
@@ -943,27 +961,39 @@ it does not classify event relevance or assess operational risk.
   pass the structured scenario to Agentic Control Centre through router state
   without placing the values in the URL.
 - Agentic Control Centre now explains its trace/approval value, receives the
-  carried scenario values, and states that it does not yet use risk results,
-  LLM reasoning, route planning, or external actions.
-- GDELT ingest/classification/relevance/article processing/extraction controls
-  remain a known gap. Step 2's local operational sample still requires the
-  user's manual acceptance.
-- `npm run build` from `frontend` passed with existing component-style budget
-  warnings. No frontend tests were added or run in this pass.
+  carried scenario values and persisted upstream decision context, and shows
+  document/chunk/field evidence for standard and expedited decisions.
+- Global Intelligence now exposes GDELT ingest, classification, relevance,
+  article-fetch, context-analysis, and incident-extraction actions with stage
+  counters, notices, and last-operation results.
+- Operational shipments now expose route, transport, planned/actual dates,
+  transit days, schedule variance, and missing-route status in the API/UI.
+- Step 2's local operational sample and the populated/empty connected flow
+  still require the user's manual acceptance.
+- Focused backend verification passed 41 tests; `npm run build` from
+  `frontend` passed with existing component-style budget warnings. Frontend
+  manual review remains pending.
 
 ### Required manual review
 
-1. Open Global Intelligence → Incidents. With persisted incidents, verify rows,
-   Inspect detail loading, source articles, evidence excerpts, and the Risk
+1. Open Global Intelligence and refresh the pipeline summary. Run the stages
+   in order with a small limit: ingest → classify → assess relevance → fetch
+   content → analyze context → extract incidents. Verify each action shows a
+   notice/result and that counters change only when the backend persists data.
+2. Open Global Intelligence → Incidents. With persisted incidents, verify rows,
+   inspect detail loading, source articles, evidence excerpts, and the Risk
    Management link. With no records, verify the page says extraction has not
    produced a saved incident and does not imply zero risk.
-2. Open Risk Management and read the scope notice. If incidents are present,
+3. Open Risk Management and read the scope notice. If incidents are present,
    run an assessment and verify results show operational correlation/evidence;
-   `UNASSESSED` exposure/severity remains expected.
-3. Upload/index a supplier policy document, evaluate a recovery scenario, and
-   use the Agentic handoff. Verify all five scenario values carry over, the run
-   saves a trace, and it waits for a role-authorized human decision.
-4. Complete the Step 2 local sample checklist in
+   `UNASSESSED` exposure/severity remains expected. Follow the incident filter
+   and carry an assessment into Recovery Planning.
+4. Upload/index a supplier policy document, evaluate a recovery scenario, and
+   use the Agentic handoff. Verify all five scenario values carry over, the
+   upstream identifiers remain visible, evidence references show document and
+   chunk details, the run saves a trace, and it waits for a role-authorized
+   human decision.
+5. Complete the Step 2 local sample checklist in
    `docs/production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md` before starting
    Step 3 live/free data adapters.
 - [x] Frontend routes, visual contract, and design history documented.

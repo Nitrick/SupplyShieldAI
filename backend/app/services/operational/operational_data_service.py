@@ -58,6 +58,9 @@ class OperationalDataService:
         "orderDate",
         "expectedDeliveryDate",
         "dispatchDate",
+        "plannedDepartureDate",
+        "actualDepartureDate",
+        "plannedArrivalDate",
         "estimatedArrivalDate",
         "actualArrivalDate",
         "requiredDeliveryDate",
@@ -145,13 +148,52 @@ class OperationalDataService:
 
     def shipments(self, *, status: str | None = None) -> list[dict[str, Any]]:
         rows = self._collection("shipments")
+        purchase_orders = {
+            str(row.get("purchaseOrderId")): row
+            for row in self._collection("purchaseOrders")
+            if row.get("purchaseOrderId")
+        }
+
         if status:
             normalized = status.strip().lower()
             rows = [
                 row for row in rows
                 if str(row.get("status", "")).lower() == normalized
             ]
-        return rows
+
+        result = []
+        for row in rows:
+            enriched = dict(row)
+            purchase_order = purchase_orders.get(
+                str(row.get("purchaseOrderId"))
+            )
+            planned_arrival = (
+                row.get("plannedArrivalDate")
+                or (purchase_order or {}).get("expectedDeliveryDate")
+            )
+            dispatch = (
+                row.get("actualDepartureDate")
+                or row.get("dispatchDate")
+            )
+            estimated_arrival = row.get("estimatedArrivalDate")
+
+            enriched["plannedArrivalDate"] = planned_arrival
+            enriched["transitDays"] = self._days_between(
+                estimated_arrival,
+                dispatch,
+            )
+            enriched["scheduleVarianceDays"] = self._days_between(
+                estimated_arrival,
+                planned_arrival,
+            )
+            enriched["routeCoverageStatus"] = (
+                "ROUTE_RECORDED"
+                if row.get("routeCode") or row.get("transportMode")
+                else "ROUTE_NOT_RECORDED"
+            )
+            result.append(enriched)
+
+        return result
 
     def purchase_orders(self, *, status: str | None = None) -> list[dict[str, Any]]:
         rows = self._collection("purchaseOrders")
@@ -420,7 +462,44 @@ class OperationalDataService:
             1 for row in rows if isinstance(row, dict)
             and str(row.get("status", "")).lower() in {"delayed", "late", "exception"}
         ) if isinstance(rows, list) else 0
-        return {"total": len(rows) if isinstance(rows, list) else 0, "delayed": delayed}
+
+        modes: dict[str, int] = {}
+        route_recorded = 0
+        transit_days: list[float] = []
+        if isinstance(rows, list):
+            purchase_orders = {
+                str(row.get("purchaseOrderId")): row
+                for row in data.get("purchaseOrders", [])
+                if isinstance(row, dict) and row.get("purchaseOrderId")
+            }
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                mode = str(row.get("transportMode") or "NOT_RECORDED").upper()
+                modes[mode] = modes.get(mode, 0) + 1
+                if row.get("routeCode") or row.get("transportMode"):
+                    route_recorded += 1
+                order = purchase_orders.get(str(row.get("purchaseOrderId")))
+                planned = row.get("plannedArrivalDate") or (order or {}).get("expectedDeliveryDate")
+                transit = self._days_between(
+                    row.get("estimatedArrivalDate"),
+                    row.get("actualDepartureDate") or row.get("dispatchDate"),
+                )
+                if transit is not None:
+                    transit_days.append(transit)
+
+        return {
+            "total": len(rows) if isinstance(rows, list) else 0,
+            "delayed": delayed,
+            "route_recorded": route_recorded,
+            "route_missing": (
+                (len(rows) - route_recorded)
+                if isinstance(rows, list) else 0
+            ),
+            "by_transport_mode": modes,
+            "average_transit_days": round(sum(transit_days) / len(transit_days), 2)
+            if transit_days else None,
+        }
 
     def _order_summary(self, data: dict[str, Any]) -> dict[str, Any]:
         rows = data.get("purchaseOrders", [])
@@ -476,3 +555,11 @@ class OperationalDataService:
             return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
         except ValueError:
             return None
+
+    @classmethod
+    def _days_between(cls, later: Any, earlier: Any) -> float | None:
+        later_value = cls._parse_datetime(later)
+        earlier_value = cls._parse_datetime(earlier)
+        if later_value is None or earlier_value is None:
+            return None
+        return round((later_value - earlier_value).total_seconds() / 86400, 2)

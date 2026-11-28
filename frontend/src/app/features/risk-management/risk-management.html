@@ -209,6 +209,9 @@
       <a routerLink="/operations">Review operational data →</a>
       <a routerLink="/recovery-planning">Compare supplier recovery evidence →</a>
     </div>
+    <div class="active-context" *ngIf="incidentFilter()">
+      Showing assessments linked to incident <code>{{ incidentFilter() }}</code>.
+    </div>
   </div>
 
   <section class="workbench-stats">
@@ -409,6 +412,9 @@
         <section class="detail-section">
           <h3>Assessment explanation</h3>
           <p class="assessment-reason">{{ detail.assessment_reason }}</p>
+          <button type="button" class="handoff-button" (click)="openRecoveryPlanning()">
+            Carry this assessment into Recovery Planning →
+          </button>
         </section>
 
         <section class="detail-section">

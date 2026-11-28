@@ -48,6 +48,7 @@ export class AgenticControlCentre implements OnDestroy {
   noticeMessage = '';
   runDrawerOpen = false;
   scenarioPrefilled = false;
+  decisionContext: AgentRunRequest['decision_context'] | null = null;
   lastUpdated: Date | string | null = null;
 
   get canDecide(): boolean {
@@ -109,8 +110,10 @@ export class AgenticControlCentre implements OnDestroy {
   private prefillScenarioFromRecoveryPlanning(): void {
     const state = this.location.getState() as {
       recoveryScenario?: Partial<AgentRunRequest['scenario']>;
+      decisionContext?: AgentRunRequest['decision_context'];
     };
     const carriedScenario = state?.recoveryScenario;
+    this.decisionContext = state?.decisionContext ?? null;
     this.scenarioPrefilled = Boolean(carriedScenario);
 
     if (!carriedScenario) {
@@ -173,7 +176,8 @@ export class AgenticControlCentre implements OnDestroy {
 
     this.agenticService.startRun({
       goal: this.goal,
-      scenario: { ...this.scenario }
+      scenario: { ...this.scenario },
+      decision_context: this.decisionContext ?? undefined
     }).subscribe({
       next: run => {
         this.run = run;
@@ -273,6 +277,22 @@ export class AgenticControlCentre implements OnDestroy {
 
   trackStep(_index: number, item: AgentRun['steps'][number]): string {
     return item.step_id;
+  }
+
+  trackSupplierResult(_index: number, item: NonNullable<AgentRun['recovery_evaluation']>['results'][number]): string {
+    return item.supplier_id;
+  }
+
+  formatEvidenceValue(value: unknown): string {
+    if (value === null || value === undefined || value === '') {
+      return 'Not evidenced';
+    }
+
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+
+    return String(value);
   }
 
   ngOnDestroy(): void {

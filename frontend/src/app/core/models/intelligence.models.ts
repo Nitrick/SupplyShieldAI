@@ -134,3 +134,24 @@ export interface IncidentListResponse {
   offset: number;
   incidents: GdeltIncident[];
 }
+
+export interface GdeltPipelineSummarySection {
+  [key: string]: unknown;
+}
+
+export interface GdeltPipelineSummary {
+  database?: GdeltPipelineSummarySection;
+  classification?: GdeltPipelineSummarySection;
+  articles?: GdeltPipelineSummarySection;
+  relevance?: GdeltPipelineSummarySection;
+  article_content?: GdeltPipelineSummarySection;
+  content_quality?: GdeltPipelineSummarySection;
+  context?: GdeltPipelineSummarySection;
+  incident_candidates?: GdeltPipelineSummarySection;
+  incidents?: IncidentSummary & GdeltPipelineSummarySection;
+  pipeline_versions?: Record<string, string>;
+}
+
+export interface GdeltPipelineActionResult {
+  [key: string]: unknown;
+}

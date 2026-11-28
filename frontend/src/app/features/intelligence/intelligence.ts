@@ -1,7 +1,7 @@
 
 import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
@@ -13,12 +13,23 @@ import {
   GdeltIncidentDetail,
   ArticleRelevance,
   ArticleRelevanceStatus,
-  IncidentSummary
+  IncidentSummary,
+  GdeltPipelineSummary,
+  GdeltPipelineActionResult
 } from '../../core/models/intelligence.models';
 import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
+type GdeltPipelineAction =
+  | 'ingest'
+  | 'classify'
+  | 'assess'
+  | 'fetch'
+  | 'analyze'
+  | 'analyze-targeted'
+  | 'extract'
+  | 'extract-batch';
 
 @Component({
   selector: 'app-intelligence',
@@ -29,6 +40,7 @@ type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
 })
 export class Intelligence implements OnInit, OnDestroy {
   private readonly service = inject(IntelligenceService);
+  private readonly router = inject(Router);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'intelligence-incident-detail';
   private listRequestSequence = 0;
@@ -44,6 +56,18 @@ export class Intelligence implements OnInit, OnDestroy {
   protected readonly relevanceArticles = signal<ArticleRelevance[]>([]);
   protected readonly incidents = signal<GdeltIncident[]>([]);
   protected readonly incidentSummary = signal<IncidentSummary | null>(null);
+  protected readonly pipelineSummary = signal<GdeltPipelineSummary | null>(null);
+  protected readonly pipelineLoading = signal(false);
+  protected readonly pipelineAction = signal<GdeltPipelineAction | null>(null);
+  protected readonly pipelineNotice = signal<string | null>(null);
+  protected readonly pipelineError = signal<string | null>(null);
+  protected readonly pipelineResult = signal<GdeltPipelineActionResult | null>(null);
+  protected readonly fetchLimit = signal(25);
+  protected readonly retryFailedFetches = signal(false);
+  protected readonly analysisLimit = signal(100);
+  protected readonly targetedArticleIds = signal('');
+  protected readonly extractionArticleId = signal('');
+  protected readonly extractionLimit = signal(50);
   protected readonly selectedIncident = signal<GdeltIncidentDetail | null>(null);
   protected readonly incidentDrawerOpen = signal(false);
   protected readonly incidentDetailLoading = signal(false);
@@ -143,6 +167,180 @@ export class Intelligence implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadTab('events');
     this.loadIncidentSummary();
+    this.loadPipelineSummary();
+  }
+
+  protected loadPipelineSummary(): void {
+    this.pipelineLoading.set(true);
+    this.pipelineError.set(null);
+
+    this.service.getPipelineSummary().subscribe({
+      next: result => {
+        this.pipelineSummary.set(result);
+        this.pipelineLoading.set(false);
+      },
+      error: () => {
+        this.pipelineSummary.set(null);
+        this.pipelineLoading.set(false);
+        this.pipelineError.set(
+          'The persisted GDELT pipeline status could not be loaded. The read-only records may still be available below.'
+        );
+      }
+    });
+  }
+
+  protected runPipelineAction(action: GdeltPipelineAction): void {
+    if (this.pipelineAction()) {
+      return;
+    }
+
+    this.pipelineNotice.set(null);
+    this.pipelineError.set(null);
+    this.pipelineResult.set(null);
+
+    let request: Observable<GdeltPipelineActionResult>;
+
+    switch (action) {
+      case 'ingest':
+        request = this.service.ingest();
+        break;
+      case 'classify':
+        request = this.service.classify();
+        break;
+      case 'assess':
+        request = this.service.assess();
+        break;
+      case 'fetch':
+        request = this.service.fetchArticles(
+          this.normalizedLimit(this.fetchLimit(), 1, 100, 25),
+          this.retryFailedFetches()
+        );
+        break;
+      case 'analyze':
+        request = this.service.analyzeArticles(
+          this.normalizedLimit(this.analysisLimit(), 1, 500, 100)
+        );
+        break;
+      case 'analyze-targeted': {
+        const articleIds = this.parseArticleIds(this.targetedArticleIds());
+        if (!articleIds.length) {
+          this.pipelineError.set('Enter one or more valid article IDs for targeted context analysis.');
+          return;
+        }
+        request = this.service.analyzeTargetedArticles(articleIds);
+        break;
+      }
+      case 'extract': {
+        const articleId = Number(this.extractionArticleId().trim());
+        if (!Number.isInteger(articleId) || articleId < 1) {
+          this.pipelineError.set('Enter one valid article ID for single-article incident extraction.');
+          return;
+        }
+        request = this.service.extractIncident(articleId);
+        break;
+      }
+      case 'extract-batch':
+        request = this.service.extractIncidentBatch(
+          this.normalizedLimit(this.extractionLimit(), 1, 100, 50)
+        );
+        break;
+    }
+
+    this.pipelineAction.set(action);
+
+    request.subscribe({
+      next: result => {
+        this.pipelineAction.set(null);
+        this.pipelineResult.set(result);
+        this.pipelineNotice.set(this.pipelineSuccessMessage(action));
+        this.lastUpdated.set(new Date());
+        this.loadPipelineSummary();
+        this.loadIncidentSummary();
+        this.loadTab();
+      },
+      error: error => {
+        this.pipelineAction.set(null);
+        this.pipelineError.set(
+          error?.error?.detail ||
+          `The ${this.pipelineActionLabel(action).toLowerCase()} operation failed. Check the API logs for the stage-specific error.`
+        );
+      }
+    });
+  }
+
+  protected pipelineActionLabel(action: GdeltPipelineAction): string {
+    const labels: Record<GdeltPipelineAction, string> = {
+      ingest: 'Ingest dataset',
+      classify: 'Classify events',
+      assess: 'Assess relevance',
+      fetch: 'Fetch article content',
+      analyze: 'Analyze article context',
+      'analyze-targeted': 'Analyze selected articles',
+      extract: 'Extract one incident',
+      'extract-batch': 'Extract incident batch'
+    };
+
+    return labels[action];
+  }
+
+  protected pipelineSuccessMessage(action: GdeltPipelineAction): string {
+    return `${this.pipelineActionLabel(action)} completed. The stage summary and active records were refreshed.`;
+  }
+
+  protected pipelineCount(
+    section: keyof GdeltPipelineSummary,
+    key: string
+  ): number {
+    const value = this.pipelineSummary()?.[section]?.[key];
+    return typeof value === 'number' ? value : 0;
+  }
+
+  protected pipelineStatusCount(
+    section: keyof GdeltPipelineSummary,
+    status: string
+  ): number {
+    const rows = this.pipelineSummary()?.[section]?.['by_status'];
+
+    if (!Array.isArray(rows)) {
+      return 0;
+    }
+
+    const row = rows.find(item => {
+      if (!item || typeof item !== 'object') {
+        return false;
+      }
+
+      const record = item as Record<string, unknown>;
+      return String(record['status'] ?? record['quality_status'] ?? record['context_status'] ?? '') === status;
+    });
+
+    if (!row || typeof row !== 'object') {
+      return 0;
+    }
+
+    const total = (row as Record<string, unknown>)['total'];
+    return typeof total === 'number' ? total : 0;
+  }
+
+  protected pipelineSourceLabel(): string {
+    return this.pipelineSummary()
+      ? 'Stored local GDELT dataset; actions below update the configured local database.'
+      : 'Pipeline status unavailable';
+  }
+
+  private parseArticleIds(value: string): number[] {
+    return [...new Set(
+      value
+        .split(',')
+        .map(item => Number(item.trim()))
+        .filter(item => Number.isInteger(item) && item > 0)
+    )];
+  }
+
+  private normalizedLimit(value: number, minimum: number, maximum: number, fallback: number): number {
+    return Number.isInteger(value) && value >= minimum && value <= maximum
+      ? value
+      : fallback;
   }
 
   protected selectTab(tab: IntelligenceTab): void {
@@ -342,6 +540,13 @@ export class Intelligence implements OnInit, OnDestroy {
     }
 
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  protected openRiskManagement(incidentId: string): void {
+    this.closeIncident();
+    void this.router.navigate(['/risk-management'], {
+      state: { incidentId }
+    });
   }
 
   ngOnDestroy(): void {

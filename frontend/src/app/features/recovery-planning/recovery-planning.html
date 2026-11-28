@@ -19,6 +19,13 @@
   </app-operator-brief>
 
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="workflow-note risk-context-note" *ngIf="riskContext">
+    This recovery scenario was opened from an operational risk assessment.
+    <strong>Incident:</strong> {{ riskContext.incident_id || 'Not linked' }} ·
+    <strong>Assessment:</strong> {{ riskContext.assessment_id || 'Not linked' }} ·
+    <strong>Entity:</strong> {{ riskContext.entity_type || 'Not linked' }}/{{ riskContext.entity_id || 'Not linked' }}.
+    The scenario values below still require explicit user confirmation; no material, quantity, or deadline is inferred from the risk record.
+  </div>
 
   <article class="panel scenario-panel">
     <div class="panel-heading"><div><span class="eyebrow">SCENARIO</span><h2>What must be recovered?</h2></div><span class="policy-chip">Evidence-backed</span></div>

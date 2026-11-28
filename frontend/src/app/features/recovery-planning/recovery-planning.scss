@@ -11,6 +11,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .workflow-note { margin: 10px 0 0; color: var(--ss-text-muted); font-size: 11px; line-height: 1.6; }
 .workflow-note a { margin-left: 5px; color: var(--ss-intelligence); font-weight: 700; text-decoration: none; }
 .workflow-note a:hover { text-decoration: underline; }
+.risk-context-note { padding: 11px 13px; border: 1px solid var(--ss-border-strong); border-radius: 8px; background: var(--ss-bg-surface); color: var(--ss-text-secondary); }
+.risk-context-note strong { color: var(--ss-intelligence); }
 .governed-handoff { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 18px 0 24px; padding: 18px; border: 1px solid var(--ss-border-strong); border-radius: 12px; background: var(--ss-bg-surface); }
 .governed-handoff h2 { margin: 6px 0; color: var(--ss-text-primary); font-size: 15px; }
 .governed-handoff p { max-width: 760px; color: var(--ss-text-secondary); font-size: 11px; line-height: 1.6; }

@@ -24,7 +24,7 @@ The read-only operational contract covers:
 - locations;
 - inventory positions and available quantity;
 - purchase orders;
-- shipments and delayed status;
+- shipments, delayed status, route, transport mode, and schedule metadata;
 - production orders;
 - bill-of-material dependencies;
 - existing risk events and downstream operational summaries.
@@ -39,15 +39,17 @@ The model is the operational-data foundation used by current incident
 correlation. It is not itself a risk score or recovery planner. Risk Management
 correlates extracted GDELT incidents with these normalized records and stores
 matches/evidence; it currently leaves exposure and severity as `UNASSESSED`.
-Supplier-document RAG is a separate evidence track used by Recovery Planning
-to check supplier policy constraints. The current Agentic workflow wraps that
-recovery evaluation with a trace and human decision record; it does not yet
-consume a Risk Management assessment.
+Supplier-document RAG remains a separate evidence authority used by Recovery
+Planning to check supplier policy constraints, but the connected slice passes
+persisted incident/risk identifiers into Recovery Planning and the Agentic
+trace. It does not merge RAG similarity into an operational risk score.
 
 The local operational snapshot therefore helps verify that operational facts
-are present, linked, and fresh enough to interpret. It does not yet produce
-mitigation choices, transport routes, or five/ten-day recovery plans. Those
-belong to the planned Step 4 business-decision layer.
+are present, linked, and fresh enough to interpret. Shipment records now make
+their route coverage, transport mode, planned/actual dates, transit duration,
+and schedule variance visible. This is descriptive operational evidence, not
+yet an optimizer that chooses a route or produces five/ten-day recovery plans;
+those belong to the planned Step 4 business-decision layer.
 
 ## Backend API
 
@@ -69,6 +71,8 @@ The summary includes:
   checked;
 - inventory totals and low-stock positions;
 - shipment and purchase-order counts;
+- route coverage, transport-mode counts, average transit days, and schedule
+  metadata for each shipment;
 - active production quantity;
 - open operational risk events.
 
@@ -122,15 +126,18 @@ not be chunked as if they were supplier documents.
 ## Flow review addendum — 2026-11-28
 
 - Confirmed the external-signal/operations path and supplier-policy RAG path
-  are separate in the current implementation.
+  now have an explicit identifier handoff through Risk Management, Recovery
+  Planning, and Agentic Control Centre; the decision case is not yet shared.
 - Global Intelligence now binds the persisted incident list and detail API;
   the GDELT import/classification/relevance/article-processing/extraction
-  APIs still have no processing controls in that page.
+  APIs are now exposed through the pipeline workbench with status/results.
 - The risk page now explains its current correlation-only scope and links to
   the incident, operations, and recovery pages.
 - Recovery Planning can carry its structured scenario through Angular
   navigation state into Agentic Control Centre. The Agentic page now explains
   that it saves a governed trace around a second deterministic evaluation and
-  does not use Risk Management output.
+  retains persisted incident/risk context without inventing scenario values.
+- Shipment UI/API records now show route, transport, dates, transit duration,
+  schedule variance, and explicit route-data gaps.
 - Manual validation of the local Step 2 sample is still required; this addendum
   does not mark Step 2 accepted or live-data integration complete.

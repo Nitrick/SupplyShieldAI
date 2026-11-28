@@ -7,9 +7,9 @@ import {
   signal
 } from '@angular/core';
 
-import { DatePipe, JsonPipe, NgClass } from '@angular/common';
+import { CommonModule, DatePipe, JsonPipe, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import {
   AssessmentStatus,
@@ -31,13 +31,15 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 @Component({
   selector: 'app-risk-management',
   standalone: true,
-  imports: [DatePipe, JsonPipe, RouterLink, OperatorBrief],
+  imports: [CommonModule, DatePipe, JsonPipe, RouterLink, OperatorBrief],
   templateUrl: './risk-management.html',
   styleUrl: './risk-management.scss'
 })
 export class RiskManagement implements OnInit, OnDestroy {
   private readonly service = inject(IncidentRiskAssessmentService);
   private readonly summaryService = inject(IncidentRiskService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'risk-management-detail';
 
@@ -58,6 +60,7 @@ export class RiskManagement implements OnInit, OnDestroy {
 
   protected readonly selectedStatus =
     signal<AssessmentStatusFilter>('ALL');
+  protected readonly incidentFilter = signal<string | null>(null);
 
   protected readonly totalReturned = signal(0);
 
@@ -136,6 +139,10 @@ export class RiskManagement implements OnInit, OnDestroy {
   protected readonly maxInventoryAgeDays = signal<number | null>(null);
 
   ngOnInit(): void {
+    const state = this.location.getState() as { incidentId?: string };
+    if (state?.incidentId?.trim()) {
+      this.incidentFilter.set(state.incidentId.trim());
+    }
     this.loadAssessments();
   }
 
@@ -147,7 +154,7 @@ export class RiskManagement implements OnInit, OnDestroy {
     const status: AssessmentStatus | null =
       filter === 'ALL' ? null : filter;
 
-    this.service.getAssessments(status).subscribe({
+    this.service.getAssessments(status, 100, 0, this.incidentFilter()).subscribe({
       next: response => {
         const records = response.assessments ?? [];
 
@@ -341,6 +348,28 @@ export class RiskManagement implements OnInit, OnDestroy {
 
   protected dismissRunResult(): void {
     this.runResult.set(null);
+  }
+
+  protected openRecoveryPlanning(): void {
+    const detail = this.selectedAssessment();
+    if (!detail) {
+      return;
+    }
+
+    void this.router.navigate(['/recovery-planning'], {
+      state: {
+        riskContext: {
+          incident_id: detail.incident_id,
+          assessment_id: detail.assessment_id,
+          correlation_id: detail.correlation_id,
+          entity_type: detail.entity_type,
+          entity_id: detail.entity_id,
+          assessment_status: detail.assessment_status,
+          exposure_level: detail.exposure_level,
+          risk_severity: detail.risk_severity
+        }
+      }
+    });
   }
 
   private extractRunError(error: HttpErrorResponse): string {
