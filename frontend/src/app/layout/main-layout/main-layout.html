@@ -1,0 +1,16 @@
+<div class="app-layout" [class.sidebar-collapsed]="sidebarCollapsed()">
+  <app-sidebar
+    [mobileOpen]="mobileMenuOpen()"
+    [collapsed]="sidebarCollapsed()"
+    (navigate)="closeMobileMenu()"
+    (menuToggle)="toggleSidebar()">
+  </app-sidebar>
+
+  <div class="main-container">
+    <app-header></app-header>
+
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

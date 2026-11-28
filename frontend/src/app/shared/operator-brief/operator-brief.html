@@ -1,0 +1,30 @@
+<section class="operator-brief" [class.operator-brief--loading]="state === 'loading'"
+         [class.operator-brief--attention]="state === 'attention'"
+         [class.operator-brief--unavailable]="state === 'unavailable'"
+         aria-label="Operator status">
+  <div class="operator-brief__signal" aria-hidden="true">
+    <span class="operator-brief__signal-dot"></span>
+    <span class="operator-brief__signal-line"></span>
+  </div>
+
+  <div class="operator-brief__copy">
+    <span class="operator-brief__eyebrow">{{ eyebrow }}</span>
+    <strong>{{ purpose }}</strong>
+    <p>{{ stateDetail }}</p>
+  </div>
+
+  <div class="operator-brief__next" *ngIf="nextAction">
+    <span class="operator-brief__label">NEXT ACTION</span>
+    <strong>{{ nextAction }}</strong>
+    <p *ngIf="nextActionHint">{{ nextActionHint }}</p>
+    <a *ngIf="actionRoute && actionLabel" [routerLink]="actionRoute">
+      {{ actionLabel }} <span aria-hidden="true">→</span>
+    </a>
+  </div>
+
+  <div class="operator-brief__meta">
+    <span class="operator-brief__state">{{ stateLabel }}</span>
+    <span *ngIf="updatedAt; else liveSource">Updated {{ updatedAt | date:'dd MMM, HH:mm:ss' }}</span>
+    <ng-template #liveSource><span>{{ sourceLabel }}</span></ng-template>
+  </div>
+</section>

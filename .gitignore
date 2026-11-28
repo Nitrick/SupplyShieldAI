@@ -1,0 +1,32 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# Runtime SQLite state (created by local application workflows)
+data/application/*.db
+
+# Generated model artifacts
+models/*.pkl
+models/*.joblib
+models/*.onnx
+.bin
+*.bak_*
+*.backup_*

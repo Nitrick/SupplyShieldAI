@@ -1,0 +1,299 @@
+{
+  "suppliers": [
+    {
+      "supplierId": "SUP-001",
+      "name": "Global Raw Materials Ltd",
+      "country": "India",
+      "status": "active",
+      "riskCategory": "medium"
+    },
+    {
+      "supplierId": "SUP-002",
+      "name": "Reliable Components Inc",
+      "country": "Germany",
+      "status": "active",
+      "riskCategory": "low"
+    }
+  ],
+  "products": [
+    {
+      "productId": "RM-001",
+      "name": "Industrial Steel",
+      "sku": "STEEL-001",
+      "category": "raw_material",
+      "unitOfMeasure": "kg",
+      "isFinishedGood": false
+    },
+    {
+      "productId": "FG-001",
+      "name": "Industrial Pump",
+      "sku": "PUMP-001",
+      "category": "finished_good",
+      "unitOfMeasure": "unit",
+      "isFinishedGood": true
+    }
+  ],
+  "supplierProducts": [
+    {
+      "supplierProductId": "SP-001",
+      "supplierId": "SUP-001",
+      "productId": "RM-001",
+      "leadTimeDays": 10,
+      "unitCost": 100,
+      "currency": "INR",
+      "isPreferred": true
+    },
+    {
+      "supplierProductId": "SP-002",
+      "supplierId": "SUP-002",
+      "productId": "RM-001",
+      "leadTimeDays": 5,
+      "unitCost": 125,
+      "currency": "INR",
+      "isPreferred": false
+    }
+  ],
+  "locations": [
+    {
+      "locationId": "LOC-001",
+      "name": "Ahmedabad Manufacturing Plant",
+      "locationType": "factory",
+      "country": "India"
+    },
+    {
+      "locationId": "LOC-002",
+      "name": "Mumbai Distribution Center",
+      "locationType": "warehouse",
+      "country": "India"
+    }
+  ],
+  "inventory": [
+    {
+      "inventoryId": "INV-001",
+      "productId": "RM-001",
+      "locationId": "LOC-001",
+      "onHandQuantity": 100,
+      "reservedQuantity": 20,
+      "reorderPoint": 30,
+      "lastUpdated": "2026-10-30T08:00:00Z"
+    },
+    {
+      "inventoryId": "INV-002",
+      "productId": "RM-001",
+      "locationId": "LOC-002",
+      "onHandQuantity": 20,
+      "reservedQuantity": 5,
+      "reorderPoint": 15,
+      "lastUpdated": "2026-10-30T08:00:00Z"
+    }
+  ],
+  "inventoryTransactions": [
+    {
+      "transactionId": "TXN-001",
+      "productId": "RM-001",
+      "locationId": "LOC-001",
+      "transactionType": "receipt",
+      "quantity": 100,
+      "occurredAt": "2026-10-25T09:00:00Z",
+      "referenceId": "GRN-001"
+    },
+    {
+      "transactionId": "TXN-002",
+      "productId": "RM-001",
+      "locationId": "LOC-001",
+      "transactionType": "reservation",
+      "quantity": 20,
+      "occurredAt": "2026-10-29T09:00:00Z",
+      "referenceId": "ALLOC-001"
+    },
+    {
+      "transactionId": "TXN-003",
+      "productId": "RM-001",
+      "locationId": "LOC-002",
+      "transactionType": "receipt",
+      "quantity": 20,
+      "occurredAt": "2026-10-25T09:00:00Z",
+      "referenceId": "OPENING-BALANCE-LOC-002"
+    },
+    {
+      "transactionId": "TXN-004",
+      "productId": "RM-001",
+      "locationId": "LOC-002",
+      "transactionType": "reservation",
+      "quantity": 5,
+      "occurredAt": "2026-10-29T09:00:00Z",
+      "referenceId": "OPENING-RESERVATION-LOC-002"
+    }
+  ],
+  "purchaseOrders": [
+    {
+      "purchaseOrderId": "PO-001",
+      "supplierId": "SUP-001",
+      "status": "confirmed",
+      "orderDate": "2026-10-20T09:00:00Z",
+      "expectedDeliveryDate": "2026-10-30T09:00:00Z",
+      "items": [
+        {
+          "productId": "RM-001",
+          "quantity": 100,
+          "unitPrice": 100
+        }
+      ]
+    },
+    {
+      "purchaseOrderId": "PO-002",
+      "supplierId": "SUP-002",
+      "status": "confirmed",
+      "orderDate": "2026-10-28T09:00:00Z",
+      "expectedDeliveryDate": "2026-11-02T09:00:00Z",
+      "items": [
+        {
+          "productId": "RM-001",
+          "quantity": 50,
+          "unitPrice": 125
+        }
+      ]
+    }
+  ],
+  "shipments": [
+    {
+      "shipmentId": "SHIP-001",
+      "purchaseOrderId": "PO-001",
+      "status": "delayed",
+      "destinationLocationId": "LOC-001",
+      "dispatchDate": "2026-10-25T09:00:00Z",
+      "estimatedArrivalDate": "2026-11-03T09:00:00Z",
+      "items": [
+        {
+          "productId": "RM-001",
+          "quantity": 100
+        }
+      ]
+    },
+    {
+      "shipmentId": "SHIP-002",
+      "purchaseOrderId": "PO-002",
+      "status": "in_transit",
+      "destinationLocationId": "LOC-002",
+      "dispatchDate": "2026-10-29T09:00:00Z",
+      "estimatedArrivalDate": "2026-11-02T09:00:00Z",
+      "items": [
+        {
+          "productId": "RM-001",
+          "quantity": 50
+        }
+      ]
+    }
+  ],
+  "customers": [
+    {
+      "customerId": "CUS-001",
+      "name": "ABC Industrial Solutions",
+      "priority": "high"
+    }
+  ],
+  "customerOrders": [
+    {
+      "customerOrderId": "CO-001",
+      "customerId": "CUS-001",
+      "status": "confirmed",
+      "orderDate": "2026-10-27T09:00:00Z",
+      "requiredDeliveryDate": "2026-11-10T09:00:00Z",
+      "items": [
+        {
+          "productId": "FG-001",
+          "quantity": 20,
+          "unitPrice": 5000
+        }
+      ]
+    }
+  ],
+  "productionOrders": [
+    {
+      "productionOrderId": "PROD-001",
+      "productId": "FG-001",
+      "plannedQuantity": 20,
+      "status": "planned",
+      "locationId": "LOC-001",
+      "demandSource": "customer_order",
+      "customerOrderId": "CO-001",
+      "plannedStartDate": "2026-11-01T09:00:00Z",
+      "plannedEndDate": "2026-11-08T09:00:00Z"
+    },
+    {
+      "productionOrderId": "PROD-002",
+      "productId": "FG-001",
+      "plannedQuantity": 10,
+      "status": "planned",
+      "locationId": "LOC-001",
+      "demandSource": "forecast",
+      "plannedStartDate": "2026-11-05T09:00:00Z",
+      "plannedEndDate": "2026-11-12T09:00:00Z"
+    }
+  ],
+  "billOfMaterials": [
+    {
+      "bomId": "BOM-001",
+      "finishedProductId": "FG-001",
+      "componentProductId": "RM-001",
+      "quantityPerUnit": 2
+    }
+  ],
+  "demandAllocations": [
+    {
+      "allocationId": "ALLOC-001",
+      "productId": "RM-001",
+      "locationId": "LOC-001",
+      "quantity": 20,
+      "demandType": "production_order",
+      "demandReferenceId": "PROD-001",
+      "allocationDate": "2026-10-29T09:00:00Z"
+    }
+  ],
+  "riskEvents": [
+    {
+      "riskEventId": "RISK-001",
+      "eventType": "shipment_delay",
+      "severity": "high",
+      "status": "open",
+      "description": "Supplier shipment is delayed due to transportation disruption.",
+      "supplierId": "SUP-001",
+      "locationId": "LOC-001",
+      "detectedAt": "2026-10-30T10:00:00Z"
+    }
+  ],
+  "impactAssessments": [
+    {
+      "assessmentId": "IA-001",
+      "riskEventId": "RISK-001",
+      "impactLevel": "medium",
+      "affectedProductIds": ["RM-001", "FG-001"],
+      "shortageQuantity": 0,
+      "estimatedFinancialImpact": 0,
+      "currency": "INR",
+      "assessedAt": "2026-10-30T10:30:00Z"
+    }
+  ],
+  "recoveryOptions": [
+    {
+      "recoveryOptionId": "REC-001",
+      "riskEventId": "RISK-001",
+      "optionType": "alternative_supplier",
+      "description": "Purchase additional raw material from the alternate supplier.",
+      "estimatedCost": 6250,
+      "currency": "INR",
+      "estimatedRecoveryDays": 5,
+      "status": "proposed"
+    }
+  ],
+  "evidenceDocuments": [
+    {
+      "documentId": "DOC-001",
+      "title": "Supplier Shipment Delay Notification",
+      "sourceType": "supplier_notification",
+      "sourceReference": "SUP-001-EMAIL-001",
+      "documentDate": "2026-10-30T08:30:00Z",
+      "content": "Supplier notified the procurement team about transportation delays affecting the shipment."
+    }
+  ]
+}

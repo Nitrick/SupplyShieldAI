@@ -1,0 +1,365 @@
+<section class="quality-page">
+  <header class="page-heading">
+    <div>
+      <div class="eyebrow">GLOBAL INTELLIGENCE / DATA QUALITY</div>
+      <h1>Content Quality Workbench</h1>
+      <p>
+        Inspect persisted article-content quality assessments, understand
+        review reasons, and trace the rules applied to each article.
+      </p>
+    </div>
+    <div class="rule-version" [class.version-muted]="!currentRuleVersion()">
+      <span class="version-dot"></span>
+      Current rules
+      <strong>{{ currentRuleVersion() || 'Unavailable' }}</strong>
+    </div>
+  </header>
+
+  <app-operator-brief
+    eyebrow="DATA QUALITY STATUS"
+    purpose="Verify that collected article content is usable before downstream interpretation."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
+  <section class="summary-grid">
+    <article class="summary-card total-card">
+      <span class="summary-label">Matching assessments</span>
+      <strong>{{ total() | number }}</strong>
+      <span class="summary-caption">Across the current filters</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Acceptable</span>
+      <strong class="value-acceptable">{{ acceptableCount() }}</strong>
+      <span class="summary-caption">On this page</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Review required</span>
+      <strong class="value-review">{{ reviewCount() }}</strong>
+      <span class="summary-caption">On this page</span>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Low quality</span>
+      <strong class="value-low">{{ lowQualityCount() }}</strong>
+      <span class="summary-caption">On this page</span>
+    </article>
+  </section>
+  <section class="filter-panel">
+    <div class="filter-heading">
+      <div>
+        <h2>Assessment records</h2>
+        <p>Filter persisted results. No assessment is recalculated here.</p>
+      </div>
+      <button class="refresh-button" type="button"
+              (click)="loadAssessments()" [disabled]="loading()">
+        <span aria-hidden="true">↻</span> Refresh
+      </button>
+    </div>
+    <div class="filter-controls">
+      <label>
+        <span>Quality status</span>
+        <select [value]="qualityStatus()"
+                (change)="qualityStatus.set($any($event.target).value)">
+          <option value="">All statuses</option>
+          <option value="ACCEPTABLE">Acceptable</option>
+          <option value="REVIEW_REQUIRED">Review required</option>
+          <option value="LOW_QUALITY_CONTENT">Low quality content</option>
+        </select>
+      </label>
+      <label>
+        <span>Rule version</span>
+        <input type="text"
+               placeholder="e.g. GDELT-CONTENT-QUALITY-1.2"
+               [value]="qualityVersionInput()"
+               (input)="qualityVersionInput.set($any($event.target).value)">
+      </label>
+      <div class="filter-actions">
+        <button class="primary-button" type="button"
+                (click)="applyFilters()" [disabled]="loading()">
+          Apply filters
+        </button>
+        <button class="clear-button" type="button"
+                (click)="clearFilters()" [disabled]="loading()">
+          Clear
+        </button>
+      </div>
+    </div>
+  </section>
+  @if (error()) {
+    <div class="error-panel">
+      <strong>Unable to load assessments</strong>
+      <p>{{ error() }}</p>
+      <button class="primary-button" type="button" (click)="loadAssessments()">
+        Retry
+      </button>
+    </div>
+  }
+  <section class="results-panel">
+    @if (loading()) {
+      <div class="loading-state">
+        <span class="loader"></span>
+        Loading persisted quality assessments...
+      </div>
+    } @else if (!error() && assessments().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">◎</div>
+        <h3>No quality assessments found</h3>
+        <p>
+          No persisted assessment records match these filters.
+          Try clearing the filters or check again later.
+        </p>
+      </div>
+    } @else if (!error()) {
+      <div class="table-meta">
+        <span>
+          Showing {{ totalReturned() }} records
+          <span class="meta-separator">·</span>
+          {{ total() }} matching records
+        </span>
+        <span>Page {{ pageNumber() }} of {{ pageCount() }}</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Article</th>
+              <th>Source</th>
+              <th>Quality status</th>
+              <th>Words</th>
+              <th>Quality flags</th>
+              <th>Rule version</th>
+              <th>Assessed</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of assessments(); track item.article_id) {
+              <tr [class.selected-row]="selectedArticleId() === item.article_id">
+                <td class="article-cell">
+                  <strong>Article #{{ item.article_id }}</strong>
+                  <span>{{ item.title || 'Title unavailable' }}</span>
+                  @if (item.canonical_url) {
+                    <button class="article-link" type="button"
+                            (click)="openArticle(item.canonical_url)">
+                      Open source article ↗
+                    </button>
+                  }
+                </td>
+                <td class="source-cell">
+                  {{ item.source_domain || 'Unknown source' }}
+                </td>
+                <td>
+                  <span class="status-pill" [class]="statusClass(item.quality_status)">
+                    {{ item.quality_status.replaceAll('_', ' ') }}
+                  </span>
+                </td>
+                <td class="numeric-cell">
+                  {{ item.word_count ?? '—' }}
+                </td>
+                <td class="flags-cell">
+                  @if (item.quality_flags?.length) {
+                    @for (flag of item.quality_flags; track flag) {
+                      <span class="flag-chip">{{ flag }}</span>
+                    }
+                  } @else {
+                    <span class="muted">No flags</span>
+                  }
+                </td>
+                <td class="version-cell">{{ item.quality_version }}</td>
+                <td class="date-cell">
+                  {{ item.assessed_at | date:'dd MMM yyyy, HH:mm' }}
+                </td>
+                <td>
+                  <button class="inspect-button" type="button"
+                          (click)="inspectArticle(item.article_id)">
+                    Inspect
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pagination">
+        <span>
+          Page {{ pageNumber() }} of {{ pageCount() }}
+        </span>
+        <div>
+          <button type="button" class="page-button"
+                  (click)="previousPage()"
+                  [disabled]="currentPage() === 0 || loading()">
+            Previous
+          </button>
+          <button type="button" class="page-button"
+                  (click)="nextPage()"
+                  [disabled]="currentPage() + 1 >= pageCount() || loading()">
+            Next
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+  @if (selectedArticleId() !== null) {
+    <div class="ss-detail-overlay detail-overlay" role="presentation" (click)="closeDetail()" (keydown.escape)="closeDetail()">
+    <section class="detail-panel detail-drawer ss-detail-drawer ss-detail-drawer--wide"
+             role="dialog"
+             aria-modal="true"
+             aria-label="Article quality details"
+             (click)="$event.stopPropagation()">
+      <header class="detail-heading ss-detail-drawer__header">
+        <div>
+          <div class="eyebrow">ARTICLE QUALITY INSPECTION</div>
+          <h2>Article #{{ selectedArticleId() }}</h2>
+          <p>Persisted assessment details and rule history</p>
+        </div>
+        <button class="close-button" type="button" (click)="closeDetail()">
+          Close ×
+        </button>
+      </header>
+      <div class="ss-detail-drawer__body quality-drawer-body">
+      @if (detailLoading()) {
+        <div class="loading-state">
+          <span class="loader"></span>
+          Loading assessment history...
+        </div>
+      } @else if (detailError()) {
+        <div class="error-panel">
+          <p>{{ detailError() }}</p>
+          <button class="primary-button" type="button"
+                  (click)="inspectArticle(selectedArticleId()!)">
+            Retry
+          </button>
+        </div>
+      } @else if (detail(); as articleDetail) {
+        @if (articleDetail.latest_assessment; as latest) {
+          <div class="detail-status-row">
+            <span class="status-pill" [class]="statusClass(latest.quality_status)">
+              {{ latest.quality_status.replaceAll('_', ' ') }}
+            </span>
+            <span class="detail-version">{{ latest.quality_version }}</span>
+            <span class="muted">
+              {{ articleDetail.total_assessments }} persisted assessment(s)
+            </span>
+          </div>
+          <div class="metric-grid">
+            <article class="metric-card">
+              <span>Word count</span>
+              <strong>{{ latest.word_count ?? '—' }}</strong>
+            </article>
+            <article class="metric-card">
+              <span>Unique word ratio</span>
+              <strong>{{ formatRatio(latest.unique_word_ratio) }}</strong>
+            </article>
+            <article class="metric-card">
+              <span>Title match ratio</span>
+              <strong>{{ formatRatio(latest.title_match_ratio) }}</strong>
+            </article>
+            <article class="metric-card">
+              <span>Duplicate sentence ratio</span>
+              <strong>{{ formatRatio(latest.duplicate_sentence_ratio) }}</strong>
+            </article>
+          </div>
+          <div class="reason-panel">
+            <h3>Assessment explanation</h3>
+            <p>{{ latest.reason || 'No explanation was persisted.' }}</p>
+            <div class="detail-meta">
+              <span>Assessed: {{ latest.assessed_at | date:'dd MMM yyyy, HH:mm:ss' }}</span>
+              <span>Rule: {{ latest.rule_version || latest.quality_version }}</span>
+            </div>
+          </div>
+          <div class="detail-columns">
+            <article class="detail-card">
+              <h3>Quality flags</h3>
+              @if (latest.quality_flags?.length) {
+                <ul>
+                  @for (flag of latest.quality_flags; track flag) {
+                    <li>{{ flag }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">No quality flags recorded.</p>
+              }
+            </article>
+            <article class="detail-card">
+              <h3>Title matches</h3>
+              @if (latest.title_matches?.length) {
+                <div class="tag-list">
+                  @for (value of latest.title_matches; track value) {
+                    <span>{{ value }}</span>
+                  }
+                </div>
+              } @else {
+                <p class="muted">No title matches recorded.</p>
+              }
+            </article>
+            <article class="detail-card">
+              <h3>Paywall matches</h3>
+              @if (latest.paywall_matches?.length) {
+                <ul>
+                  @for (value of latest.paywall_matches; track value) {
+                    <li>{{ value }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">No paywall matches recorded.</p>
+              }
+            </article>
+            <article class="detail-card">
+              <h3>Boilerplate matches</h3>
+              @if (latest.boilerplate_matches?.length) {
+                <ul>
+                  @for (value of latest.boilerplate_matches; track value) {
+                    <li>{{ value }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">No boilerplate matches recorded.</p>
+              }
+            </article>
+          </div>
+          <div class="hash-panel">
+            <span>Content fingerprint</span>
+            <code>{{ latest.content_hash }}</code>
+          </div>
+        } @else {
+          <div class="empty-state compact">
+            <h3>No persisted quality assessment</h3>
+            <p>This article does not currently have a saved assessment.</p>
+          </div>
+        }
+        @if (articleDetail.assessments.length > 0) {
+          <section class="history-section">
+            <h3>Assessment history</h3>
+            <div class="history-list">
+              @for (entry of articleDetail.assessments; track entry.content_hash + entry.quality_version) {
+                <article class="history-item">
+                  <div>
+                    <strong>{{ entry.quality_version }}</strong>
+                    <span>{{ entry.assessed_at | date:'dd MMM yyyy, HH:mm:ss' }}</span>
+                  </div>
+                  <span class="status-pill" [class]="statusClass(entry.quality_status)">
+                    {{ entry.quality_status.replaceAll('_', ' ') }}
+                  </span>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      }
+      </div>
+    </section>
+    </div>
+  }
+  <aside class="quality-disclaimer">
+    <strong>Important distinction</strong>
+    <p>
+      Content quality measures extraction integrity and article-text quality.
+      It does not indicate supply-chain relevance, incident validity,
+      supplier exposure, or operational impact. Those are separate assessment stages.
+    </p>
+  </aside>
+</section>

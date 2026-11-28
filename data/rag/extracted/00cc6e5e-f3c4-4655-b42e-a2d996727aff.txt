@@ -1,0 +1,9 @@
+SUPPLIER POLICY
+
+Supplier: Advanced Industrial Supplies
+Material: Industrial Steel
+Standard Lead Time: 12 days
+Expedited Lead Time: 6 days
+Minimum Order Quantity: 50 kg
+Expedited Order Availability: Available for confirmed orders
+Delivery Region: India

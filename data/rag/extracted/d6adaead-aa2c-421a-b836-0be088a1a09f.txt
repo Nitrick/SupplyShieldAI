@@ -1,0 +1,7 @@
+SUPPLIER POLICY
+
+Supplier: Global Raw Materials Ltd
+Material: Industrial Steel
+Standard Lead Time: 10 days
+Expedited Lead Time: 5 days
+Minimum Order Quantity: 100 kg

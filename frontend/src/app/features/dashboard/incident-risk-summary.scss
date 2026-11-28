@@ -1,0 +1,217 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.assessment-overview {
+  padding: 24px;
+  background: linear-gradient(145deg, rgba(17, 28, 46, .98), rgba(13, 22, 38, .98));
+  border: 1px solid var(--ss-border);
+  border-radius: 14px;
+  margin-top: 24px;
+  color: var(--ss-text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.overview-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.section-eyebrow {
+  color: var(--ss-intelligence);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.overview-heading h2 {
+  margin: 7px 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ss-text-primary);
+}
+
+.overview-heading p {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: 13px;
+}
+
+.refresh-button {
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 8px;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-primary);
+  padding: 9px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.refresh-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.assessment-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.assessment-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 17px;
+  background: var(--ss-bg-elevated);
+  border: 1px solid var(--ss-border);
+  border-radius: 10px;
+}
+
+.assessment-kpi span {
+  color: var(--ss-text-secondary);
+  font-size: 12px;
+}
+
+.assessment-kpi strong {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ss-text-primary);
+}
+
+.review-kpi {
+  background: rgba(251, 191, 36, .08);
+  border-color: rgba(251, 191, 36, .28);
+}
+
+.status-section {
+  margin-top: 25px;
+}
+
+.status-section h3 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ss-text-primary);
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.status-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ss-border);
+  background: rgba(23, 35, 56, .65);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.status-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ss-text-secondary);
+}
+
+.status-item strong {
+  color: var(--ss-text-primary);
+  font-size: 14px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.status-dot[data-status="ASSESSED"] {
+  background: var(--ss-success);
+}
+
+.status-dot[data-status="EVIDENCE_COLLECTED"] {
+  background: var(--ss-intelligence);
+}
+
+.status-dot[data-status="NO_OPERATIONAL_LINKS"] {
+  background: var(--ss-text-muted);
+}
+
+.status-dot[data-status="PENDING"] {
+  background: var(--ss-warning);
+}
+
+.status-dot[data-status="REVIEW_REQUIRED"] {
+  background: var(--ss-danger);
+}
+
+.assessment-note {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--ss-border);
+  color: var(--ss-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.assessment-message,
+.assessment-error {
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-secondary);
+  font-size: 13px;
+}
+
+.assessment-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: rgba(127, 29, 29, .28);
+  color: #fecaca;
+}
+
+.assessment-error button {
+  border: 1px solid rgba(248, 113, 113, .35);
+  border-radius: 7px;
+  padding: 7px 12px;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-primary);
+}
+
+@media (max-width: 900px) {
+  .assessment-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .assessment-overview {
+    padding: 16px;
+  }
+
+  .overview-heading {
+    flex-direction: column;
+  }
+
+  .assessment-kpis,
+  .status-grid {
+    grid-template-columns: 1fr;
+  }
+}

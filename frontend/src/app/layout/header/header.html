@@ -1,0 +1,54 @@
+<header class="app-header">
+  <div class="header-left">
+    <a class="header-brand" routerLink="/dashboard" aria-label="SupplyShield dashboard">
+      <div class="header-brand-symbol">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M20 3L34 11V29L20 37L6 29V11L20 3Z" stroke="currentColor" stroke-width="2"/>
+          <path d="M12 20L18 26L29 14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="header-brand-copy">
+        <strong>SupplyShield</strong>
+        <span>INTELLIGENCE PLATFORM</span>
+      </div>
+    </a>
+
+    <div class="heading-copy">
+      <div class="breadcrumb">SUPPLYSHIELD AI / {{ pageSection() }}</div>
+      <h1>{{ pageTitle() }}</h1>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="environment" aria-label="Environment: development">
+      <span></span> DEVELOPMENT
+    </div>
+
+    <div class="header-divider"></div>
+
+    <div class="profile-menu">
+      <button class="user-menu" type="button" (click)="toggleProfileMenu()"
+        [attr.aria-expanded]="profileMenuOpen()"
+        [attr.title]="auth.currentUser()?.email ?? 'Account menu'">
+        <span class="user-avatar">{{ auth.displayInitials() }}</span>
+        <span class="user-copy" *ngIf="auth.currentUser() as user">
+          <strong>{{ user.role }}</strong>
+          <small>{{ user.email }}</small>
+        </span>
+      </button>
+
+      <div class="profile-popover" *ngIf="profileMenuOpen()">
+        <div class="profile-popover-user" *ngIf="auth.currentUser() as user">
+          <strong>{{ user.role }}</strong>
+          <span>{{ user.email }}</span>
+        </div>
+        <button class="logout-option" type="button" (click)="logout()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 4H5V20H10M14 8L18 12L14 16M18 12H9"/>
+          </svg>
+          Log out
+        </button>
+      </div>
+    </div>
+  </div>
+</header>

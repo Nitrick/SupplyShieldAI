@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<stdin>", line 10, in <module>
+  File "C:\Users\ADITYA\AppData\Local\Python\pythoncore-3.14-64\Lib\ast.py", line 46, in parse
+    return compile(source, filename, mode, flags,
+                   _feature_version=feature_version, optimize=optimize)
+  File "<unknown>", line 1
+    ﻿import json
+    ^
+SyntaxError: invalid non-printable character U+FEFF

@@ -1,0 +1,470 @@
+<section class="risk-workbench">
+
+  <header class="workbench-header">
+    <div>
+      <span class="eyebrow">OPERATIONAL INTELLIGENCE</span>
+      <h1>Risk Management</h1>
+      <p>
+        Review incident-to-operations assessments, correlations and
+        supporting operational evidence.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="run-button"
+        [disabled]="runningAssessment()"
+        (click)="openRunForm()">
+        Run assessment
+      </button>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loadingList() || runningAssessment()"
+        (click)="loadAssessments()">
+        {{ loadingList() ? 'Refreshing...' : 'Refresh assessments' }}
+      </button>
+    </div>
+  </header>
+
+  <app-operator-brief
+    eyebrow="RISK DECISION STATUS"
+    purpose="Correlate extracted incidents with operational records and preserve evidence for review."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
+  @if (runFormOpen()) {
+    <div class="run-modal-backdrop"
+         role="presentation"
+         (click)="cancelRunForm()">
+      <section class="run-panel run-modal"
+               role="dialog"
+               aria-modal="true"
+               aria-labelledby="run-assessment-title"
+               (click)="$event.stopPropagation()">
+      <div class="run-panel-heading">
+        <div>
+          <span class="eyebrow">ASSESSMENT EXECUTION</span>
+          <h2 id="run-assessment-title">Run incident assessment</h2>
+          <p>
+            Process persisted incidents and save operational correlations
+            and evidence assessments.
+          </p>
+        </div>
+        <button type="button"
+                class="run-close-button"
+                aria-label="Close assessment form"
+                [disabled]="runningAssessment()"
+                (click)="cancelRunForm()">
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+
+      <div class="run-form-grid">
+        <label>
+          <span>Page size</span>
+          <input type="number" min="1" max="500"
+            [value]="pageSize()"
+            [disabled]="runningAssessment()"
+            (input)="updatePageSize($any($event.target).value)">
+          <small>Between 1 and 500 incidents per page. Default: 100.</small>
+        </label>
+
+        <label>
+          <span>Maximum incidents (optional)</span>
+          <input type="number" min="0"
+            placeholder="All available incidents"
+            [value]="maxIncidents() ?? ''"
+            [disabled]="runningAssessment()"
+            (input)="updateMaxIncidents($any($event.target).value)">
+          <small>Leave blank to process all available persisted incidents. Zero processes none.</small>
+        </label>
+
+        <label>
+          <span>Inventory reference date/time (optional)</span>
+          <input type="datetime-local"
+            [value]="asOf()"
+            [disabled]="runningAssessment()"
+            (input)="updateAsOf($any($event.target).value)">
+          <small>Only provide this when explicitly applying a freshness policy.</small>
+        </label>
+
+        <label>
+          <span>Maximum inventory age in days (optional)</span>
+          <input type="number" min="0"
+            placeholder="Not configured"
+            [value]="maxInventoryAgeDays() ?? ''"
+            [disabled]="runningAssessment()"
+            (input)="updateMaxInventoryAge($any($event.target).value)">
+          <small>Must be supplied together with the reference date/time.</small>
+        </label>
+      </div>
+
+      <div class="run-policy-note">
+        This action persists assessment results. It does not fetch GDELT
+        articles or run incident extraction. Unconfigured inventory freshness
+        remains unverified.
+      </div>
+
+      @if (runError()) {
+        <div class="run-error" role="alert">{{ runError() }}</div>
+      }
+
+      @if (!runConfirmationOpen()) {
+        <div class="run-actions">
+          <button type="button" class="secondary-button"
+            [disabled]="runningAssessment()"
+            (click)="cancelRunForm()">Cancel</button>
+          <button type="button" class="run-button"
+            [disabled]="runningAssessment()"
+            (click)="prepareRunConfirmation()">Review execution</button>
+        </div>
+      } @else {
+        <div class="run-confirmation">
+          <strong>Confirm assessment execution</strong>
+          <p>
+            This operation will process persisted incidents and write
+            correlations, assessments and evidence records to the database.
+            Continue?
+          </p>
+          <div class="run-actions">
+            <button type="button" class="secondary-button"
+              [disabled]="runningAssessment()"
+              (click)="runConfirmationOpen.set(false)">Go back</button>
+            <button type="button" class="run-button"
+              [disabled]="runningAssessment()"
+              (click)="confirmAndRunAssessment()">
+              Confirm and run
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (runningAssessment()) {
+        <div class="run-progress" role="status">
+          <span class="progress-spinner"></span>
+          Processing persisted incidents and saving assessment results...
+          Please keep this page open.
+        </div>
+      }
+    </section>
+    </div>
+  }
+
+  @if (runResult(); as result) {
+    <section class="run-result-panel">
+      <div class="run-result-heading">
+        <div>
+          <span class="eyebrow">EXECUTION RESULT</span>
+          <h2>Assessment run {{ result.status }}</h2>
+          <p>
+            The backend returned a completed execution response.
+            The figures below are the actual orchestration results.
+          </p>
+        </div>
+        <button type="button" class="text-button"
+          (click)="dismissRunResult()">Dismiss</button>
+      </div>
+
+      <div class="run-result-grid">
+        <article><span>Incidents available</span><strong>{{ formatNumber(result.incidents_available) }}</strong></article>
+        <article><span>Incidents scanned</span><strong>{{ formatNumber(result.incidents_scanned) }}</strong></article>
+        <article><span>With candidates</span><strong>{{ formatNumber(result.incidents_with_candidates) }}</strong></article>
+        <article><span>Unmatched incidents</span><strong>{{ formatNumber(result.unmatched_incidents) }}</strong></article>
+        <article><span>Correlation candidates</span><strong>{{ formatNumber(result.candidate_count) }}</strong></article>
+        <article><span>Matched entities</span><strong>{{ formatNumber(result.matched_entities) }}</strong></article>
+        <article><span>Review-required entities</span><strong>{{ formatNumber(result.review_required_entities) }}</strong></article>
+        <article><span>Assessments saved</span><strong>{{ formatNumber(result.assessments_saved) }}</strong></article>
+        <article><span>Evidence records saved</span><strong>{{ formatNumber(result.evidence_records_saved) }}</strong></article>
+        <article><span>Review-required assessments</span><strong>{{ formatNumber(result.review_required_assessments) }}</strong></article>
+        <article><span>No operational links</span><strong>{{ formatNumber(result.no_operational_links) }}</strong></article>
+      </div>
+
+      @if (result.incidents_scanned === 0) {
+        <p class="run-empty-note">
+          No persisted incidents were scanned. The run completed successfully
+          with zero processed incidents; no synthetic records were created.
+        </p>
+      }
+
+      <p class="run-refresh-note">
+        Assessment records and the dashboard summary refresh have been requested.
+      </p>
+    </section>
+  }
+  <div class="workbench-notice">
+    <strong>What Risk Management assesses today</strong>
+    <span>
+      It correlates saved external incidents with the operational supply-chain model and stores supporting evidence. It does not use supplier-document RAG, calculate exposure or severity scores, or produce mitigation, routing, or five/ten-day recovery decisions. Supplier-document RAG is used by Recovery Planning to check supplier policy constraints.
+    </span>
+    <div class="workbench-flow-links">
+      <a routerLink="/intelligence">Review extracted incidents →</a>
+      <a routerLink="/operations">Review operational data →</a>
+      <a routerLink="/recovery-planning">Compare supplier recovery evidence →</a>
+    </div>
+  </div>
+
+  <section class="workbench-stats">
+    <article class="stat-card">
+      <span>Records returned</span>
+      <strong>{{ formatNumber(totalReturned()) }}</strong>
+      <small>Current API page</small>
+    </article>
+
+    <article class="stat-card review-stat">
+      <span>Review required</span>
+      <strong>{{ formatNumber(reviewRequiredCount()) }}</strong>
+      <small>In the current result set</small>
+    </article>
+
+    <article class="stat-card">
+      <span>Current selection evidence</span>
+      <strong>{{ formatNumber(evidenceCount()) }}</strong>
+      <small>Evidence records</small>
+    </article>
+  </section>
+
+  <section class="assessment-workspace">
+
+    <div class="assessment-list-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Assessment records</h2>
+          <p>Persisted incident assessments</p>
+        </div>
+
+        <select
+          aria-label="Filter assessments by status"
+          [value]="selectedStatus()"
+          (change)="onStatusChange($any($event.target).value)">
+
+          <option value="ALL">All statuses</option>
+          <option value="ASSESSED">Assessed</option>
+          <option value="EVIDENCE_COLLECTED">Evidence collected</option>
+          <option value="NO_OPERATIONAL_LINKS">No operational links</option>
+          <option value="PENDING">Pending</option>
+          <option value="REVIEW_REQUIRED">Review required</option>
+        </select>
+      </div>
+
+      @if (loadingList()) {
+        <div class="empty-state">Loading assessment records...</div>
+      } @else if (listError()) {
+        <div class="error-state">
+          Unable to load assessments. Check that the backend API is running.
+          <button type="button" (click)="loadAssessments()">Retry</button>
+        </div>
+      } @else if (assessments().length === 0) {
+        <div class="empty-state">
+          <strong>No assessment records found</strong>
+          <p>
+            There are no persisted assessments for the selected filter.
+            Run an assessment from the backend workflow before reviewing
+            records here.
+          </p>
+        </div>
+      } @else {
+        <div class="assessment-records">
+          @for (item of assessments(); track item.assessment_id) {
+            <button
+              type="button"
+              class="assessment-record"
+              [class.selected]="selectedAssessmentId() === item.assessment_id"
+               (click)="openAssessment(item.assessment_id)">
+
+              <div class="record-topline">
+                <span class="entity-type">{{ item.entity_type }}</span>
+                <span
+                  class="status-pill"
+                  [attr.data-status]="item.assessment_status">
+                  {{ statusLabel(item.assessment_status) }}
+                </span>
+              </div>
+
+              <strong class="entity-id">{{ item.entity_id }}</strong>
+
+              <span class="record-meta">
+                Incident: {{ item.incident_id }}
+              </span>
+
+              <span class="record-meta">
+            {{ item.incident_status }} &middot; {{ item.correlation_status }}
+              </span>
+
+              <span class="record-date">
+                {{ item.assessed_at | date:'medium' }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+
+      <div class="list-footer">
+        Showing {{ formatNumber(assessments().length) }} records
+        in this result page
+      </div>
+    </div>
+
+    @if (detailDrawerOpen()) {
+    <div class="ss-detail-overlay" role="presentation"
+         (click)="closeAssessment()" (keydown.escape)="closeAssessment()">
+      <section class="ss-detail-drawer ss-detail-drawer--wide risk-detail-drawer"
+               role="dialog" aria-modal="true" aria-label="Risk assessment details"
+               (click)="$event.stopPropagation()">
+        <header class="ss-detail-drawer__header">
+          <div>
+            <span class="eyebrow">RISK ASSESSMENT DETAIL</span>
+            <h2>{{ selectedAssessment()?.entity_id || 'Assessment details' }}</h2>
+            <p>Classification, operational references, explanation, and evidence.</p>
+          </div>
+          <button class="ss-detail-close" type="button" (click)="closeAssessment()">Close ×</button>
+        </header>
+        <div class="ss-detail-drawer__body assessment-detail-panel">
+      @if (loadingDetail()) {
+        <div class="empty-state">Loading assessment details...</div>
+      } @else if (detailError()) {
+        <div class="error-state">
+          Unable to load assessment details.
+        </div>
+      } @else if (selectedAssessment(); as detail) {
+
+        <div class="detail-heading">
+          <div>
+            <span class="eyebrow">ASSESSMENT DETAIL</span>
+            <h2>{{ detail.entity_type }} &middot; {{ detail.entity_id }}</h2>
+            <p>Assessment ID: {{ detail.assessment_id }}</p>
+          </div>
+
+          <span
+            class="status-pill"
+            [attr.data-status]="detail.assessment_status">
+            {{ statusLabel(detail.assessment_status) }}
+          </span>
+        </div>
+
+        <section class="detail-section">
+          <h3>Assessment classification</h3>
+
+          <div class="detail-grid">
+            <div class="detail-field">
+              <span>Incident status</span>
+              <strong>{{ detail.incident_status }}</strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Correlation status</span>
+              <strong>{{ detail.correlation_status }}</strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Exposure level</span>
+              <strong>{{ detail.exposure_level }}</strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Risk severity</span>
+              <strong>{{ detail.risk_severity }}</strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Entity type</span>
+              <strong>{{ detail.entity_type }}</strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Assessed at</span>
+              <strong>{{ detail.assessed_at | date:'medium' }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <h3>Incident and correlation references</h3>
+
+          <div class="reference-list">
+            <div>
+              <span>Incident ID</span>
+              <code>{{ detail.incident_id }}</code>
+            </div>
+
+            <div>
+              <span>Correlation ID</span>
+              <code>{{ detail.correlation_id || 'Not linked' }}</code>
+            </div>
+
+            <div>
+              <span>Assessment version</span>
+              <code>{{ detail.assessment_version }}</code>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <h3>Assessment explanation</h3>
+          <p class="assessment-reason">{{ detail.assessment_reason }}</p>
+        </section>
+
+        <section class="detail-section">
+          <div class="evidence-heading">
+            <div>
+              <h3>Supporting evidence</h3>
+              <p>Evidence persisted for this assessment</p>
+            </div>
+
+            <span class="evidence-count">
+              {{ formatNumber(detail.evidence.length) }} records
+            </span>
+          </div>
+
+          @if (detail.evidence.length === 0) {
+            <div class="empty-evidence">
+              No evidence records are attached to this assessment.
+              This does not establish absence of operational risk.
+            </div>
+          } @else {
+            <div class="evidence-list">
+              @for (evidence of detail.evidence; track evidence.evidence_id) {
+                <article class="evidence-card">
+                  <div class="evidence-card-heading">
+                    <strong>{{ evidence.evidence_type }}</strong>
+                    <span>{{ evidence.evidence_source }}</span>
+                  </div>
+
+                  <div class="evidence-reference">
+                    Reference: {{ evidence.source_reference_id }}
+                  </div>
+
+                  <pre>{{ evidence.evidence_details | json }}</pre>
+
+                  <small>
+                    Recorded {{ evidence.created_at | date:'medium' }}
+                  </small>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+      } @else {
+        <div class="empty-state detail-empty">
+          <strong>Select an assessment</strong>
+          <p>
+            Select a record from the assessment list to inspect its
+            classification, explanation and supporting evidence.
+          </p>
+        </div>
+      }
+        </div>
+      </section>
+    </div>
+    }
+
+  </section>
+</section>

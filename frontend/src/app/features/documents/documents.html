@@ -1,0 +1,154 @@
+<section class="page-shell">
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">RAG KNOWLEDGE BASE</span>
+      <h1>Knowledge &amp; Documents</h1>
+      <p>Upload, validate, index, and inspect the evidence sources used by recovery decisions.</p>
+    </div>
+    <button class="secondary-button" type="button" (click)="loadDocuments()" [disabled]="loading">
+      {{ loading ? 'Loading…' : 'Refresh' }}
+    </button>
+  </div>
+
+  <app-operator-brief
+    eyebrow="KNOWLEDGE BASE STATUS"
+    purpose="Make supplier evidence traceable from upload to retrieval."
+    [state]="operatorState.state"
+    [stateLabel]="operatorState.label"
+    [stateDetail]="operatorState.detail"
+    [nextAction]="operatorState.nextAction"
+    [nextActionHint]="operatorState.hint"
+    [actionLabel]="operatorState.actionLabel || ''"
+    [actionRoute]="operatorState.actionRoute || null"
+    [updatedAt]="lastUpdated">
+  </app-operator-brief>
+
+  <div class="document-toast" *ngIf="toastMessage" role="status"
+       [class.document-toast--error]="toastKind === 'error'"
+       [class.document-toast--info]="toastKind === 'info'">
+    <span>{{ toastMessage }}</span>
+    <button type="button" aria-label="Dismiss notification" (click)="dismissToast()">×</button>
+  </div>
+
+  <div class="document-grid">
+    <article class="panel upload-panel">
+      <span class="eyebrow">INGESTION</span>
+      <h2>Add a supplier document</h2>
+      <p>Supported formats: PDF, DOCX, TXT, and Markdown. After upload, chunk and index the document for retrieval.</p>
+      <input type="file" accept=".pdf,.docx,.txt,.md" (change)="onFileSelected($event)" />
+      <span class="file-name" *ngIf="selectedFile">{{ selectedFile.name }}</span>
+      <button class="primary-button" type="button" (click)="upload()" [disabled]="actionDocumentId === 'upload'">
+        {{ actionDocumentId === 'upload' ? 'Uploading…' : 'Upload document' }}
+      </button>
+    </article>
+
+    <article class="panel search-panel">
+      <span class="eyebrow">RETRIEVAL</span>
+      <h2>Search indexed evidence</h2>
+      <p>Search uses indexed embeddings to find relevant source chunks. Results retain the document and page reference for traceable review.</p>
+      <div class="search-row">
+        <input [(ngModel)]="searchQuery" (keyup.enter)="search()" placeholder="e.g. expedited lead time" />
+        <button class="primary-button" type="button" (click)="search()" [disabled]="searching">{{ searching ? 'Searching…' : 'Search' }}</button>
+      </div>
+      <div class="search-results" *ngIf="searchResults.length">
+        <article *ngFor="let result of searchResults">
+          <strong>{{ result.filename }}<span *ngIf="result.page_number"> · page {{ result.page_number }}</span></strong>
+          <p>{{ result.content }}</p>
+        </article>
+      </div>
+      <p class="empty-state" *ngIf="searchQuery && !searching && !searchResults.length">No matching indexed evidence was returned.</p>
+    </article>
+  </div>
+
+  <article class="panel table-panel">
+    <div class="panel-heading">
+      <div>
+        <span class="eyebrow">SOURCE REGISTER</span>
+        <h2>Supplier documents</h2>
+        <p class="section-help">Upload creates the source record. Chunk creates authoritative SQLite chunks. Index generates embeddings and synchronizes ChromaDB. Inspect compares both stores.</p>
+      </div>
+      <span class="count-pill">{{ documents.length }}</span>
+    </div>
+    <div class="table-loading" *ngIf="loading">Loading supplier document register…</div>
+    <div class="table-wrap" *ngIf="!loading && documents.length">
+      <table>
+        <thead><tr><th>Filename</th><th>Extraction</th><th>Index</th><th>Added</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let document of documents">
+            <td><strong>{{ document.filename }}</strong><small>{{ formatBytes(document.file_size) }} · {{ document.file_type }}</small></td>
+            <td><span class="status-badge" [class]="document.extraction_status.toLowerCase()">{{ document.extraction_status }}</span></td>
+            <td><span class="status-badge" [class]="document.index_status.toLowerCase()">{{ document.index_status }}</span></td>
+            <td>{{ document.created_at | date:'dd MMM yyyy' }}</td>
+            <td class="action-cell">
+              <button type="button" (click)="process(document, 'chunk')" [disabled]="actionDocumentId === document.document_id">
+                {{ actionDocumentId === document.document_id && actionType === 'chunk' ? 'Chunking…' : 'Chunk' }}
+              </button>
+              <button type="button" (click)="process(document, 'index')" [disabled]="actionDocumentId === document.document_id">
+                {{ actionDocumentId === document.document_id && actionType === 'index' ? 'Indexing…' : 'Index' }}
+              </button>
+              <button type="button" (click)="inspectIndex(document)" [disabled]="actionDocumentId === document.document_id">
+                {{ actionDocumentId === document.document_id && actionType === 'inspect' ? 'Inspecting…' : 'Inspect' }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="empty-state" *ngIf="!loading && !documents.length">No documents are registered yet.</div>
+  </article>
+
+  <div class="ss-detail-overlay" *ngIf="reconciliationDrawerOpen" role="presentation"
+       (click)="closeReconciliation()" (keydown.escape)="closeReconciliation()">
+    <section class="ss-detail-drawer reconciliation-drawer" role="dialog"
+             aria-modal="true" aria-label="Index reconciliation details"
+             (click)="$event.stopPropagation()">
+      <header class="ss-detail-drawer__header">
+        <div>
+          <span class="eyebrow">INDEX RECONCILIATION</span>
+          <h2>{{ reconciliation?.filename || selectedDocument?.filename || 'Loading index report' }}</h2>
+          <p>SQLite is authoritative. This report compares the selected document’s persisted chunks with its vector records.</p>
+        </div>
+        <button class="ss-detail-close" type="button" (click)="closeReconciliation()">Close ×</button>
+      </header>
+      <div class="ss-detail-drawer__body">
+        <div class="empty-state" *ngIf="reconciliationLoading">Loading index consistency…</div>
+        <div class="notice error" *ngIf="!reconciliationLoading && reconciliationError">{{ reconciliationError }}</div>
+        <ng-container *ngIf="!reconciliationLoading && reconciliation as report">
+          <div class="reconciliation-status">
+            <span class="status-badge" [class]="report.status.toLowerCase()">{{ report.status }}</span>
+            <span>Index status: <strong>{{ report.index_status }}</strong></span>
+          </div>
+          <div class="reconciliation-metrics">
+            <div><span>SQLite chunks</span><strong>{{ report.sqlite_chunk_count }}</strong></div>
+            <div><span>Vector chunks</span><strong>{{ report.vector_chunk_count }}</strong></div>
+            <div><span>Missing vectors</span><strong>{{ report.missing_vector_ids.length }}</strong></div>
+            <div><span>Orphan vectors</span><strong>{{ report.orphan_vector_ids.length }}</strong></div>
+          </div>
+          <div class="reconciliation-explanation" [class.reconciliation-explanation--warning]="report.index_status !== 'INDEXED' || report.status === 'DRIFT_DETECTED'">
+            <strong>{{ report.index_status === 'INDEXED' && report.status === 'CONSISTENT' ? 'Ready for retrieval' : 'What this means' }}</strong>
+            <span *ngIf="report.index_status === 'INDEXED' && report.status === 'CONSISTENT'">Embeddings exist for every persisted chunk and no orphan vectors were found.</span>
+            <span *ngIf="report.index_status !== 'INDEXED'">The document is not indexed yet. Chunk data may exist in SQLite, but retrieval will not use this document until Index completes.</span>
+            <span *ngIf="report.index_status === 'INDEXED' && report.status === 'DRIFT_DETECTED'">SQLite and ChromaDB disagree. Re-run Chunk and Index to rebuild the document’s vector records.</span>
+          </div>
+          <div class="reconciliation-definitions">
+            <div><strong>SQLite chunks</strong><span>Authoritative text segments created by Chunk.</span></div>
+            <div><strong>Vector chunks</strong><span>Embeddings stored in ChromaDB by Index.</span></div>
+            <div><strong>Missing vectors</strong><span>SQLite chunks with no matching embedding.</span></div>
+            <div><strong>Orphan vectors</strong><span>Embeddings without a current SQLite chunk.</span></div>
+          </div>
+          <div class="reconciliation-list" *ngIf="report.missing_vector_ids.length">
+            <strong>Missing vector IDs</strong>
+            <code>{{ report.missing_vector_ids.join(', ') }}</code>
+          </div>
+          <div class="reconciliation-list" *ngIf="report.orphan_vector_ids.length">
+            <strong>Orphan vector IDs</strong>
+            <code>{{ report.orphan_vector_ids.join(', ') }}</code>
+          </div>
+          <div class="empty-state compact" *ngIf="!report.missing_vector_ids.length && !report.orphan_vector_ids.length">
+            SQLite and vector chunks are consistent for this document.
+          </div>
+        </ng-container>
+      </div>
+    </section>
+  </div>
+</section>

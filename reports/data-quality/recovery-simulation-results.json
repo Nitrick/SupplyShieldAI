@@ -1,0 +1,339 @@
+{
+  "project": "SupplyShield AI",
+  "reportType": "recovery_strategy_simulation",
+  "dataClassification": "synthetic_simulation_assumptions",
+  "scenario": "SCN-004",
+  "asOfDate": "2026-10-30T00:00:00Z",
+  "policyVersion": "1.0",
+  "strategiesEvaluated": 4,
+  "results": [
+    {
+      "strategy": "inventory_transfer",
+      "description": "Transfer available Mumbai stock to Ahmedabad",
+      "status": "SHORTAGE_OCCURRED_BUT_RECOVERED",
+      "shortageOccurred": true,
+      "shortageEventCount": 1,
+      "totalIncrementalShortage": 5.0,
+      "maximumCumulativeShortage": 5.0,
+      "firstShortageDate": "2026-11-01",
+      "recoveryDate": "2026-11-03",
+      "recoveryEpisodes": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "shortageStartDate": "2026-11-01",
+          "shortageReference": "PROD-001",
+          "maximumShortage": 5.0,
+          "shortageMovements": [
+            "PROD-001"
+          ],
+          "recoveryDate": "2026-11-03",
+          "recoveryMovement": "transfer_in",
+          "recoveryReference": "TR-002",
+          "recoveryQuantity": 50,
+          "status": "RECOVERED"
+        }
+      ],
+      "recoveredEpisodeCount": 1,
+      "unresolvedEpisodeCount": 0,
+      "unresolvedShortageAtHorizon": 0,
+      "recoveryCost": 650,
+      "currency": "INR",
+      "shortageTimeline": [
+        {
+          "date": "2026-11-01",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-001",
+          "incrementalShortage": 5.0,
+          "cumulativeShortage": 5.0
+        }
+      ],
+      "customerDeliveryImpacts": [
+        {
+          "productionOrderId": "PROD-001",
+          "customerOrderId": "CO-001",
+          "customerId": "CUS-001",
+          "customerName": "ABC Industrial Solutions",
+          "customerPriority": "high",
+          "promisedDeliveryDate": "2026-11-10",
+          "promisedDateField": "requiredDeliveryDate",
+          "projectedProductionCompletion": "2026-11-08",
+          "completionDateField": "plannedEndDate",
+          "projectedDelayDays": 0,
+          "status": "AT_RISK",
+          "reason": "Production experienced a material shortage. The planned completion date is not independently verified."
+        }
+      ],
+      "finalInventory": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "quantity": 125.0
+        },
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-002",
+          "quantity": 0.0
+        }
+      ]
+    },
+    {
+      "strategy": "alternate_supplier",
+      "description": "Procure 40 kg from SUP-002",
+      "status": "SHORTAGE_OCCURRED_BUT_RECOVERED",
+      "shortageOccurred": true,
+      "shortageEventCount": 1,
+      "totalIncrementalShortage": 20.0,
+      "maximumCumulativeShortage": 20.0,
+      "firstShortageDate": "2026-11-01",
+      "recoveryDate": "2026-11-02",
+      "recoveryEpisodes": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "shortageStartDate": "2026-11-01",
+          "shortageReference": "PROD-001",
+          "maximumShortage": 20.0,
+          "shortageMovements": [
+            "PROD-001"
+          ],
+          "recoveryDate": "2026-11-02",
+          "recoveryMovement": "shipment_receipt",
+          "recoveryReference": "REC-ALT-001",
+          "recoveryQuantity": 40,
+          "status": "RECOVERED"
+        }
+      ],
+      "recoveredEpisodeCount": 1,
+      "unresolvedEpisodeCount": 0,
+      "unresolvedShortageAtHorizon": 0,
+      "recoveryCost": 6000,
+      "currency": "INR",
+      "shortageTimeline": [
+        {
+          "date": "2026-11-01",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-001",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 20.0
+        }
+      ],
+      "customerDeliveryImpacts": [
+        {
+          "productionOrderId": "PROD-001",
+          "customerOrderId": "CO-001",
+          "customerId": "CUS-001",
+          "customerName": "ABC Industrial Solutions",
+          "customerPriority": "high",
+          "promisedDeliveryDate": "2026-11-10",
+          "promisedDateField": "requiredDeliveryDate",
+          "projectedProductionCompletion": "2026-11-08",
+          "completionDateField": "plannedEndDate",
+          "projectedDelayDays": 0,
+          "status": "AT_RISK",
+          "reason": "Production experienced a material shortage. The planned completion date is not independently verified."
+        }
+      ],
+      "finalInventory": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "quantity": 100.0
+        },
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-002",
+          "quantity": 65.0
+        }
+      ]
+    },
+    {
+      "strategy": "expedited_shipment",
+      "description": "Expedite existing delayed shipment",
+      "status": "SHORTAGE_OCCURRED_BUT_RECOVERED",
+      "shortageOccurred": true,
+      "shortageEventCount": 2,
+      "totalIncrementalShortage": 40.0,
+      "maximumCumulativeShortage": 40.0,
+      "firstShortageDate": "2026-11-01",
+      "recoveryDate": "2026-11-18",
+      "recoveryEpisodes": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "shortageStartDate": "2026-11-01",
+          "shortageReference": "PROD-001",
+          "maximumShortage": 40.0,
+          "shortageMovements": [
+            "PROD-001",
+            "PROD-002"
+          ],
+          "recoveryDate": "2026-11-18",
+          "recoveryMovement": "shipment_receipt",
+          "recoveryReference": "SHIP-001",
+          "recoveryQuantity": 100,
+          "status": "RECOVERED"
+        }
+      ],
+      "recoveredEpisodeCount": 1,
+      "unresolvedEpisodeCount": 0,
+      "unresolvedShortageAtHorizon": 0,
+      "recoveryCost": 3000,
+      "currency": "INR",
+      "shortageTimeline": [
+        {
+          "date": "2026-11-01",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-001",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 20.0
+        },
+        {
+          "date": "2026-11-05",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-002",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 40.0
+        }
+      ],
+      "customerDeliveryImpacts": [
+        {
+          "productionOrderId": "PROD-001",
+          "customerOrderId": "CO-001",
+          "customerId": "CUS-001",
+          "customerName": "ABC Industrial Solutions",
+          "customerPriority": "high",
+          "promisedDeliveryDate": "2026-11-10",
+          "promisedDateField": "requiredDeliveryDate",
+          "projectedProductionCompletion": "2026-11-08",
+          "completionDateField": "plannedEndDate",
+          "projectedDelayDays": 0,
+          "status": "AT_RISK",
+          "reason": "Production experienced a material shortage. The planned completion date is not independently verified."
+        }
+      ],
+      "finalInventory": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "quantity": 60.0
+        },
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-002",
+          "quantity": 65.0
+        }
+      ]
+    },
+    {
+      "strategy": "production_rescheduling",
+      "description": "Reschedule production by 10 days",
+      "status": "SHORTAGE_OCCURRED_BUT_RECOVERED",
+      "shortageOccurred": true,
+      "shortageEventCount": 2,
+      "totalIncrementalShortage": 40.0,
+      "maximumCumulativeShortage": 40.0,
+      "firstShortageDate": "2026-11-11",
+      "recoveryDate": "2026-11-20",
+      "recoveryEpisodes": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "shortageStartDate": "2026-11-11",
+          "shortageReference": "PROD-001",
+          "maximumShortage": 40.0,
+          "shortageMovements": [
+            "PROD-001",
+            "PROD-002"
+          ],
+          "recoveryDate": "2026-11-20",
+          "recoveryMovement": "shipment_receipt",
+          "recoveryReference": "SHIP-001",
+          "recoveryQuantity": 100,
+          "status": "RECOVERED"
+        }
+      ],
+      "recoveredEpisodeCount": 1,
+      "unresolvedEpisodeCount": 0,
+      "unresolvedShortageAtHorizon": 0,
+      "recoveryCost": 10000,
+      "currency": "INR",
+      "shortageTimeline": [
+        {
+          "date": "2026-11-11",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-001",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 20.0
+        },
+        {
+          "date": "2026-11-15",
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "reference": "PROD-002",
+          "incrementalShortage": 20.0,
+          "cumulativeShortage": 40.0
+        }
+      ],
+      "customerDeliveryImpacts": [
+        {
+          "productionOrderId": "PROD-001",
+          "customerOrderId": "CO-001",
+          "customerId": "CUS-001",
+          "customerName": "ABC Industrial Solutions",
+          "customerPriority": "high",
+          "promisedDeliveryDate": "2026-11-10",
+          "promisedDateField": "requiredDeliveryDate",
+          "projectedProductionCompletion": "2026-11-18",
+          "completionDateField": "plannedEndDate",
+          "projectedDelayDays": 8,
+          "status": "DELAYED",
+          "reason": "Projected production completion is after the customer commitment."
+        }
+      ],
+      "finalInventory": [
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-001",
+          "quantity": 60.0
+        },
+        {
+          "productId": "RM-001",
+          "locationId": "LOC-002",
+          "quantity": 65.0
+        }
+      ]
+    }
+  ],
+  "ranking": [
+    {
+      "rank": 1,
+      "strategy": "inventory_transfer",
+      "maximumCumulativeShortage": 5.0,
+      "recoveryCost": 650
+    },
+    {
+      "rank": 2,
+      "strategy": "alternate_supplier",
+      "maximumCumulativeShortage": 20.0,
+      "recoveryCost": 6000
+    },
+    {
+      "rank": 3,
+      "strategy": "expedited_shipment",
+      "maximumCumulativeShortage": 40.0,
+      "recoveryCost": 3000
+    },
+    {
+      "rank": 4,
+      "strategy": "production_rescheduling",
+      "maximumCumulativeShortage": 40.0,
+      "recoveryCost": 10000
+    }
+  ]
+}

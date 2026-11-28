@@ -1,0 +1,69 @@
+<section class="assessment-overview">
+  <div class="overview-heading">
+    <div>
+      <span class="section-eyebrow">OPERATIONAL INTELLIGENCE</span>
+      <h2>Incident-to-Operations Assessment</h2>
+      <p>Persisted correlations, operational evidence and review status</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      [disabled]="loading()"
+      (click)="loadSummary()">
+      {{ loading() ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="assessment-message">Loading operational assessments...</div>
+  } @else if (error()) {
+    <div class="assessment-error">
+      <span>Operational assessment summary is currently unavailable.</span>
+      <button type="button" (click)="loadSummary()">Retry</button>
+    </div>
+  } @else if (summary(); as data) {
+    <div class="assessment-kpis">
+      <article class="assessment-kpi">
+        <span>Total assessments</span>
+        <strong>{{ formatNumber(data.assessment_count) }}</strong>
+      </article>
+
+      <article class="assessment-kpi">
+        <span>Entity correlations</span>
+        <strong>{{ formatNumber(data.correlation_count) }}</strong>
+      </article>
+
+      <article class="assessment-kpi">
+        <span>Evidence records</span>
+        <strong>{{ formatNumber(data.evidence_count) }}</strong>
+      </article>
+
+      <article class="assessment-kpi review-kpi">
+        <span>Review required</span>
+        <strong>{{ formatNumber(data.assessment_status_counts.REVIEW_REQUIRED) }}</strong>
+      </article>
+    </div>
+
+    <div class="status-section">
+      <h3>Assessment status distribution</h3>
+
+      <div class="status-grid">
+        @for (item of statusRows(); track item.status) {
+          <div class="status-item">
+            <span class="status-label">
+              <i class="status-dot" [attr.data-status]="item.status"></i>
+              {{ item.label }}
+            </span>
+            <strong>{{ formatNumber(item.count) }}</strong>
+          </div>
+        }
+      </div>
+    </div>
+
+    <p class="assessment-note">
+      Exposure and risk severity remain unassessed until supported by
+      validated operational evidence and approved scoring criteria.
+    </p>
+  }
+</section>

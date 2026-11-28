@@ -1,0 +1,456 @@
+
+<div class="intelligence-page">
+
+  <section class="page-intro">
+    <div>
+      <span class="eyebrow">GLOBAL MONITORING & INVESTIGATION</span>
+      <h1>Global Intelligence</h1>
+      <p>Explore global events, investigate source articles and track supply-chain disruption signals.</p>
+    </div>
+    <div class="incident-counter">
+      <span>EXTRACTED INCIDENTS</span>
+      <strong>{{ incidentSummary()?.total_incidents ?? 0 }}</strong>
+    </div>
+  </section>
+
+  <app-operator-brief
+    eyebrow="INTELLIGENCE STREAM STATUS"
+    purpose="Review stored external signals, then inspect extracted incident evidence."
+    [state]="operatorState().state"
+    [stateLabel]="operatorState().label"
+    [stateDetail]="operatorState().detail"
+    [nextAction]="operatorState().nextAction"
+    [nextActionHint]="operatorState().hint"
+    sourceLabel="Configured backend GDELT dataset"
+    [updatedAt]="lastUpdated()">
+  </app-operator-brief>
+
+  <section class="intelligence-tabs">
+    <button [class.active]="activeTab() === 'events'"
+      (click)="selectTab('events')">Global Events</button>
+    <button [class.active]="activeTab() === 'articles'"
+      (click)="selectTab('articles')">Source Articles</button>
+    <button [class.active]="activeTab() === 'relevance'"
+      (click)="selectTab('relevance')">Relevance Assessment</button>
+    <button [class.active]="activeTab() === 'incidents'"
+      (click)="selectTab('incidents')">Incidents</button>
+  </section>
+
+  <section class="intelligence-overview-strip" aria-label="Intelligence context and geographic coverage">
+    <article class="overview-context">
+      <span class="section-eyebrow">WHY THIS MODULE EXISTS</span>
+      <h2>Early external signals</h2>
+      <p>This page reads the configured GDELT dataset stored by the backend. Event classification and article relevance are screening signals; only extracted incidents can enter Risk Management, and those still need operational evidence review.</p>
+    </article>
+
+    <article class="geo-coverage">
+      <div class="geo-heading">
+        <div>
+          <span class="section-eyebrow">CURRENT EVENT PAGE</span>
+          <h2>Geographic coverage</h2>
+        </div>
+        <span>{{ coordinateCount() }} mapped events</span>
+      </div>
+      <div class="geo-list" *ngIf="geographicCoverage().length; else noGeoData">
+        <div class="geo-row" *ngFor="let item of geographicCoverage()">
+          <strong>{{ item.country }}</strong>
+          <div class="geo-track"><span [style.width.%]="(item.count / geographicMaximum()) * 100"></span></div>
+          <span>{{ item.count }}</span>
+        </div>
+      </div>
+      <ng-template #noGeoData><p class="geo-empty">No country or coordinate data is available on this page.</p></ng-template>
+    </article>
+  </section>
+
+  <section class="data-panel">
+
+    <div class="panel-toolbar">
+      <div>
+        <h2>
+          @switch (activeTab()) {
+            @case ('events') { Global Event Explorer }
+            @case ('articles') { Source Article Explorer }
+            @case ('relevance') { Article Relevance Assessment }
+            @case ('incidents') { Extracted Incident Explorer }
+          }
+        </h2>
+        <p>
+          @switch (activeTab()) {
+            @case ('events') { Browse collected GDELT event records and their classifications. }
+            @case ('articles') { Explore source articles aggregated from global event records. }
+            @case ('relevance') { Review the initial supply-chain relevance screening results. }
+            @case ('incidents') { Review incidents extracted from article evidence. }
+          }
+        </p>
+      </div>
+
+      <div class="record-count">
+        <strong>{{ total().toLocaleString('en-IN') }}</strong>
+        <span>total records</span>
+      </div>
+    </div>
+
+    @if (activeTab() === 'events') {
+      <div class="filters">
+        <select [value]="eventClassification()"
+          (change)="eventClassification.set($any($event.target).value)">
+          <option value="">All classifications</option>
+          <option value="POTENTIAL_SIGNAL">Potential signal</option>
+          <option value="NEEDS_REVIEW">Needs review</option>
+          <option value="IRRELEVANT">Irrelevant</option>
+        </select>
+
+        <input type="text" placeholder="Country code (e.g. US)"
+          maxlength="2" [value]="eventCountry()"
+          (input)="eventCountry.set($any($event.target).value)">
+
+        <input type="text" placeholder="Event code"
+          [value]="eventCode()"
+          (input)="eventCode.set($any($event.target).value)">
+
+        <button class="filter-button" (click)="applyFilters()">Apply filters</button>
+        <button class="clear-button" (click)="clearFilters()">Clear</button>
+      </div>
+    }
+
+    @if (activeTab() === 'articles') {
+      <div class="filters">
+        <select [value]="articleClassification()"
+          (change)="articleClassification.set($any($event.target).value)">
+          <option value="">All classifications</option>
+          <option value="POTENTIAL_SIGNAL">Potential signal</option>
+          <option value="NEEDS_REVIEW">Needs review</option>
+          <option value="IRRELEVANT">Irrelevant</option>
+        </select>
+
+        <button class="filter-button" (click)="applyFilters()">Apply filters</button>
+        <button class="clear-button" (click)="clearFilters()">Clear</button>
+      </div>
+    }
+
+    @if (activeTab() === 'relevance') {
+      <div class="filters">
+        <select [value]="relevanceStatus()"
+          (change)="relevanceStatus.set($any($event.target).value)">
+          <option value="">All relevance statuses</option>
+          <option value="POTENTIAL_RELEVANCE">Potential relevance</option>
+          <option value="INSUFFICIENT_EVIDENCE">Insufficient evidence</option>
+          <option value="NOT_SUPPLY_CHAIN_RELEVANT">Not supply-chain relevant</option>
+        </select>
+
+        <button class="filter-button" (click)="applyFilters()">Apply filters</button>
+        <button class="clear-button" (click)="clearFilters()">Clear</button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="loader"></div>
+        Loading intelligence records...
+      </div>
+    } @else if (error()) {
+      <div class="error-state">
+        <strong>Unable to load records</strong>
+        <p>{{ error() }}</p>
+        <button class="filter-button" (click)="loadTab()">Retry</button>
+      </div>
+    } @else {
+
+      @if (activeTab() === 'events') {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Event ID</th>
+                <th>Date</th>
+                <th>Event Code</th>
+                <th>Location</th>
+                <th>Actors</th>
+                <th>Mentions</th>
+                <th>Classification</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (event of events(); track event.event_id) {
+                <tr>
+                  <td class="primary-cell">{{ event.event_id }}</td>
+                  <td>{{ formatDate(event.event_date) }}</td>
+                  <td>{{ event.event_code }}</td>
+                  <td>
+                    <strong>{{ event.action_location || 'Unknown location' }}</strong>
+                    <small>{{ event.action_country || '—' }}</small>
+                  </td>
+                  <td>
+                    {{ event.actor1_name || '—' }}
+                    @if (event.actor2_name) {
+                      <small> / {{ event.actor2_name }}</small>
+                    }
+                  </td>
+                  <td>{{ event.num_mentions.toLocaleString('en-IN') }}</td>
+                  <td>
+                    <span class="status-badge"
+                      [class.potential]="event.classification === 'POTENTIAL_SIGNAL'"
+                      [class.review]="event.classification === 'NEEDS_REVIEW'"
+                      [class.irrelevant]="event.classification === 'IRRELEVANT'">
+                      {{ event.classification.replaceAll('_', ' ') }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="empty-cell">No matching events found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (activeTab() === 'articles') {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Domain</th>
+                <th>Events</th>
+                <th>Potential signals</th>
+                <th>Needs review</th>
+                <th>Irrelevant</th>
+                <th>Event date range</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (article of articles(); track article.article_id) {
+                <tr>
+                  <td>
+                    <strong class="primary-cell">#{{ article.article_id }}</strong>
+                    <a class="source-link" [href]="article.canonical_url"
+                      target="_blank" rel="noopener noreferrer">Open source ↗</a>
+                  </td>
+                  <td>{{ article.source_domain }}</td>
+                  <td>{{ article.total_events }}</td>
+                  <td><span class="number-potential">{{ article.potential_signal_count }}</span></td>
+                  <td>{{ article.needs_review_count }}</td>
+                  <td>{{ article.irrelevant_count }}</td>
+                  <td>{{ formatDate(article.earliest_event_date) }} – {{ formatDate(article.latest_event_date) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="empty-cell">No matching articles found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (activeTab() === 'relevance') {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Domain</th>
+                <th>Relevance</th>
+                <th>Supporting events</th>
+                <th>Insufficient events</th>
+                <th>Evidence basis</th>
+                <th>Assessed at</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (article of relevanceArticles(); track article.article_id) {
+                <tr>
+                  <td>
+                    <strong class="primary-cell">#{{ article.article_id }}</strong>
+                    <a class="source-link" [href]="article.canonical_url"
+                      target="_blank" rel="noopener noreferrer">Open source ↗</a>
+                  </td>
+                  <td>{{ article.source_domain }}</td>
+                  <td>
+                    <span class="status-badge"
+                      [class.potential]="article.relevance_status === 'POTENTIAL_RELEVANCE'"
+                      [class.review]="article.relevance_status === 'INSUFFICIENT_EVIDENCE'"
+                      [class.irrelevant]="article.relevance_status === 'NOT_SUPPLY_CHAIN_RELEVANT'">
+                      {{ article.relevance_status.replaceAll('_', ' ') }}
+                    </span>
+                    <small class="reason">{{ article.reason }}</small>
+                  </td>
+                  <td>{{ article.supporting_event_count }}</td>
+                  <td>{{ article.insufficient_event_count }}</td>
+                  <td class="evidence-cell">{{ article.evidence_basis }}</td>
+                  <td>{{ article.assessed_at | date:'medium' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="empty-cell">No matching relevance assessments found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (activeTab() === 'incidents') {
+        <div class="incident-summary">
+          <div>
+            <span>Total incidents</span>
+            <strong>{{ incidentSummary()?.total_incidents ?? 0 }}</strong>
+          </div>
+          <div>
+            <span>Article links</span>
+            <strong>{{ incidentSummary()?.article_links ?? 0 }}</strong>
+          </div>
+          <div>
+            <span>Evidence records</span>
+            <strong>{{ incidentSummary()?.evidence_records ?? 0 }}</strong>
+          </div>
+        </div>
+
+        <div class="incident-flow-note">
+          <div>
+            <span class="section-eyebrow">WHAT THIS REGISTER CONTAINS</span>
+            <p>Incidents extracted from analyzed article content, with source evidence. Article relevance alone does not create an incident or prove supplier impact.</p>
+          </div>
+          <a routerLink="/risk-management">Open Risk Management <span aria-hidden="true">→</span></a>
+        </div>
+
+        @if (incidents().length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Incident</th>
+                  <th>Location</th>
+                  <th>Event dates</th>
+                  <th>Commodities</th>
+                  <th>Evidence status</th>
+                  <th>Updated</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (incident of incidents(); track incident.incident_id) {
+                  <tr>
+                    <td>
+                      <strong class="primary-cell">{{ incident.title }}</strong>
+                      <small>{{ incident.incident_type.replaceAll('_', ' ') }} · {{ incident.incident_id }}</small>
+                    </td>
+                    <td>{{ incident.event_location || 'Unknown location' }}<small>{{ incident.event_country || 'Country not recorded' }}</small></td>
+                    <td>{{ incident.event_start_date || 'Date not recorded' }}<small *ngIf="incident.event_end_date">Through {{ incident.event_end_date }}</small></td>
+                    <td>{{ incident.commodities.length ? incident.commodities.join(', ') : 'Not identified' }}</td>
+                    <td><span class="status-badge review">{{ incident.evidence_status.replaceAll('_', ' ') }}</span></td>
+                    <td>{{ incident.updated_at | date:'dd MMM yyyy, HH:mm' }}</td>
+                    <td><button type="button" class="inspect-button" (click)="inspectIncident(incident)">Inspect</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="empty-cell">No incidents match this page.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (total() === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">◎</div>
+            <strong>No extracted incidents are stored</strong>
+            <p>No incident has been saved. This page currently has no controls to import or classify GDELT data, assess article relevance, fetch/analyze article content, or extract incidents; those processing APIs are backend-only.</p>
+          </div>
+        } @else {
+          <div class="empty-state">
+            <strong>No incidents on this page</strong>
+            <p>{{ total().toLocaleString('en-IN') }} incidents exist in the register. Move to another page to inspect them.</p>
+          </div>
+        }
+      }
+
+      <div class="pagination">
+        <span>
+          Showing {{ total() === 0 ? 0 : offset() + 1 }}–{{ offset() + (
+            activeTab() === 'events' ? events().length :
+            activeTab() === 'articles' ? articles().length :
+            activeTab() === 'relevance' ? relevanceArticles().length : incidents().length
+          ) }} of {{ total().toLocaleString('en-IN') }}
+        </span>
+
+        <div>
+          <button [disabled]="offset() === 0"
+            (click)="changePage(-1)">Previous</button>
+          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+          <button [disabled]="offset() + pageSize >= total()"
+            (click)="changePage(1)">Next</button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <div class="ss-detail-overlay" *ngIf="incidentDrawerOpen" role="presentation"
+       (click)="closeIncident()" (keydown.escape)="closeIncident()">
+    <section class="ss-detail-drawer ss-detail-drawer--wide incident-detail-drawer"
+             role="dialog" aria-modal="true" aria-label="Extracted incident details"
+             (click)="$event.stopPropagation()">
+      <header class="ss-detail-drawer__header">
+        <div>
+          <span class="eyebrow">EXTRACTED INCIDENT DETAIL</span>
+          <h2>{{ selectedIncident()?.title || 'Loading incident' }}</h2>
+          <p>{{ selectedIncident()?.incident_id || 'Loading saved incident and evidence' }}</p>
+        </div>
+        <button class="ss-detail-close" type="button" (click)="closeIncident()">Close ×</button>
+      </header>
+      <div class="ss-detail-drawer__body incident-detail-body">
+        @if (incidentDetailLoading()) {
+          <div class="loading-state">Loading incident details and source evidence…</div>
+        } @else if (incidentDetailError()) {
+          <div class="error-state" role="alert">{{ incidentDetailError() }}</div>
+        } @else if (selectedIncident(); as incident) {
+          <div class="incident-detail-summary">
+            <div><span>Type</span><strong>{{ incident.incident_type.replaceAll('_', ' ') }}</strong></div>
+            <div><span>Evidence status</span><strong>{{ incident.evidence_status.replaceAll('_', ' ') }}</strong></div>
+            <div><span>Location</span><strong>{{ incident.event_location || 'Not recorded' }}{{ incident.event_country ? ', ' + incident.event_country : '' }}</strong></div>
+            <div><span>Extraction</span><strong>{{ incident.extraction_method }} · {{ incident.extraction_version }}</strong></div>
+          </div>
+
+          <section class="incident-detail-section">
+            <h3>What was extracted</h3>
+            <p>{{ incident.description || 'No description was stored.' }}</p>
+            <p><strong>Operational impact stated in source:</strong> {{ incident.operational_impact || 'Not stated in the extracted record.' }}</p>
+          </section>
+
+          <section class="incident-detail-section">
+            <h3>Affected entities and commodities</h3>
+            <div class="incident-chip-list">
+              <span *ngFor="let entity of incident.affected_entities">{{ entity }}</span>
+              <span *ngFor="let commodity of incident.commodities">{{ commodity }}</span>
+              <span *ngIf="!incident.affected_entities.length && !incident.commodities.length">None identified in the extracted record</span>
+            </div>
+          </section>
+
+          <section class="incident-detail-section">
+            <h3>Source articles <span>{{ incident.source_articles.length }}</span></h3>
+            <div class="incident-source-row" *ngFor="let source of incident.source_articles">
+              <strong>Article #{{ source.article_id }}</strong>
+              <span>{{ source.relationship_type.replaceAll('_', ' ') }}</span>
+              <small>{{ source.linked_at | date:'medium' }}</small>
+            </div>
+            <p *ngIf="!incident.source_articles.length">No source article is linked to this incident.</p>
+          </section>
+
+          <section class="incident-detail-section">
+            <h3>Extracted evidence <span>{{ incident.evidence.length }}</span></h3>
+            <article class="incident-evidence-item" *ngFor="let evidence of incident.evidence">
+              <strong>{{ evidence.evidence_type.replaceAll('_', ' ') }} · Article #{{ evidence.article_id }}</strong>
+              <blockquote>{{ evidence.evidence_text }}</blockquote>
+            </article>
+            <p *ngIf="!incident.evidence.length">No evidence excerpts are stored for this incident.</p>
+          </section>
+
+          <div class="incident-risk-handoff">
+            <p>Risk Management compares persisted incidents with the operational supply-chain model. It does not use supplier-document RAG or calculate a severity score yet.</p>
+            <a routerLink="/risk-management" (click)="closeIncident()">Open Risk Management <span aria-hidden="true">→</span></a>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="intelligence-disclaimer">
+    <strong>Evidence note:</strong>
+    Potential relevance is an initial screening result based on GDELT event classifications.
+    It does not establish an actual supply-chain disruption or operational impact.
+  </div>
+
+</div>
