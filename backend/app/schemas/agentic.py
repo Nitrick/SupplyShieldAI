@@ -34,27 +34,11 @@ class AgentApprovalDecision(str, Enum):
     REJECT = "REJECT"
 
 
-class AgentDecisionContext(BaseModel):
-    """Traceable upstream context carried into a governed Agentic run."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    incident_id: str | None = Field(default=None, min_length=1)
-    assessment_id: str | None = Field(default=None, min_length=1)
-    correlation_id: str | None = Field(default=None, min_length=1)
-    entity_type: str | None = Field(default=None, min_length=1)
-    entity_id: str | None = Field(default=None, min_length=1)
-    assessment_status: str | None = Field(default=None, min_length=1)
-    exposure_level: str | None = Field(default=None, min_length=1)
-    risk_severity: str | None = Field(default=None, min_length=1)
-
-
 class AgentRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     goal: str = Field(min_length=1)
     scenario: RecoveryScenario
-    decision_context: AgentDecisionContext | None = None
 
     @model_validator(mode="after")
     def validate_goal(self):
@@ -106,7 +90,6 @@ class AgentRunResponse(BaseModel):
     )
     goal: str = Field(min_length=1)
     scenario: RecoveryScenario
-    decision_context: AgentDecisionContext | None = None
     status: AgentRunStatus
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)

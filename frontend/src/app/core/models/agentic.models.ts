@@ -16,18 +16,6 @@ export interface AgentRunRequest {
     destination_region: string;
     required_by_days: number;
   };
-  decision_context?: AgentDecisionContext;
-}
-
-export interface AgentDecisionContext {
-  incident_id?: string;
-  assessment_id?: string;
-  correlation_id?: string;
-  entity_type?: string;
-  entity_id?: string;
-  assessment_status?: string;
-  exposure_level?: string;
-  risk_severity?: string;
 }
 
 export interface EvidenceReference {
@@ -111,7 +99,6 @@ export interface AgentRun {
   run_id: string;
   goal: string;
   scenario: AgentRunRequest['scenario'];
-  decision_context?: AgentDecisionContext | null;
   status: AgentRunStatus;
   created_at: string;
   updated_at: string;

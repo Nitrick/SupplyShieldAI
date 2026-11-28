@@ -9,10 +9,7 @@ import {
   ArticleRelevanceResponse,
   IncidentListResponse,
   IncidentSummary,
-  GdeltIncidentDetail,
-  ArticleRelevanceStatus,
-  GdeltPipelineSummary,
-  GdeltPipelineActionResult
+  ArticleRelevanceStatus
 } from '../models/intelligence.models';
 import { API_BASE_URL } from '../config/api-config';
 
@@ -151,95 +148,6 @@ export class IntelligenceService {
 
     return this.http.get<IncidentListResponse>(
       `${this.baseUrl}/incidents`,
-      { params }
-    );
-  }
-
-  getIncident(incidentId: string): Observable<GdeltIncidentDetail> {
-    return this.http.get<GdeltIncidentDetail>(
-      `${this.baseUrl}/incidents/${encodeURIComponent(incidentId)}`
-    );
-  }
-
-  getPipelineSummary(): Observable<GdeltPipelineSummary> {
-    return this.http.get<GdeltPipelineSummary>(
-      `${this.baseUrl}/pipeline/summary`
-    );
-  }
-
-  ingest(): Observable<GdeltPipelineActionResult> {
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/ingest`,
-      {}
-    );
-  }
-
-  classify(): Observable<GdeltPipelineActionResult> {
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/classify`,
-      {}
-    );
-  }
-
-  assess(): Observable<GdeltPipelineActionResult> {
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/assess`,
-      {}
-    );
-  }
-
-  fetchArticles(limit: number, retryFailed: boolean): Observable<GdeltPipelineActionResult> {
-    const params = new HttpParams()
-      .set('limit', limit)
-      .set('retry_failed', retryFailed);
-
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/articles/fetch`,
-      {},
-      { params }
-    );
-  }
-
-  analyzeArticles(limit: number): Observable<GdeltPipelineActionResult> {
-    const params = new HttpParams().set('limit', limit);
-
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/articles/analyze`,
-      {},
-      { params }
-    );
-  }
-
-  analyzeTargetedArticles(articleIds: number[]): Observable<GdeltPipelineActionResult> {
-    let params = new HttpParams();
-
-    for (const articleId of articleIds) {
-      params = params.append('article_ids', articleId);
-    }
-
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/articles/analyze/targeted`,
-      {},
-      { params }
-    );
-  }
-
-  extractIncident(articleId: number): Observable<GdeltPipelineActionResult> {
-    const params = new HttpParams().set('article_id', articleId);
-
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/incidents/extract`,
-      {},
-      { params }
-    );
-  }
-
-  extractIncidentBatch(limit: number): Observable<GdeltPipelineActionResult> {
-    const params = new HttpParams().set('limit', limit);
-
-    return this.http.post<GdeltPipelineActionResult>(
-      `${this.baseUrl}/incidents/extract/batch`,
-      {},
       { params }
     );
   }

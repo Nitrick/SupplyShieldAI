@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -9,6 +10,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
 
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / "backend" / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
     # Application
     app_name: str = "SupplyShield AI"
     app_version: str = "1.0.0"
@@ -16,18 +23,12 @@ class Settings(BaseSettings):
 
     # Operational data
     operational_data_path: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "interim"
-        / "operational-sample.json"
+        PROJECT_ROOT / "data" / "interim" / "operational-sample.json"
     )
     operational_stale_after_days: int = 7
 
     recovery_policy_path: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "reference"
-        / "recovery-policy.json"
+        PROJECT_ROOT / "data" / "reference" / "recovery-policy.json"
     )
 
     # Ollama configuration
@@ -36,12 +37,8 @@ class Settings(BaseSettings):
 
     # ChromaDB configuration
     chroma_persist_directory: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "rag"
-        / "vector_store"
+        PROJECT_ROOT / "data" / "rag" / "vector_store"
     )
-
     chroma_collection_name: str = "supplyshield_documents"
 
     # GDELT intelligence
@@ -53,7 +50,6 @@ class Settings(BaseSettings):
         / "extracted"
         / "20261114.export.CSV"
     )
-
     gdelt_database_path: Path = (
         PROJECT_ROOT
         / "data"
@@ -64,29 +60,15 @@ class Settings(BaseSettings):
 
     # Authentication
     auth_database_path: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "application"
-        / "authentication.db"
+        PROJECT_ROOT / "data" / "application" / "authentication.db"
     )
-
-    # Set through the AUTH_JWT_SECRET environment variable.
-    # Never commit a JWT signing secret to source control.
     auth_jwt_secret: SecretStr | None = None
     auth_jwt_algorithm: str = "HS256"
     auth_access_token_expire_minutes: int = 15
-    # Keep this enabled by default. Test suites may explicitly disable it on
-    # their isolated application process so legacy service tests stay focused.
     auth_enforcement_enabled: bool = True
 
-    # Resolve the local settings file from the repository root regardless of
-    # the shell's current working directory. A shell environment variable
-    # still takes precedence, as expected for deployment configuration.
-    model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    # Encryption for per-user AI provider credentials
+    platform_config_encryption_key: SecretStr | None = None
 
 
 settings = Settings()

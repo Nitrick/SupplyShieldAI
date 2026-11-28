@@ -1,8 +1,11 @@
 
 <header class="app-header">
   <div class="header-left">
-    <button class="menu-button" type="button"
-      aria-label="Toggle navigation" (click)="menuToggle.emit()">
+    <button
+      class="menu-button"
+      type="button"
+      aria-label="Toggle navigation"
+      (click)="menuToggle.emit()">
       <svg viewBox="0 0 24 24">
         <path d="M4 6H20M4 12H20M4 18H20"/>
       </svg>
@@ -21,13 +24,44 @@
 
     <div class="header-divider"></div>
 
-    <button class="user-menu" type="button" (click)="logout()"
-      [attr.title]="(auth.currentUser()?.email ?? 'Sign out') + ' · Sign out'">
-      <span class="user-avatar">{{ auth.displayInitials() }}</span>
-      <span class="user-copy" *ngIf="auth.currentUser() as user">
-        <strong>{{ user.role }}</strong>
-        <small>{{ user.email }}</small>
-      </span>
-    </button>
+    <div class="user-menu-container">
+      <button
+        class="user-menu"
+        type="button"
+        (click)="toggleUserMenu()"
+        [attr.aria-expanded]="userMenuOpen()"
+        aria-haspopup="true"
+        [attr.title]="auth.currentUser()?.email ?? 'User menu'">
+
+        <span class="user-avatar">{{ auth.displayInitials() }}</span>
+
+        <span class="user-copy" *ngIf="auth.currentUser() as user">
+          <strong>{{ user.role }}</strong>
+          <small>{{ user.email }}</small>
+        </span>
+
+        <span class="dropdown-arrow">⌄</span>
+      </button>
+
+      <div class="user-dropdown" *ngIf="userMenuOpen()">
+        <button
+          type="button"
+          class="dropdown-item"
+          (click)="openApiConfiguration()">
+          <span>⚙</span>
+          <span>API Configuration</span>
+        </button>
+
+        <div class="dropdown-divider"></div>
+
+        <button
+          type="button"
+          class="dropdown-item logout-item"
+          (click)="logout()">
+          <span>↪</span>
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
   </div>
 </header>

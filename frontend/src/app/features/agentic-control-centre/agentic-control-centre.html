@@ -19,25 +19,8 @@
     [updatedAt]="lastUpdated">
   </app-operator-brief>
 
-  <section class="workflow-context" aria-label="Agentic workflow purpose">
-    <div>
-      <span class="eyebrow">WHAT THIS PAGE ADDS TODAY</span>
-      <p>Recovery Planning checks supplier policy evidence. This page runs that same deterministic evaluation for a structured scenario, stores the run trace and recommendations, then records an authorized human decision.</p>
-      <p class="workflow-boundary">The free-text goal is saved for the audit trail; it does not control an LLM or multiple agents. Risk Management assessments, inventory impact, and route planning are not inputs to this workflow yet. Approval records a decision but does not execute an external action.</p>
-    </div>
-    <a routerLink="/recovery-planning">Open Recovery Planning →</a>
-  </section>
-
   <div class="notice success" *ngIf="noticeMessage">{{ noticeMessage }}</div>
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
-  <div class="notice scenario-prefill" *ngIf="scenarioPrefilled">Scenario values were carried over from Recovery Planning. Review them before preparing the governed run.</div>
-  <div class="notice scenario-prefill" *ngIf="decisionContext">
-    This run carries upstream operational context:
-    <strong>incident {{ decisionContext.incident_id || 'not linked' }}</strong> ·
-    <strong>assessment {{ decisionContext.assessment_id || 'not linked' }}</strong> ·
-    <strong>{{ decisionContext.entity_type || 'entity' }}/{{ decisionContext.entity_id || 'not linked' }}</strong>.
-    The deterministic recovery evaluator still uses only the explicit scenario and indexed supplier evidence.
-  </div>
 
   <div class="workspace-grid">
     <article class="panel request-panel">
@@ -52,7 +35,6 @@
       <label>
         Agent goal
         <textarea [(ngModel)]="goal" rows="3"></textarea>
-        <small class="goal-help">Stored with the trace for context. The deterministic evaluator uses the material, quantity, unit, destination, and required-by fields below.</small>
       </label>
 
       <div class="form-grid">
@@ -118,11 +100,6 @@
             <span class="trace-updated">Updated {{ activeRun.updated_at | date:'dd MMM yyyy, HH:mm:ss' }}</span>
           </div>
 
-          <div class="trace-context" *ngIf="activeRun.decision_context as context">
-            <span class="eyebrow">UPSTREAM DECISION CONTEXT</span>
-            <p>Incident <strong>{{ context.incident_id || 'not linked' }}</strong> · Assessment <strong>{{ context.assessment_id || 'not linked' }}</strong> · {{ context.entity_type || 'entity' }}/{{ context.entity_id || 'not linked' }}</p>
-          </div>
-
           <div class="trace-layout">
             <div class="timeline">
               <div class="timeline-item" *ngFor="let step of activeRun.steps; trackBy: trackStep">
@@ -137,73 +114,6 @@
                 <div><span>Supplier docs</span><strong>{{ coverage.supplier_documents_identified }}</strong></div>
                 <div><span>Unreadable</span><strong>{{ coverage.unreadable_documents.length }}</strong></div>
               </div>
-
-              <section class="evidence-coverage-detail" *ngIf="activeRun.recovery_evaluation?.evidence_coverage as coverage">
-                <div class="detail-section-heading">
-                  <div>
-                    <span class="eyebrow">EVIDENCE COVERAGE</span>
-                    <h3>What the evaluator actually scanned</h3>
-                  </div>
-                  <span class="coverage-state">{{ coverage.all_indexed_documents_scanned ? 'Complete indexed scan' : 'Partial indexed scan' }}</span>
-                </div>
-                <p>“Indexed scanned” means every document currently marked INDEXED was inspected. “Supplier docs” means supplier evidence was identified in those documents; it is not a similarity score or a confirmed supplier commitment.</p>
-                <ul class="evidence-warning-list" *ngIf="coverage.warnings.length || coverage.invalid_supplier_documents.length || coverage.unreadable_documents.length">
-                  <li *ngFor="let warning of coverage.warnings">{{ warning }}</li>
-                  <li *ngFor="let item of coverage.invalid_supplier_documents">Document {{ item.document_id }}: {{ item.reason }}</li>
-                  <li *ngFor="let item of coverage.unreadable_documents">Document {{ item.document_id }}: {{ item.reason }}</li>
-                </ul>
-                <div class="evidence-coverage-empty" *ngIf="!coverage.warnings.length && !coverage.invalid_supplier_documents.length && !coverage.unreadable_documents.length">No coverage warnings were returned.</div>
-              </section>
-
-              <section class="supplier-decision-detail" *ngIf="activeRun.recovery_evaluation as evaluation">
-                <div class="detail-section-heading">
-                  <div>
-                    <span class="eyebrow">DETERMINISTIC DECISION</span>
-                    <h3>Supplier and delivery-mode results</h3>
-                  </div>
-                  <span class="coverage-state">Policy {{ evaluation.policy_version || 'not recorded' }}</span>
-                </div>
-
-                <article class="supplier-decision-card" *ngFor="let supplier of evaluation.results; trackBy: trackSupplierResult">
-                  <div class="supplier-decision-heading">
-                    <div><strong>{{ supplier.supplier_name }}</strong><small>{{ supplier.supplier_id }}</small></div>
-                    <span>{{ evaluation.scenario.material_name }} · {{ evaluation.scenario.requested_quantity }} {{ evaluation.scenario.unit }} · {{ evaluation.scenario.required_by_days }} days</span>
-                  </div>
-
-                  <div class="decision-mode-grid">
-                    <article class="decision-mode" *ngFor="let mode of [supplier.standard, supplier.expedited]">
-                      <div class="decision-mode-heading">
-                        <strong>{{ mode.mode }}</strong>
-                        <span class="status-badge" [class]="statusClass(mode.outcome)">{{ mode.outcome.replaceAll('_', ' ') }}</span>
-                      </div>
-                      <p>{{ mode.summary }}</p>
-                      <div class="decision-mode-meta"><span>Lead time</span><strong>{{ mode.lead_time_days ?? 'Not evidenced' }}</strong></div>
-                      <div class="constraint-detail" *ngFor="let constraint of mode.constraints">
-                        <div class="constraint-detail-heading">
-                          <span class="status-badge" [class]="statusClass(constraint.status)">{{ constraint.status.replaceAll('_', ' ') }}</span>
-                          <strong>{{ constraint.constraint_name }}</strong>
-                        </div>
-                        <div class="constraint-values"><span>Actual: <strong>{{ formatEvidenceValue(constraint.actual_value) }}</strong></span><span>Required: <strong>{{ formatEvidenceValue(constraint.required_value) }}</strong></span></div>
-                        <p>{{ constraint.explanation }}</p>
-                        <p class="required-action" *ngIf="constraint.required_action"><strong>Required action:</strong> {{ constraint.required_action }}</p>
-                        <details *ngIf="constraint.references.length" class="constraint-references">
-                          <summary>{{ constraint.references.length }} source reference(s)</summary>
-                          <div class="source-reference" *ngFor="let reference of constraint.references">
-                            <strong>{{ reference.filename }}</strong>
-                            <small>{{ reference.field_name }} · {{ reference.chunk_id }}<span *ngIf="reference.page_number !== null"> · page {{ reference.page_number }}</span></small>
-                            <blockquote>{{ reference.source_text }}</blockquote>
-                          </div>
-                        </details>
-                      </div>
-                      <div class="mode-follow-up" *ngIf="mode.required_confirmations.length || mode.missing_information.length">
-                        <strong>Follow-up before approval</strong>
-                        <ul><li *ngFor="let item of mode.required_confirmations">{{ item }}</li><li *ngFor="let item of mode.missing_information">Missing: {{ item }}</li></ul>
-                      </div>
-                    </article>
-                  </div>
-                </article>
-                <div class="evidence-coverage-empty" *ngIf="!evaluation.results.length">No supplier recovery result was produced from the indexed evidence.</div>
-              </section>
 
               <h3>Recommendations</h3>
               <ul class="recommendation-list"><li *ngFor="let recommendation of activeRun.recommendations">{{ recommendation }}</li></ul>

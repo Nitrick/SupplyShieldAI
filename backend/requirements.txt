@@ -15,3 +15,7 @@ python-docx
 python-multipart
 PyJWT>=2.10,<3
 pwdlib[argon2]>=0.2,<1
+
+# Required by the existing ChromaDB vector repository and Research Copilot RAG retrieval.
+chromadb==1.5.9
+python-dotenv

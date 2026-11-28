@@ -15,10 +15,6 @@ class AuthenticationError(Exception):
     """Raised when authentication cannot be completed."""
 
 
-class AuthenticationConfigurationError(Exception):
-    """Raised when the API cannot issue tokens due to bad configuration."""
-
-
 class AuthenticationService:
     """Coordinate user authentication and access-token issuance."""
 
@@ -82,14 +78,9 @@ class AuthenticationService:
 
         # Issue the token before changing the login timestamp.
         # A missing JWT secret must not produce a false successful login record.
-        try:
-            access_token = create_access_token(
-                subject=user["user_id"],
-            )
-        except (RuntimeError, ValueError) as exc:
-            raise AuthenticationConfigurationError(
-                "JWT signing configuration is unavailable."
-            ) from exc
+        access_token = create_access_token(
+            subject=user["user_id"],
+        )
 
         if not self.user_repository.update_last_login(user["user_id"]):
             raise AuthenticationError(

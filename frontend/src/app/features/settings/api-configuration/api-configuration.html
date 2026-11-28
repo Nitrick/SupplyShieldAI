@@ -1,0 +1,172 @@
+
+<section class="configuration-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">PLATFORM SETTINGS</span>
+      <h1>API Configuration</h1>
+      <p>
+        Manage your personal AI provider and model settings.
+        These settings apply across your SupplyShield AI modules.
+      </p>
+    </div>
+  </header>
+
+  <div class="configuration-layout">
+    <section class="configuration-panel">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">AI INTEGRATION</span>
+          <h2>Provider Configuration</h2>
+        </div>
+        <span class="configuration-badge">USER SPECIFIC</span>
+      </div>
+
+      <div class="loading-state" *ngIf="loading">
+        Loading your configuration…
+      </div>
+
+      <ng-container *ngIf="!loading">
+        <div class="field-group">
+          <label for="provider">AI Provider</label>
+          <select
+            id="provider"
+            name="provider"
+            [(ngModel)]="provider"
+            (ngModelChange)="onProviderChange()">
+            <option
+              *ngFor="let item of providers"
+              [value]="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+          <small>{{ providerDescription }}</small>
+        </div>
+
+        <div class="field-group">
+          <label for="model">Model identifier</label>
+          <input
+            id="model"
+            name="model"
+            type="text"
+            [(ngModel)]="model"
+            placeholder="Enter model identifier"
+            autocomplete="off">
+          <small>
+            Specify the model supported by your selected provider.
+          </small>
+        </div>
+
+        <div class="field-group" *ngIf="requiresApiKey">
+          <label for="apiKey">Personal API key</label>
+
+          <input
+            id="apiKey"
+            name="apiKey"
+            type="password"
+            [(ngModel)]="apiKey"
+            [placeholder]="hasApiKey
+              ? 'Enter a new key to replace the saved key'
+              : 'Enter your API key'"
+            autocomplete="new-password">
+
+          <small *ngIf="hasApiKey && maskedApiKey">
+            <strong>Saved key:</strong>
+            {{ maskedApiKey }}. Leave blank to retain it.
+          </small>
+
+          <small *ngIf="hasApiKey && !maskedApiKey">
+            <strong>API key is saved.</strong>
+            Leave blank to retain it.
+          </small>
+
+          <small *ngIf="!hasApiKey">
+            Your key will be encrypted before being stored.
+          </small>
+        </div>
+
+        <div class="workspace-note" *ngIf="provider === 'workspace'">
+          <strong>Workspace-managed configuration</strong>
+          <p>
+            Requests will use the platform's existing OpenRouter
+            credentials. No personal API key is needed.
+          </p>
+        </div>
+
+        <div class="configuration-actions">
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="testConnection()"
+            [disabled]="testing || saving">
+            {{ testing ? 'Testing connection…' : 'Test Connection' }}
+          </button>
+
+          <button
+            type="button"
+            class="primary-button"
+            (click)="saveConfiguration()"
+            [disabled]="saving || testing">
+            {{ saving ? 'Saving…' : 'Save Configuration' }}
+          </button>
+        </div>
+
+        <div class="message success-message" *ngIf="success">
+          {{ success }}
+        </div>
+
+        <div class="message connection-message" *ngIf="connectionMessage">
+          {{ connectionMessage }}
+        </div>
+
+        <div class="message error-message" *ngIf="error" role="alert">
+          {{ error }}
+        </div>
+      </ng-container>
+    </section>
+
+    <aside class="information-panel">
+      <span class="eyebrow">HOW IT WORKS</span>
+      <h2>Your configuration, your control</h2>
+
+      <div class="information-item">
+        <span class="information-number">01</span>
+        <div>
+          <strong>Individual configuration</strong>
+          <p>
+            Each authenticated user manages their own provider
+            and credentials.
+          </p>
+        </div>
+      </div>
+
+      <div class="information-item">
+        <span class="information-number">02</span>
+        <div>
+          <strong>Encrypted credentials</strong>
+          <p>
+            Personal API keys are encrypted before they are persisted.
+          </p>
+        </div>
+      </div>
+
+      <div class="information-item">
+        <span class="information-number">03</span>
+        <div>
+          <strong>Centralized usage</strong>
+          <p>
+            Configured credentials can be used by Research Copilot
+            and other AI-powered modules.
+          </p>
+        </div>
+      </div>
+
+      <div class="security-note">
+        <strong>Security reminder</strong>
+        <p>
+          Never share your API key with other users or include it
+          in screenshots, logs or support messages.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>

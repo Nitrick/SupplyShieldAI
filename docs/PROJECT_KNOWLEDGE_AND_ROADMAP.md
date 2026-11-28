@@ -5,11 +5,9 @@
 > runtime state, tools, decisions, limitations, and planned work. Update
 > it whenever meaningful work is completed.
 >
-> **Last updated:** 28 November 2026\
-> **Current milestone:** Step 1 identity/API authorization are reported verified;
-> Step 2 operational model is implemented pending manual acceptance. Cross-page
-> risk, RAG, and Agentic boundaries are clarified in the current UI, pending
-> manual review; the integrated business decision layer remains planned.
+> **Last updated:** 27 November 2026\
+> **Current milestone:** Initial Agentic workflow and Angular frontend
+> integration implemented and verified; broader Agentic capabilities are next.
 
 ## 1. How to maintain this document
 
@@ -21,10 +19,6 @@ For a complete teammate-to-another-AI handoff, read
 `docs/PROJECT_HANDOVER_FOR_TEAMMATE.md` first. It captures the chat decisions,
 implementation flow, frontend design history, PR review state, deployment
 blockers, and the explicit deployment-approval gate.
-
-For the current endpoint-by-endpoint API contracts, authentication setup,
-request examples, module boundaries, and API workflow map, see
-`docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md`.
 
 ### Update rules
 
@@ -109,26 +103,6 @@ unverified operational decisions.
 
 Generated statements must not be presented as verified facts unless
 supported by source data or a validated calculation.
-
-### Cross-module acceptance gate
-
-Every user-visible decision path must be traceable from the originating
-signal through the operational impact, supplier evidence, deterministic
-recovery evaluation, and human decision. A page or endpoint is not accepted
-as complete merely because it loads or returns JSON. The corresponding UI
-must explain its purpose, show the source/record identifiers it used, expose
-freshness and missing-data states, and provide the next approved workflow
-action. Any value that is unavailable must remain explicitly unavailable; it
-must not be inferred to make the demo look complete.
-
-The minimum connected path is:
-
-`GDELT event/article -> relevance/context -> incident -> operational impact ->
-risk assessment -> supplier-document evidence -> recovery options -> Agentic
-review -> human decision`
-
-This gate applies to future work and must be checked during implementation,
-not only during final manual review.
 
 ## 3. Team and workstream ownership
 
@@ -272,14 +246,14 @@ recorded here**. Track each data pipeline separately.
 Run in PowerShell:
 
 ``` powershell
-Set-Location D:\SupplyShieldAI
-.\run_local_api.ps1
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 ```
 
-The launcher loads the persistent, gitignored root `.env` signing key,
-configures `PYTHONPATH`, and starts the API on port `8001`. Keep the process
-running while using the Angular frontend or Swagger UI. Stop an older API
-process with **Ctrl+C** before launching this one.
+The API process must remain running while requests are made from another
+terminal or Swagger UI.
 
 **Important route prefix:** the document router is registered with
 `/api`. Use `/api/documents/...`, not `/documents/...`.
@@ -569,8 +543,10 @@ evidence and status entries.
 ### Start backend
 
 ``` powershell
-Set-Location D:\SupplyShieldAI
-.\run_local_api.ps1
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 ```
 
 ### Global semantic search
@@ -1036,87 +1012,6 @@ when repeatable evidence exists.
     were returned for its current head.
 -   Detailed platform comparison and preparation checklist:
     `docs/production/DEMO-DEPLOYMENT-OPTIONS.md`.
-
-### 2026-11-28 --- Risk, RAG, and Agentic flow review
-
--   **Status:** Current flow audited; UI corrections implemented; Angular
-    production build passed with existing style-budget warnings; manual review
-    remains pending.
--   Confirmed two distinct product tracks: GDELT incidents correlated against
-    operational supply data, and supplier-document RAG used for recovery
-    policy checks.
--   Confirmed Risk Management currently persists incident-to-operation
-    correlations/evidence but does not assign exposure or severity scores.
--   Confirmed Agentic Control Centre repeats the deterministic recovery
-    evaluation, saves trace/recommendations, and waits for a human decision;
-    it does not currently use risk assessments or multiple LLM agents.
--   Added incident list/detail binding and an explicit Recovery Planning
-    scenario handoff to Agentic Control Centre.
--   Step 2 remains pending manual user acceptance. The GDELT processing
-    controls and cross-track context handoff are now being implemented as a
-    vertical slice; the governed shared business-decision case remains open.
-
-### 2026-11-28 --- Connected workflow vertical slice
-
--   **Status:** Implemented in code; focused backend tests, Angular build
-    confirmation, and populated/empty-state manual review remain required.
--   Added a Global Intelligence pipeline workbench that maps ingest,
-    classification, relevance assessment, article fetching, context analysis,
-    and incident extraction to visible actions, stage counts, statuses, and
-    last-operation results.
--   Added incident context handoff into Risk Management, then Recovery
-    Planning, then Agentic Control Centre. Only persisted identifiers and
-    measured risk fields cross the boundary; scenario quantities remain
-    explicit user inputs and are never invented from an incident.
--   Added evidence coverage and supplier-decision detail so indexed scan
-    counts, invalid/unreadable documents, constraints, required values,
-    source chunks, pages, excerpts, and missing confirmations are visible.
--   Added operational shipment route, transport mode, planned/actual dates,
-    transit days, schedule variance, and route-coverage status to make a
-    recovery recommendation explainable.
--   Remaining gaps are tracked rather than hidden: a shared governed
-    decision-case model, approved exposure/severity/routing rules, live
-    source adapters, and post-approval action-plan execution are not yet
-    claimed complete.
-
-### 2026-11-28 --- GitHub README and teammate entry point refreshed
-
--   Replaced the original audit-only README with a product and demo guide
-    covering the IIT Roorkee purpose, current Angular/FastAPI architecture,
-    connected workflow, screen meanings, local setup, roles, API route groups,
-    data-trust rules, testing, deployment boundaries, and maintenance rules.
--   Linked the README to the handover, roadmap, requirements register, API
-    guide, milestone records, frontend/Agentic records, and deployment
-    assessment so a teammate can continue without the original chat history.
--   Kept the current limitations explicit: stored/local GDELT data, local
-    sample operational data, `UNASSESSED` exposure/severity, deterministic
-    human approval, and no deployment authorization.
-
-### 2026-11-28 --- Login signing diagnosis, local startup fix, and API guide
-
--   **Status:** Persistent local signing configuration and startup launcher
-    implemented; the user must restart the local API and manually retry login.
-    Runtime login has not been confirmed in this workspace.
--   The browser request uses the expected OAuth2 form fields and reaches the
-    correct API/database. The project-root `.env` was absent, and backend
-    settings previously resolved `.env` relative to the process working
-    directory. Setting a key for the user-creation script does not update a
-    separate or already-running API process.
--   Generated a fresh, 64-byte local signing key in the ignored project-root
-    `.env`; its value is not recorded or displayed. Backend settings now load
-    this root file by absolute path. Added `run_local_api.ps1` to load the
-    persisted key, override stale shell values, and start Uvicorn consistently.
--   Token-signing configuration failures map to HTTP 503 with a safe,
-    actionable message rather than an unhandled HTTP 500.
--   Added an endpoint-by-endpoint API guide with request examples, parameter
-    details, role requirements, storage/side-effect boundaries, and the
-    relationship between GDELT, operations, RAG recovery, and Agentic review.
--   The submitted screenshots expose the entered password and the prior JWT
-    signing value; rotate both after troubleshooting. No credentials were
-    added to project files.
--   Static syntax and all 63 OpenAPI route/document entries were checked; no
-    automated test suite or live login was run. User restart and manual
-    sign-in remain required to confirm the local process configuration.
 
 ### 2026-11-08 --- RAG-8 lifecycle hardening and real-data verification
 
