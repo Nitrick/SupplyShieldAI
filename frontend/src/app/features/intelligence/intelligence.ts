@@ -1,6 +1,7 @@
 
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
@@ -8,6 +9,8 @@ import { IntelligenceService } from '../../core/services/intelligence';
 import {
   GdeltEvent,
   GdeltArticle,
+  GdeltIncident,
+  GdeltIncidentDetail,
   ArticleRelevance,
   ArticleRelevanceStatus,
   IncidentSummary,
@@ -15,6 +18,7 @@ import {
   GdeltPipelineActionResult,
   GdeltLiveSourceStatus
 } from '../../core/models/intelligence.models';
+import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
@@ -29,17 +33,29 @@ type GdeltPipelineAction =
   | 'extract'
   | 'extract-batch';
 
+type PipelineDrawerMode = 'operation' | 'live';
+
+interface PipelineResultFact {
+  label: string;
+  value: string;
+}
+
 @Component({
   selector: 'app-intelligence',
   standalone: true,
-  imports: [CommonModule, DatePipe, OperatorBrief],
-  imports: [CommonModule, DatePipe, OperatorBrief],
+  imports: [CommonModule, DatePipe, RouterLink, OperatorBrief],
   templateUrl: './intelligence.html',
   styleUrl: './intelligence.scss',
 })
-export class Intelligence implements OnInit {
-export class Intelligence implements OnInit {
+export class Intelligence implements OnInit, OnDestroy {
   private readonly service = inject(IntelligenceService);
+  private readonly router = inject(Router);
+  private readonly overlayState = inject(OverlayStateService);
+  private readonly overlayOwner = 'intelligence-incident-detail';
+  private readonly pipelineOverlayOwner = 'intelligence-pipeline-result';
+  private listRequestSequence = 0;
+  private detailRequestSequence = 0;
+  private initialPipelineRevealDone = false;
 
   protected readonly activeTab = signal<IntelligenceTab>('events');
   protected readonly loading = signal(false);
@@ -49,14 +65,17 @@ export class Intelligence implements OnInit {
   protected readonly events = signal<GdeltEvent[]>([]);
   protected readonly articles = signal<GdeltArticle[]>([]);
   protected readonly relevanceArticles = signal<ArticleRelevance[]>([]);
+  protected readonly incidents = signal<GdeltIncident[]>([]);
   protected readonly incidentSummary = signal<IncidentSummary | null>(null);
   protected readonly pipelineSummary = signal<GdeltPipelineSummary | null>(null);
   protected readonly liveStatus = signal<GdeltLiveSourceStatus | null>(null);
   protected readonly pipelineLoading = signal(false);
   protected readonly pipelineAction = signal<GdeltPipelineAction | null>(null);
-  protected readonly pipelineNotice = signal<string | null>(null);
   protected readonly pipelineError = signal<string | null>(null);
   protected readonly pipelineResult = signal<GdeltPipelineActionResult | null>(null);
+  protected readonly lastPipelineAction = signal<GdeltPipelineAction | null>(null);
+  protected readonly pipelineDrawerMode = signal<PipelineDrawerMode>('operation');
+  protected readonly pipelineDrawerOpen = signal(false);
   protected readonly fetchLimit = signal(25);
   protected readonly retryFailedFetches = signal(false);
   protected readonly analysisLimit = signal(100);
@@ -116,7 +135,7 @@ export class Intelligence implements OnInit {
       return {
         state: 'loading' as const,
         label: 'Refreshing',
-        detail: 'Reading the selected intelligence stream from the live GDELT API.',
+        detail: 'Reading the selected stream from the configured backend GDELT dataset.',
         nextAction: 'Wait for the current page to load',
         hint: 'Filters and pagination apply to the active stream only.'
       };
@@ -152,8 +171,8 @@ export class Intelligence implements OnInit {
 
     return {
       state: 'ready' as const,
-      label: 'Live stream',
-      detail: `${this.total().toLocaleString('en-IN')} ${streamLabel} available in the current query.`,
+      label: 'Stored dataset',
+      detail: `${this.total().toLocaleString('en-IN')} stored ${streamLabel} available in the current query.`,
       nextAction: this.activeTab() === 'events' ? 'Investigate a signal' : 'Inspect the active records',
       hint: 'Use the stream tabs to move from collection to relevance, then to incident review.'
     };
@@ -175,6 +194,12 @@ export class Intelligence implements OnInit {
         this.pipelineSummary.set(result);
         this.liveStatus.set(result.live ?? null);
         this.pipelineLoading.set(false);
+        if (!this.initialPipelineRevealDone) {
+          this.initialPipelineRevealDone = true;
+          if (result.live?.latest_run) {
+            this.openLiveSnapshot();
+          }
+        }
       },
       error: () => {
         this.pipelineSummary.set(null);
@@ -191,7 +216,6 @@ export class Intelligence implements OnInit {
       return;
     }
 
-    this.pipelineNotice.set(null);
     this.pipelineError.set(null);
     this.pipelineResult.set(null);
 
@@ -252,12 +276,13 @@ export class Intelligence implements OnInit {
       next: result => {
         this.pipelineAction.set(null);
         this.pipelineResult.set(result);
-        this.pipelineNotice.set(this.pipelineSuccessMessage(action));
+        this.lastPipelineAction.set(action);
         this.lastUpdated.set(new Date());
         this.loadPipelineSummary();
         this.loadLiveStatus();
         this.loadIncidentSummary();
         this.loadTab();
+        this.openPipelineResult();
       },
       error: error => {
         this.pipelineAction.set(null);
@@ -285,8 +310,158 @@ export class Intelligence implements OnInit {
     return labels[action];
   }
 
-  protected pipelineSuccessMessage(action: GdeltPipelineAction): string {
-    return `${this.pipelineActionLabel(action)} completed. The stage summary and active records were refreshed.`;
+  protected pipelineDrawerTitle(): string {
+    if (this.pipelineDrawerMode() === 'operation' && this.lastPipelineAction()) {
+      return `${this.pipelineActionLabel(this.lastPipelineAction()!)} completed`;
+    }
+
+    const latest = this.liveStatus()?.latest_run;
+    return latest?.export_timestamp
+      ? `Live source snapshot ${latest.export_timestamp}`
+      : 'Live source snapshot';
+  }
+
+  protected pipelineDrawerSubtitle(): string {
+    if (this.pipelineDrawerMode() === 'operation') {
+      return 'The completed stage is shown with its business meaning and the backend response is available as technical detail.';
+    }
+
+    return 'The persisted GDELT export that downstream pipeline stages use as their auditable source snapshot.';
+  }
+
+  protected pipelineOperationSummary(): string {
+    const facts = this.pipelineResultFacts();
+    if (!facts.length) {
+      return 'Completed; the pipeline summary and active records were refreshed.';
+    }
+
+    return facts
+      .slice(0, 2)
+      .map(fact => `${fact.label}: ${fact.value}`)
+      .join(' · ');
+  }
+
+  protected pipelineResultFacts(): PipelineResultFact[] {
+    const result = this.pipelineResult();
+    if (!result) {
+      return [];
+    }
+
+    const record = result as Record<string, unknown>;
+    const preferredKeys = [
+      'status',
+      'inserted_events',
+      'new_events',
+      'duplicate_events',
+      'malformed_rows',
+      'processed',
+      'classified',
+      'assessed',
+      'fetched',
+      'analyzed',
+      'created',
+      'created_incidents',
+      'incident_count',
+      'total',
+      'eligible',
+      'failed'
+    ];
+    const facts: PipelineResultFact[] = [];
+    const seen = new Set<string>();
+
+    for (const key of preferredKeys) {
+      if (!Object.prototype.hasOwnProperty.call(record, key) || seen.has(key)) {
+        continue;
+      }
+
+      const value = record[key];
+      if (this.isSimplePipelineValue(value)) {
+        facts.push({ label: this.humanizePipelineKey(key), value: this.formatPipelineValue(value) });
+        seen.add(key);
+      }
+    }
+
+    if (facts.length < 4) {
+      for (const [key, value] of Object.entries(record)) {
+        if (seen.has(key) || key === 'message' || !this.isSimplePipelineValue(value)) {
+          continue;
+        }
+
+        facts.push({ label: this.humanizePipelineKey(key), value: this.formatPipelineValue(value) });
+        seen.add(key);
+        if (facts.length === 4) {
+          break;
+        }
+      }
+    }
+
+    if (!facts.length) {
+      const message = record['message'];
+      facts.push({
+        label: 'Outcome',
+        value: typeof message === 'string' && message.trim() ? message : 'Completed response received'
+      });
+    }
+
+    return facts;
+  }
+
+  protected pipelineResultExplanation(): string {
+    switch (this.lastPipelineAction()) {
+      case 'live':
+        return 'Downloaded and persisted one current GDELT 2.0 export. The local snapshot is the auditable input for the later classification, article, context, and incident stages.';
+      case 'ingest':
+        return 'Loaded the configured stored snapshot into the event register. This stage makes records available; it does not classify events or create incidents.';
+      case 'classify':
+        return 'Applied deterministic event rules so potential signals, review candidates, and irrelevant records can be handled separately downstream.';
+      case 'assess':
+        return 'Created article-level relevance assessments. Relevance is an investigation signal, not proof of operational risk or supplier impact.';
+      case 'fetch':
+        return 'Retrieved source article text for eligible records. Fetched content becomes the input to quality and context analysis.';
+      case 'analyze':
+      case 'analyze-targeted':
+        return 'Evaluated fetched article context using the configured quality and context rules. Only eligible analyzed context can proceed to incident extraction.';
+      case 'extract':
+      case 'extract-batch':
+        return 'Converted eligible analyzed article context into persisted incident evidence for Risk Management. The extracted record still needs operational evidence before it is treated as a confirmed disruption.';
+      default:
+        return 'The selected pipeline stage completed and its downstream views were refreshed.';
+    }
+  }
+
+  protected openPipelineResult(): void {
+    this.pipelineDrawerMode.set('operation');
+    this.pipelineDrawerOpen.set(true);
+    this.overlayState.lock(this.pipelineOverlayOwner);
+  }
+
+  protected openLiveSnapshot(): void {
+    this.pipelineDrawerMode.set('live');
+    this.pipelineDrawerOpen.set(true);
+    this.overlayState.lock(this.pipelineOverlayOwner);
+  }
+
+  protected closePipelineResult(): void {
+    this.pipelineDrawerOpen.set(false);
+    this.overlayState.unlock(this.pipelineOverlayOwner);
+  }
+
+  private isSimplePipelineValue(value: unknown): value is string | number | boolean {
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+  }
+
+  private formatPipelineValue(value: string | number | boolean): string {
+    if (typeof value === 'number') {
+      return value.toLocaleString('en-IN');
+    }
+
+    return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : value;
+  }
+
+  private humanizePipelineKey(key: string): string {
+    return key
+      .replaceAll('_', ' ')
+      .replace(/\b\w/g, character => character.toUpperCase());
   }
 
   protected pipelineCount(
@@ -376,6 +551,7 @@ export class Intelligence implements OnInit {
 
 
   protected loadTab(tab: IntelligenceTab = this.activeTab()): void {
+    const requestSequence = ++this.listRequestSequence;
     this.loading.set(true);
     this.error.set(null);
 
@@ -395,8 +571,8 @@ export class Intelligence implements OnInit {
           result => {
             this.total.set(result.total);
             this.events.set(result.events);
-          }
-          }
+          },
+          requestSequence
         );
         break;
 
@@ -410,8 +586,8 @@ export class Intelligence implements OnInit {
           result => {
             this.total.set(result.total);
             this.articles.set(result.articles);
-          }
-          }
+          },
+          requestSequence
         );
         break;
 
@@ -426,8 +602,8 @@ export class Intelligence implements OnInit {
           result => {
             this.total.set(result.total);
             this.relevanceArticles.set(result.articles);
-          }
-          }
+          },
+          requestSequence
         );
         break;
 
@@ -439,8 +615,9 @@ export class Intelligence implements OnInit {
           }),
           result => {
             this.total.set(result.total);
-          }
-          }
+            this.incidents.set(result.incidents);
+          },
+          requestSequence
         );
         break;
     }
@@ -448,21 +625,25 @@ export class Intelligence implements OnInit {
 
   private loadRequest<T>(
     request: Observable<T>,
-    onSuccess: (result: T) => void
+    onSuccess: (result: T) => void,
+    requestSequence: number
   ): void {
     request.pipe(
       catchError(() => {
-        this.error.set(
-          'Unable to load this intelligence data. Please try again.'
-        );
-        this.error.set(
-          'Unable to load this intelligence data. Please try again.'
-        );
+        if (requestSequence === this.listRequestSequence) {
+          this.error.set(
+            'Unable to load this intelligence data. Please try again.'
+          );
+        }
         return of(null);
       }),
-      finalize(() => this.loading.set(false))
+      finalize(() => {
+        if (requestSequence === this.listRequestSequence) {
+          this.loading.set(false);
+        }
+      })
     ).subscribe(result => {
-      if (result !== null) {
+      if (result !== null && requestSequence === this.listRequestSequence) {
         onSuccess(result);
         this.lastUpdated.set(new Date());
       }
@@ -475,6 +656,43 @@ export class Intelligence implements OnInit {
       next: result => this.incidentSummary.set(result),
       error: () => this.incidentSummary.set(null)
     });
+  }
+
+  protected inspectIncident(incident: GdeltIncident): void {
+    const requestSequence = ++this.detailRequestSequence;
+    this.selectedIncident.set(null);
+    this.incidentDetailError.set(null);
+    this.incidentDetailLoading.set(true);
+    this.incidentDrawerOpen.set(true);
+    this.overlayState.lock(this.overlayOwner);
+
+    this.service.getIncident(incident.incident_id).subscribe({
+      next: result => {
+        if (requestSequence !== this.detailRequestSequence) {
+          return;
+        }
+        this.selectedIncident.set(result);
+        this.incidentDetailLoading.set(false);
+      },
+      error: () => {
+        if (requestSequence !== this.detailRequestSequence) {
+          return;
+        }
+        this.incidentDetailError.set(
+          'Unable to load the incident details. Refresh the incident list and try again.'
+        );
+        this.incidentDetailLoading.set(false);
+      }
+    });
+  }
+
+  protected closeIncident(): void {
+    this.detailRequestSequence += 1;
+    this.incidentDrawerOpen.set(false);
+    this.incidentDetailLoading.set(false);
+    this.incidentDetailError.set(null);
+    this.selectedIncident.set(null);
+    this.overlayState.unlock(this.overlayOwner);
   }
 
   protected applyFilters(): void {
@@ -517,5 +735,19 @@ export class Intelligence implements OnInit {
     }
 
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  protected openRiskManagement(incidentId: string): void {
+    this.closeIncident();
+    void this.router.navigate(['/risk-management'], {
+      state: { incidentId }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.listRequestSequence += 1;
+    this.detailRequestSequence += 1;
+    this.overlayState.unlock(this.overlayOwner);
+    this.overlayState.unlock(this.pipelineOverlayOwner);
   }
 }

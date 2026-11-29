@@ -79,6 +79,7 @@ additional failure-policy decision.
 | FE-006 | Show Global Intelligence geographic coverage only from actual returned event data and clearly distinguish signals from confirmed risk. | VERIFIED | Frontend integration record; typed GDELT event model and build/tests |
 | FE-007 | Keep shared controls, fields, tables, statuses, metric cards, notices, drawers, modals, and file controls visually consistent with the approved dark enterprise theme across every implemented route. | VERIFIED | Frontend integration record; shared style contract; Angular build/tests |
 | FE-008 | Bind the persisted GDELT incident list and incident detail/evidence response in Global Intelligence; do not present a hard-coded empty state. | IN VERIFICATION | Typed list/detail API bindings and drawer implemented; Angular production build passed; manual populated/empty-state review pending |
+| FE-009 | Preserve the main-branch dark layout and typed data contracts when the ResearchCopilot branch is merged, including right-aligned pipeline actions, parallel operational metrics, readable evidence drawers, and complete risk/recovery handoffs. | VERIFIED | Restored main-branch workflow styles/templates, operational shipment model fields, and Agentic drawer sizing; 511 backend tests, 4 frontend tests, and production build passed |
 
 ## Cross-module workflow requirements
 
@@ -114,6 +115,7 @@ not mistaken for complete production authorization.
 | LIVE-002 | Keep live-source ingestion bounded and auditable: no background crawler, no article execution during event ingest, safe archive limits, and provider attribution. | VERIFIED | `GdeltLiveIngestionService`; safety/provenance tests; GDELT manifest and export metadata stored per run |
 | DEC-001 | Produce explainable business outputs for exposure, impact, mitigation, routing, and five/ten-day recovery scenarios from authoritative data. | IN PROGRESS — correlation bridge only | Incident impact validation and incident-to-asset evidence are visible; approved exposure/severity/routing policy and complete decision case remain open |
 | AI-001 | Add advanced local AI assistance only after deterministic operational and decision layers are verified; AI must not replace business-rule authority. | DEFERRED | LangChain/LangGraph intentionally paused by user |
+| AI-002 | Provide an authenticated, evidence-grounded Research Copilot that can cite indexed supplier documents and optional GDELT public metadata while keeping provider credentials protected and deterministic decisions authoritative. | IMPLEMENTED — provider/manual verification pending | `docs/features/RESEARCH-COPILOT.md`; `/api/research/chat`; encrypted provider configuration routes; focused unit coverage |
 | DEMO-001 | Prepare a reproducible IIT Roorkee demonstration on Streamlit using the existing business/API logic, no new paid service, clear sample/historical data labels, and the appropriate login boundary. | IN VERIFICATION | [Demo deployment assessment](../production/DEMO-DEPLOYMENT-OPTIONS.md); Streamlit target confirmed; UI/API integration and data hosting pending |
 
 ## Requirement change log
@@ -272,3 +274,48 @@ not mistaken for complete production authorization.
   policy text.
 - `compileall` was separately blocked by pre-existing `.pyc` permission
   errors and is not recorded as a product failure.
+
+### 2026-11-29 — Research Copilot merge repair and provider contract
+
+- Repaired the post-merge frontend regressions without removing the new
+  Research Copilot route: the complete Global Intelligence, Risk Management,
+  Recovery Planning, and Agentic workflow versions are restored.
+- Added authenticated provider configuration resolution so a saved per-user
+  provider/model is reused by chat, while one-request personal keys remain
+  ephemeral.
+- Added persistent Fernet-key startup configuration and actionable `503`
+  responses for missing/invalid provider-encryption setup.
+- Documented the supported workspace/OpenRouter/OpenAI/Anthropic providers,
+  model defaults, GDELT metadata boundary, source citation contract, and
+  manual verification sequence in the feature record and API guide.
+- The co-pilot is an optional explanation/research layer. It does not replace
+  deterministic risk/recovery rules and it does not execute external actions.
+
+### 2026-11-29 — Post-merge visual and data-contract repair
+
+- Restored the main-branch Global Intelligence, Agentic, Risk, Recovery, and
+  Operational Supply Chain visual/workflow contracts that were overwritten by
+  older merge versions.
+- Added the missing operational shipment typings required by the restored
+  route/mode/date/transit table and widened the Agentic trace drawer for
+  evidence-heavy review.
+- Made the legacy recovery simulator import lazy so the recovery router can be
+  imported safely from the backend test/deployment entry point.
+- Verification: 511 backend tests passed, 4 frontend tests passed, and the
+  Angular production build passed. Browser-level populated-data validation is
+  still required on the supported 8001 API process.
+
+### 2026-11-29 — Result drawer and collapsed decision review
+
+- Global Intelligence now presents completed pipeline actions and the live
+  GDELT source snapshot through one consistent, closable detail drawer. The
+  main workbench shows only a meaningful status summary; technical JSON is
+  available on demand for maintenance and debugging.
+- Agentic Control Centre supplier and delivery-mode decisions are collapsed by
+  default and expand per supplier/mode, preserving evidence references,
+  constraints, and follow-up requirements without overwhelming the trace.
+- This is a presentation and reviewability improvement only: pipeline APIs,
+  deterministic recovery rules, evidence values, and approval boundaries are
+  unchanged.
+- Verification: Angular production build passed without component-style budget
+  warnings; populated browser review is still required.

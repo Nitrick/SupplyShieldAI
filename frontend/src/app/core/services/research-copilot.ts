@@ -13,10 +13,25 @@ export interface AIProviderConfig {
   model?: string;
 }
 
+export interface SavedAIProviderConfig {
+  provider: AIProvider;
+  model: string;
+  has_api_key: boolean;
+  masked_api_key: string | null;
+  updated_at: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ResearchCopilotService {
   private readonly http = inject(HttpClient);
   private readonly endpoint = `${API_BASE_URL}/research/chat`;
+  private readonly providerConfigEndpoint = `${API_BASE_URL}/ai/provider-config`;
+
+  getProviderConfig(): Observable<SavedAIProviderConfig> {
+    return this.http.get<SavedAIProviderConfig>(
+      this.providerConfigEndpoint
+    );
+  }
 
   chat(
     message: string,

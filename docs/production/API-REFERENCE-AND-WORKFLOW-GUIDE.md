@@ -2,7 +2,7 @@
 
 **Last reviewed:** 2026-11-29
 **API version:** application version `1.0.0`  
-**Scope:** 65 application routes currently registered in `backend/app/main.py`.
+**Scope:** 66 application routes currently registered in `backend/app/main.py`.
 
 This guide describes the current FastAPI implementation. It is intended for
 frontend developers, API consumers, testers, and teammates maintaining the
@@ -26,12 +26,13 @@ The Angular client uses `http://127.0.0.1:8001/api` in
 
 ### Start or restart the API with authentication configured
 
-The project now has a root `.env` file, ignored by Git, with a newly generated
-local signing key. The repository settings load that file by absolute project
-root path, independent of the API process's working directory. The startup
-script reads the persisted value, overrides any stale value inherited from a
-different shell, and starts the backend. If the key is absent or too short, it
-creates and persists a new random key before starting.
+The project has a root `.env` file, ignored by Git, with a local JWT signing
+key and a persistent Fernet key for encrypted AI provider credentials. The
+repository settings load backend configuration by absolute project path, and
+the startup script overrides stale values inherited from another shell. If
+either key is absent or invalid, it creates and persists a new random value
+before starting. The script also accepts `-InitializeOnly` when the keys need
+to be created without starting Uvicorn.
 
 Stop the existing API with **Ctrl+C** in its terminal, open PowerShell, and
 run:
@@ -311,6 +312,29 @@ Filter values are applied to stored assessment fields. Use values returned by
 the API for `entity_type`, `risk_severity`, and `assessment_status`; this route
 does not currently publish a fixed enumeration for them.
 
+### Research Copilot and AI provider configuration
+
+| Method and path | Access | Parameters | Purpose and example request |
+| --- | --- | --- | --- |
+| `GET /api/ai/provider-config` | Bearer | None | Read the authenticated user's provider/model and masked-key state. The credential itself is never returned. `GET /api/ai/provider-config` |
+| `PUT /api/ai/provider-config` | Bearer | JSON `provider` (`workspace`, `openrouter`, `openai`, or `anthropic`), required `model`, optional `api_key` | Save the provider/model. A personal key is encrypted with the persistent `PLATFORM_CONFIG_ENCRYPTION_KEY`; workspace configuration uses the backend OpenRouter environment. `PUT /api/ai/provider-config` with `{"provider":"openrouter","model":"openai/gpt-4o-mini","api_key":"<private-key>"}` |
+| `POST /api/ai/provider-config/test` | Bearer | Same provider/model/key body as the save route | Test provider access without saving the configuration. `POST /api/ai/provider-config/test` with the Section 5 body |
+| `POST /api/research/chat` | Bearer | JSON `message` (2–8000), optional `history` (max 20), booleans `use_uploaded_data` and `use_public_research`, `provider`, optional `model`, optional `api_key` | Retrieve up to six indexed document chunks and/or bounded GDELT public metadata, then ask the selected model for an evidence-grounded answer. `POST /api/research/chat` with the Section 5 body |
+
+`workspace` resolves to the saved user's workspace setting or the process
+environment `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (default
+`openai/gpt-4o-mini`). `openrouter`, `openai`, and `anthropic` use a saved
+encrypted user key or an explicitly supplied one-request key. Personal keys
+are never returned to the frontend. A missing/invalid provider-encryption key
+returns `503`; an upstream provider/network/model failure also returns `503`.
+
+Research responses contain `answer`, `model`, `sources`, and
+`research_status`. Uploaded-document sources are internal `[I#]` evidence and
+public GDELT metadata sources are `[P#]` evidence. GDELT results do not prove
+that the full article was read. Research Copilot is explanatory only: it does
+not write risk/recovery/operations records or bypass deterministic business
+rules and human approval.
+
 ### Recovery planning and Agentic review
 
 | Method and path | Access | Parameters | Purpose and example request |
@@ -439,6 +463,26 @@ contains chunk ID, document ID, filename, optional page number, source text,
 distance and similarity; preserve the source identifiers when displaying or
 using retrieved evidence.
 
+### Ask Research Copilot using the workspace configuration
+
+```json
+{
+  "message": "Compare the supplier policy evidence with current public signals for industrial steel.",
+  "history": [],
+  "use_uploaded_data": true,
+  "use_public_research": true,
+  "provider": "workspace",
+  "model": null,
+  "api_key": null
+}
+```
+
+The answer should include citations such as `[I1]` for an indexed supplier
+document and `[P1]` for public GDELT metadata. If either source cannot be
+retrieved, the response includes a `research_status` value such as
+`no_indexed_matches`, `no_results`, or `unavailable`; it must not imply that
+the missing source was searched successfully.
+
 ## 6. Data and side-effect boundaries
 
 | API area | Primary store/source | What a write/action does | What it does not do |
@@ -450,6 +494,7 @@ using retrieved evidence.
 | Incident risk | GDELT incidents plus operational model and GDELT SQLite persistence | Saves incident/entity correlation assessment records. | Does not yet provide a validated probabilistic risk/exposure model. |
 | Recovery | Indexed supplier evidence and deterministic recovery policy | Compares scenario constraints with explicit supplier evidence. | Similarity does not decide feasibility; missing facts are not inferred. |
 | Agentic | Dedicated local AgentRun SQLite repository | Persists the workflow trace and human decision. | Does not execute external supplier, purchasing, stock, dispatch, or routing actions. |
+| Research Copilot | Indexed document repository, GDELT DOC metadata, selected model provider | Produces a cited explanation/research response with source status. | Does not decide risk/recovery, write business records, or execute external actions. |
 
 ## 7. Route-to-UI mapping
 
@@ -465,6 +510,7 @@ using retrieved evidence.
 | Recovery Planning | `/api/recovery/strategies`, `/api/recovery/evaluate`, plus `/api/operations/*` context |
 | Operational Supply Chain | `/api/operations/*` |
 | Agentic Control Centre | `/api/agentic/runs*`, backed by `/api/recovery/evaluate` |
+| Research Copilot | `/api/research/chat`, with `/api/ai/provider-config*` for saved provider settings |
 
 The route-to-UI table describes current API relationships. Global Intelligence
 now has visible controls for the live sync and each processing action; extraction

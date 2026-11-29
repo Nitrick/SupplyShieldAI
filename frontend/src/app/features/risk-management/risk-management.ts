@@ -7,9 +7,9 @@ import {
   signal
 } from '@angular/core';
 
-import { DatePipe, JsonPipe, NgClass } from '@angular/common';
-import { DatePipe, JsonPipe, NgClass } from '@angular/common';
+import { CommonModule, DatePipe, JsonPipe, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
 
 import {
   AssessmentStatus,
@@ -31,14 +31,15 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 @Component({
   selector: 'app-risk-management',
   standalone: true,
-  imports: [DatePipe, JsonPipe, OperatorBrief],
-  imports: [DatePipe, JsonPipe, OperatorBrief],
+  imports: [CommonModule, DatePipe, JsonPipe, RouterLink, OperatorBrief],
   templateUrl: './risk-management.html',
   styleUrl: './risk-management.scss'
 })
 export class RiskManagement implements OnInit, OnDestroy {
   private readonly service = inject(IncidentRiskAssessmentService);
   private readonly summaryService = inject(IncidentRiskService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'risk-management-detail';
 
@@ -59,6 +60,7 @@ export class RiskManagement implements OnInit, OnDestroy {
 
   protected readonly selectedStatus =
     signal<AssessmentStatusFilter>('ALL');
+  protected readonly incidentFilter = signal<string | null>(null);
 
   protected readonly totalReturned = signal(0);
 
@@ -105,8 +107,7 @@ export class RiskManagement implements OnInit, OnDestroy {
         label: 'No saved assessments',
         detail: 'The register is available, but no persisted assessment records match the current filter.',
         nextAction: 'Run an assessment',
-        hint: 'Use the execution form when persisted incidents are ready to be assessed.'
-        hint: 'Use the execution form when persisted incidents are ready to be assessed.'
+        hint: 'Check that incidents have been extracted in Global Intelligence, then run correlation against the operational model.'
       };
     }
 
@@ -115,8 +116,7 @@ export class RiskManagement implements OnInit, OnDestroy {
       label: this.reviewRequiredCount() > 0 ? 'Review attention' : 'Assessed',
       detail: `${this.totalReturned().toLocaleString('en-IN')} persisted assessment${this.totalReturned() === 1 ? '' : 's'} are available for inspection.`,
       nextAction: this.reviewRequiredCount() > 0 ? 'Inspect review-required records' : 'Inspect an assessment record',
-      hint: 'Open a record to trace its evidence, correlation, severity, and persisted decision reason.'
-      hint: 'Open a record to trace its evidence, correlation, severity, and persisted decision reason.'
+      hint: 'Open a record to trace the incident, matched operational entities, evidence, and review status.'
     };
   });
 
@@ -139,6 +139,10 @@ export class RiskManagement implements OnInit, OnDestroy {
   protected readonly maxInventoryAgeDays = signal<number | null>(null);
 
   ngOnInit(): void {
+    const state = this.location.getState() as { incidentId?: string };
+    if (state?.incidentId?.trim()) {
+      this.incidentFilter.set(state.incidentId.trim());
+    }
     this.loadAssessments();
   }
 
@@ -150,8 +154,7 @@ export class RiskManagement implements OnInit, OnDestroy {
     const status: AssessmentStatus | null =
       filter === 'ALL' ? null : filter;
 
-    this.service.getAssessments(status).subscribe({
-    this.service.getAssessments(status).subscribe({
+    this.service.getAssessments(status, 100, 0, this.incidentFilter()).subscribe({
       next: response => {
         const records = response.assessments ?? [];
 

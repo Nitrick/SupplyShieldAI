@@ -73,6 +73,15 @@
         <span class="inspect-hint">Open supplier details →</span>
       </button>
     </div>
+
+    <section class="governed-handoff">
+      <div>
+        <span class="eyebrow">OPTIONAL GOVERNED REVIEW</span>
+        <h2>Save this scenario as a reviewable proposal</h2>
+        <p>Agentic Control Centre carries these scenario values forward, repeats the deterministic supplier-evidence evaluation, saves a trace, and pauses for human approval. Risk Management results are not part of that run yet.</p>
+      </div>
+      <button type="button" class="primary-button" (click)="openInAgenticControlCentre()">Continue to Agentic Control Centre</button>
+    </section>
   </ng-container>
 
   <div class="ss-detail-overlay" *ngIf="supplierDrawerOpen" role="presentation"

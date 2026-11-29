@@ -257,14 +257,6 @@ uvicorn app.main:app --app-dir backend --reload
 
 The API process must remain running while requests are made from another
 terminal or Swagger UI.
-cd D:\SupplyShieldAI
-.\.venv\Scripts\Activate.ps1
-$env:PYTHONPATH = "$PWD\backend;$PWD"
-uvicorn app.main:app --app-dir backend --reload
-```
-
-The API process must remain running while requests are made from another
-terminal or Swagger UI.
 
 **Important route prefix:** the document router is registered with
 `/api`. Use `/api/documents/...`, not `/documents/...`.
@@ -554,10 +546,6 @@ evidence and status entries.
 ### Start backend
 
 ``` powershell
-cd D:\SupplyShieldAI
-.\.venv\Scripts\Activate.ps1
-$env:PYTHONPATH = "$PWD\backend;$PWD"
-uvicorn app.main:app --app-dir backend --reload
 cd D:\SupplyShieldAI
 .\.venv\Scripts\Activate.ps1
 $env:PYTHONPATH = "$PWD\backend;$PWD"
@@ -1054,6 +1042,42 @@ when repeatable evidence exists.
     policy, a shared governed decision case, complete route/date recovery
     recommendations, post-approval action execution, and manual acceptance.
 
+### 2026-11-29 --- ResearchCopilot merge visual and contract repair
+
+-   **Status:** Implemented and automated verification passed; populated
+    browser review remains a manual gate.
+-   Restored the main-branch Global Intelligence pipeline layout, Agentic
+    evidence/decision styling, Risk Management and Recovery Planning handoff
+    markup, and parallel Operational Supply Chain metrics after the merge had
+    accepted older overlapping files.
+-   Kept the Research Copilot route/provider configuration and repaired the
+    operational shipment model so route, mode, dates, transit, and schedule
+    fields compile against the restored table contract.
+-   Widened the Agentic evidence drawer to 1120px on desktop and adjusted the
+    component-style budget to reflect the approved dark multi-surface UI.
+-   Made the legacy recovery simulator import lazy so importing the recovery
+    router does not require the repository-root `pipelines` package on the
+    Python path.
+-   Verification: 511 backend tests passed, 4 frontend tests passed, and
+    `npm run build` completed successfully. The supported local frontend/API
+    contract remains frontend proxy → `127.0.0.1:8001`.
+
+### 2026-11-29 --- Pipeline result drawer and decision disclosure pass
+
+-   Replaced the casual inline Global Intelligence success/raw-JSON/provenance
+    presentation with a consistent operation status bar and a closable wide
+    result drawer. The drawer explains the completed stage, surfaces useful
+    counters, and keeps technical JSON behind an explicit disclosure.
+-   The latest persisted live GDELT snapshot is opened in that same drawer on
+    the first Intelligence load, while the status bar remains available for
+    reopening it without re-running the pipeline.
+-   Supplier and delivery-mode decisions in Agentic Control Centre now use
+    closed-by-default disclosure panels. This preserves the existing evidence
+    and JSON data while making review intentional and keeping the trace layout
+    stable.
+-   Angular production build passed without component-style budget warnings;
+    populated browser interaction remains a manual acceptance item.
+
 ### 2026-11-28 --- Risk, RAG, and Agentic flow review
 
 -   **Status:** Current flow audited; UI corrections implemented; Angular
@@ -1189,7 +1213,34 @@ dates or details.
 
 ------------------------------------------------------------------------
 
+## 14. 2026-11-29 — Research Copilot merge repair
+
+The `ResearchCopilot` branch was merged with its mainline history. Older
+versions of the Intelligence, Risk Management, Recovery Planning, and Agentic
+files had been accepted into the merge result, which caused duplicate code,
+malformed expressions, missing state, and a failed production build. The
+complete workflow versions were restored while the new co-pilot route and
+provider configuration were retained.
+
+The co-pilot contract is intentionally bounded:
+
+- indexed supplier documents are optional internal evidence;
+- GDELT public research is optional bounded article metadata, not an implicit
+  full-article crawler;
+- supported providers are workspace OpenRouter, personal OpenRouter, OpenAI,
+  and Anthropic;
+- saved personal credentials are encrypted with a persistent Fernet key, and
+  one-request keys are not written to browser storage;
+- answers cite internal `[I#]` and public `[P#]` sources, while deterministic
+  risk/recovery rules and human approval remain authoritative.
+
+See `docs/features/RESEARCH-COPILOT.md` for the feature contract and
+`docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md` for route examples.
+Automated verification after the merge repair is `511` backend tests, `4`
+frontend tests, and a successful Angular production build; provider/network
+and populated-browser checks remain manual.
+
 **Source-of-truth note:** This document captures the project facts and
-verification evidence available as of 8 November 2026. It is a living
+verification evidence available as of 29 November 2026. It is a living
 record, not a substitute for checking the current Git repository,
 runtime configuration, or test output.

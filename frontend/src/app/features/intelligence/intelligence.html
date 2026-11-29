@@ -15,8 +15,7 @@
 
   <app-operator-brief
     eyebrow="INTELLIGENCE STREAM STATUS"
-    purpose="Move from external signal collection to evidence-backed investigation."
-    purpose="Move from external signal collection to evidence-backed investigation."
+    purpose="Review stored external signals, then inspect extracted incident evidence."
     [state]="operatorState().state"
     [stateLabel]="operatorState().label"
     [stateDetail]="operatorState().detail"
@@ -155,23 +154,24 @@
     @if (pipelineError()) {
       <div class="pipeline-message error-state" role="alert">{{ pipelineError() }}</div>
     }
-    @if (pipelineNotice()) {
-      <div class="pipeline-message success-state" role="status">{{ pipelineNotice() }}</div>
+    @if (pipelineResult()) {
+      <div class="pipeline-operation-bar" role="status">
+        <div class="pipeline-operation-copy">
+          <span class="section-eyebrow">LATEST OPERATION</span>
+          <strong>{{ pipelineDrawerTitle() }}</strong>
+          <span>{{ pipelineOperationSummary() }}</span>
+        </div>
+        <button class="clear-button" type="button" (click)="openPipelineResult()">View operation details</button>
+      </div>
     }
-    @if (pipelineResult(); as result) {
-      <details class="pipeline-result">
-        <summary>Show last operation result</summary>
-        <pre>{{ result | json }}</pre>
-      </details>
-    }
-    @if (liveStatus()?.latest_run; as liveRun) {
-      <div class="pipeline-provenance">
-        <strong>Last live source snapshot:</strong>
-        {{ liveRun.export_timestamp || 'Unknown export slot' }} ·
-        {{ liveRun.status }} · fetched {{ liveRun.fetched_at | date:'dd MMM yyyy, HH:mm:ss' }}
-        <span *ngIf="liveRun.ingestion as ingestion">
-          · {{ ingestion.inserted_events || 0 }} new events · {{ ingestion.malformed_rows || 0 }} rejected rows
-        </span>
+    @if (!pipelineResult() && liveStatus()?.latest_run) {
+      <div class="pipeline-operation-bar pipeline-operation-bar--snapshot" role="status">
+        <div class="pipeline-operation-copy">
+          <span class="section-eyebrow">AUDITABLE SOURCE SNAPSHOT</span>
+          <strong>Live GDELT snapshot available</strong>
+          <span>{{ liveStatus()?.latest_run?.export_timestamp || 'Export slot unavailable' }} · {{ liveStatus()?.latest_run?.status || 'Status unavailable' }}</span>
+        </div>
+        <button class="clear-button" type="button" (click)="openLiveSnapshot()">View source details</button>
       </div>
     }
   </section>
@@ -514,8 +514,7 @@
           Showing {{ total() === 0 ? 0 : offset() + 1 }}–{{ offset() + (
             activeTab() === 'events' ? events().length :
             activeTab() === 'articles' ? articles().length :
-            activeTab() === 'relevance' ? relevanceArticles().length : 0
-            activeTab() === 'relevance' ? relevanceArticles().length : 0
+            activeTab() === 'relevance' ? relevanceArticles().length : incidents().length
           ) }} of {{ total().toLocaleString('en-IN') }}
         </span>
 
@@ -529,6 +528,91 @@
       </div>
     }
   </section>
+
+  <div class="ss-detail-overlay" *ngIf="pipelineDrawerOpen()" role="presentation"
+       (click)="closePipelineResult()" (keydown.escape)="closePipelineResult()">
+    <section class="ss-detail-drawer ss-detail-drawer--wide pipeline-result-drawer"
+             role="dialog" aria-modal="true" aria-label="GDELT pipeline result"
+             (click)="$event.stopPropagation()">
+      <header class="ss-detail-drawer__header">
+        <div>
+          <span class="eyebrow">{{ pipelineDrawerMode() === 'operation' ? 'PIPELINE OPERATION RESULT' : 'LIVE SOURCE SNAPSHOT' }}</span>
+          <h2>{{ pipelineDrawerTitle() }}</h2>
+          <p>{{ pipelineDrawerSubtitle() }}</p>
+        </div>
+        <button class="ss-detail-close" type="button" (click)="closePipelineResult()">Close ×</button>
+      </header>
+
+      <div class="ss-detail-drawer__body pipeline-result-drawer__body">
+        @if (pipelineDrawerMode() === 'operation') {
+          @if (pipelineResult(); as result) {
+            <div class="pipeline-result-facts">
+              @for (fact of pipelineResultFacts(); track fact.label) {
+                <div>
+                  <span>{{ fact.label }}</span>
+                  <strong>{{ fact.value }}</strong>
+                </div>
+              }
+            </div>
+
+            <section class="pipeline-result-explanation">
+              <span class="section-eyebrow">WHAT THIS STAGE DID</span>
+              <p>{{ pipelineResultExplanation() }}</p>
+            </section>
+
+            <details class="pipeline-technical-details">
+              <summary>Technical response</summary>
+              <pre>{{ result | json }}</pre>
+            </details>
+          } @else {
+            <div class="empty-state"><strong>No operation response is available.</strong><p>Run a pipeline action to create an auditable result.</p></div>
+          }
+        } @else {
+          @if (liveStatus()?.latest_run; as liveRun) {
+            <div class="pipeline-result-facts">
+              <div><span>Export slot</span><strong>{{ liveRun.export_timestamp || 'Not recorded' }}</strong></div>
+              <div><span>Run status</span><strong>{{ liveRun.status || 'Not recorded' }}</strong></div>
+              <div><span>Fetched at</span><strong>{{ liveRun.fetched_at | date:'dd MMM yyyy, HH:mm:ss' }}</strong></div>
+              <div><span>Record format</span><strong>{{ liveRun.record_format || 'GDELT export' }}</strong></div>
+            </div>
+
+            <section class="pipeline-result-explanation">
+              <span class="section-eyebrow">WHY THIS SNAPSHOT MATTERS</span>
+              <p>This local snapshot is the common source for the pipeline. It lets the team reproduce a demo run and trace which events were classified, which articles were assessed, and which incidents were extracted from the same source window.</p>
+            </section>
+
+            @if (liveRun.ingestion; as ingestion) {
+              <section class="pipeline-ingestion-detail">
+                <div class="pipeline-detail-heading">
+                  <div>
+                    <span class="section-eyebrow">INGESTION OUTCOME</span>
+                    <h3>Records persisted from this export</h3>
+                  </div>
+                  <span class="pipeline-status-chip">{{ liveRun.status }}</span>
+                </div>
+                <div class="pipeline-result-facts pipeline-result-facts--compact">
+                  <div><span>New events</span><strong>{{ ingestion.inserted_events || 0 }}</strong></div>
+                  <div><span>Duplicates</span><strong>{{ ingestion.duplicate_events || 0 }}</strong></div>
+                  <div><span>Rejected rows</span><strong>{{ ingestion.malformed_rows || 0 }}</strong></div>
+                </div>
+              </section>
+            }
+
+            @if (liveRun.error_message) {
+              <div class="pipeline-message error-state" role="alert">{{ liveRun.error_message }}</div>
+            }
+
+            <details class="pipeline-technical-details">
+              <summary>Technical snapshot response</summary>
+              <pre>{{ liveRun | json }}</pre>
+            </details>
+          } @else {
+            <div class="empty-state"><strong>No live snapshot is available.</strong><p>Use Sync live export to create the first auditable source snapshot.</p></div>
+          }
+        }
+      </div>
+    </section>
+  </div>
 
   <div class="ss-detail-overlay" *ngIf="incidentDrawerOpen()" role="presentation"
        (click)="closeIncident()" (keydown.escape)="closeIncident()">

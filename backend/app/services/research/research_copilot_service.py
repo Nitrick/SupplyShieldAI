@@ -1,10 +1,14 @@
 
-import os
+import logging
 from typing import Any
 
 import httpx
 
+from app.core.config import settings
 from app.services.rag.retrieval_service import RetrievalService
+
+
+logger = logging.getLogger(__name__)
 
 
 class ResearchCopilotService:
@@ -17,16 +21,18 @@ class ResearchCopilotService:
 
     def __init__(self, retrieval_service: RetrievalService | None = None):
         self.retrieval_service = retrieval_service or RetrievalService()
-        self.api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
-        self.model = os.getenv(
-            "OPENROUTER_MODEL", "openai/gpt-4o-mini"
-        ).strip()
-        self.site_url = os.getenv(
-            "OPENROUTER_SITE_URL", "http://localhost:4200"
+        workspace_key = settings.openrouter_api_key
+        self.api_key = (
+            workspace_key.get_secret_value().strip()
+            if workspace_key is not None
+            else ""
         )
-        self.app_name = os.getenv(
-            "OPENROUTER_APP_NAME", "SupplyShield AI Research Copilot"
+        self.model = (
+            settings.openrouter_model.strip()
+            or "openai/gpt-4o-mini"
         )
+        self.site_url = settings.openrouter_site_url
+        self.app_name = settings.openrouter_app_name
 
     async def _public_articles(self, query: str) -> list[dict[str, Any]]:
         params = {
@@ -87,7 +93,7 @@ class ResearchCopilotService:
                     "HTTP-Referer": self.site_url,
                     "X-Title": self.app_name,
                 },
-                requested_model or self.model,
+                (requested_model or self.model).strip(),
             )
 
         if not api_key or not api_key.strip():
@@ -104,7 +110,7 @@ class ResearchCopilotService:
                     "HTTP-Referer": self.site_url,
                     "X-Title": self.app_name,
                 },
-                requested_model or self.model,
+                (requested_model or self.model).strip(),
             )
 
         if provider == "openai":
@@ -114,7 +120,7 @@ class ResearchCopilotService:
                     "Authorization": f"Bearer {api_key.strip()}",
                     "Content-Type": "application/json",
                 },
-                requested_model or "gpt-4o-mini",
+                (requested_model or "gpt-4o-mini").strip(),
             )
 
         if provider == "anthropic":
@@ -130,7 +136,7 @@ class ResearchCopilotService:
                     "anthropic-version": "2023-06-01",
                     "Content-Type": "application/json",
                 },
-                requested_model,
+                requested_model.strip(),
             )
 
         raise RuntimeError("Unsupported AI provider selected.")
@@ -147,6 +153,11 @@ class ResearchCopilotService:
         url, headers, model = self._get_provider_config(
             provider, api_key, requested_model
         )
+
+        if not model:
+            raise RuntimeError(
+                "No model is configured for the selected AI provider."
+            )
 
         if provider == "anthropic":
             conversation = [
@@ -188,19 +199,54 @@ class ResearchCopilotService:
                 f"Could not connect to {provider.capitalize()}. "
                 "Check your network connection and try again."
             ) from exc
+        except UnicodeError as exc:
+            raise RuntimeError(
+                f"{provider.capitalize()} returned an invalid response. "
+                "Check the provider key and try again."
+            ) from exc
+        except ValueError as exc:
+            raise RuntimeError(
+                f"{provider.capitalize()} returned an invalid response. "
+                "Try again or check the selected model."
+            ) from exc
+
+        if not isinstance(payload, dict):
+            raise RuntimeError(
+                f"{provider.capitalize()} returned an invalid response. "
+                "Try again or check the selected model."
+            )
 
         if provider == "anthropic":
             content_blocks = payload.get("content", [])
+            if not isinstance(content_blocks, list):
+                raise RuntimeError(
+                    f"{provider.capitalize()} returned an invalid response. "
+                    "Try again or check the selected model."
+                )
             answer = "\n".join(
                 block.get("text", "")
                 for block in content_blocks
-                if block.get("type") == "text"
+                if isinstance(block, dict)
+                and block.get("type") == "text"
             )
         else:
+            choices = payload.get("choices", [])
+            if not isinstance(choices, list) or not choices:
+                raise RuntimeError(
+                    f"{provider.capitalize()} returned an invalid response. "
+                    "Try again or check the selected model."
+                )
+
+            first_choice = choices[0]
+            message = (
+                first_choice.get("message")
+                if isinstance(first_choice, dict)
+                else None
+            )
             answer = (
-                payload.get("choices", [{}])[0]
-                .get("message", {})
-                .get("content", "")
+                message.get("content", "")
+                if isinstance(message, dict)
+                else ""
             )
 
         if not answer or not isinstance(answer, str):
@@ -208,7 +254,11 @@ class ResearchCopilotService:
                 f"{provider.capitalize()} returned an empty response."
             )
 
-        return answer, payload.get("model", model)
+        actual_model = payload.get("model", model)
+        if not isinstance(actual_model, str) or not actual_model.strip():
+            actual_model = model
+
+        return answer, actual_model
 
     async def chat(
         self,
@@ -257,9 +307,8 @@ class ResearchCopilotService:
                     )
 
             except Exception as exc:
-                statuses["uploaded_data"] = (
-                    f"unavailable: {str(exc)[:240]}"
-                )
+                logger.exception("Uploaded-document retrieval failed")
+                statuses["uploaded_data"] = "unavailable"
 
         if use_public_research:
             try:
@@ -278,9 +327,8 @@ class ResearchCopilotService:
                     )
 
             except Exception as exc:
-                statuses["public_research"] = (
-                    f"unavailable: {str(exc)[:240]}"
-                )
+                logger.exception("GDELT public research failed")
+                statuses["public_research"] = "unavailable"
 
         evidence = (
             "\n\n".join(evidence_blocks)

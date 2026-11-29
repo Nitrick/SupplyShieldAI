@@ -16,7 +16,6 @@ business decisions into the browser or presenting a valid zero-result as a
 system failure.
 
 ## Current end-user flow
-## Current end-user flow
 
 ```text
 EXTERNAL SIGNAL / OPERATIONS TRACK
@@ -63,7 +62,6 @@ flow already exists.
 | Shared operator orientation | Added one reusable status surface to all eight primary modules. | Every page now states its purpose, live state, last refresh, and recommended next action. |
 | Dashboard | Added control-tower state derived from the four live summary sources. | Partial API failures, active risks, external signals, and healthy zero-risk state are distinguishable. |
 | Knowledge & Documents | Added live register state and lifecycle-oriented status copy. | Operators can see whether the knowledge base is empty, pending indexing, or retrieval-ready before inspecting records. |
-| Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Content Quality | Added persisted-assessment state and review attention state. | Quality is clearly positioned as extraction integrity, separate from relevance and risk. |
 | Risk Management | Added assessment-register state and execution state. | Operators can distinguish no saved assessments, a running assessment, review-required records, and an API outage. |
@@ -201,6 +199,56 @@ request rather than wondering whether the page is frozen.
   matched asset, rule, explanation, strength, and evidence count.
 - Manual populated-flow review remains open; no live crawler or autonomous
   action was added.
+
+### 2026-11-29 — Research Copilot route and provider settings
+
+- Added the Research Copilot workbench with separate uploaded-document and
+  public-research toggles, source cards, model display, and explicit loading/
+  error states.
+- Added the authenticated Settings → API Configuration path for workspace,
+  OpenRouter, OpenAI, and Anthropic provider/model selection. Personal keys
+  are sent only for the current request from the chat page and are not stored
+  in browser storage.
+- The page must show `[I#]` internal and `[P#]` public evidence separately and
+  explain that public GDELT results may be metadata only. It must not imply
+  that the assistant replaced deterministic risk/recovery decisions.
+- Route-level interaction and real provider/network checks remain in the
+  manual verification queue.
+
+### 2026-11-29 — ResearchCopilot merge visual and contract repair
+
+- Restored the main-branch visual contracts that had been replaced by older
+  merge versions: Global Intelligence pipeline controls and stage cards,
+  Agentic evidence/decision detail, Risk Management handoff context, the
+  Recovery Planning handoff, and the Operational Supply Chain route/metric
+  layout.
+- Kept the co-pilot and provider changes; this was a targeted repair of the
+  overlapping workflow files, not a removal of the new feature.
+- Added the missing typed shipment fields and raised the per-component style
+  budget only enough for the approved multi-surface dark design to build.
+- Expanded the Agentic trace drawer to `1120px` on desktop so evidence
+  coverage and supplier decision modes remain readable without collapsing into
+  a narrow side panel.
+- Browser-level verification still requires the supported API launcher on
+  `http://127.0.0.1:8001` and a populated local session. Automated status:
+  511 backend tests, 4 frontend tests, and a successful production build.
+
+### 2026-11-29 — Pipeline result drawer and decision disclosure pass
+
+- Replaced the inline success banner, raw JSON block, and plain live-snapshot
+  footer in Global Intelligence with a compact status bar and a closable wide
+  detail drawer. The drawer opens after a pipeline action and on the first
+  Intelligence load when a persisted live snapshot exists.
+- The drawer leads with business meaning and useful counters; technical JSON
+  is still available behind an explicit technical-response disclosure for
+  developers and support staff.
+- Changed Agentic Control Centre supplier results and standard/expedited
+  delivery-mode results to collapsed disclosure panels. Reviewers now open one
+  supplier and one delivery mode at a time, so evidence does not create an
+  uncontrolled wall of cards or shift the surrounding layout.
+- Automated Angular build passed without component-style budget warnings.
+  Manual confirmation remains: run a pipeline action, close/reopen both
+  drawers, and expand each supplier/mode on a populated Agentic trace.
 
 ### 2026-11-28 — Actual risk, RAG, and Agentic boundaries clarified
 

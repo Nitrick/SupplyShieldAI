@@ -2,8 +2,8 @@
 
 **Prepared:** 29 November 2026
 **Repository:** `Nitrick/SupplyShieldAI`  
-**Current local branch:** `main`  
-**Current recorded HEAD:** `35fe8a16eea6aec9f6cacdebf424e69f4ca83779` (working tree has local changes)
+**Current local branch:** `ResearchCopilot`
+**Current recorded HEAD:** `9df7e9e9e77306cbc594a62bbd178c41b83a942c` (working tree has local changes)
 **Purpose:** Give a teammate or another AI tool the complete project context without depending on the original chat history.
 
 This is a living handover. Read it before changing code. Update it, the relevant
@@ -582,7 +582,6 @@ Next controlled increments, not yet implemented:
 - **Recovery Planning:** material/quantity/unit/destination/deadline inputs and
   deterministic standard/expedited outcome cards with constraints,
   confirmations, and missing information.
-  confirmations, and missing information.
 - **Agentic Control Centre:** proposal preparation, trace history, evidence
   coverage, persisted incident/asset context, recommendations,
   approval/rejection with a human comment, and no external action. It repeats
@@ -1005,3 +1004,111 @@ The teammate AI must:
 - `docs/production/OPEN-SOURCE-STEPWISE-IMPLEMENTATION-PLAN.md`
 - `docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md`
 - `README.md`
+
+## 20. 29 November 2026 — Research Copilot merge repair and handoff
+
+The `ResearchCopilot` branch was merged with its mainline history, but the
+merge accepted older versions of ten overlapping files. The result included
+duplicate Intelligence code, malformed service expressions, missing Agentic
+state, and missing standalone Angular imports. The complete workflow versions
+were restored for Global Intelligence, Risk Management, Recovery Planning,
+Agentic Control Centre, the intelligence service, and the incident-risk
+service. The new co-pilot route and provider configuration were retained.
+
+The co-pilot implementation is bounded:
+
+- `POST /api/research/chat` is authenticated by the business-route boundary;
+- it retrieves up to six `INDEXED` supplier-document chunks and/or GDELT DOC
+  article metadata;
+- it uses OpenRouter workspace configuration or personal OpenRouter/OpenAI/
+  Anthropic credentials and returns the selected model name;
+- internal sources are `[I#]`, public metadata is `[P#]`, and missing source
+  states are returned explicitly;
+- it never replaces deterministic incident-risk/recovery rules or executes an
+  external action.
+
+The Settings page stores personal provider keys encrypted in the auth database
+using `PLATFORM_CONFIG_ENCRYPTION_KEY`. The local launcher creates and reuses
+that key alongside `AUTH_JWT_SECRET`. The Research Copilot page does not store
+personal API keys in browser storage; it uses saved backend configuration or a
+one-request key.
+
+Required documentation is split by concern:
+
+- `docs/features/RESEARCH-COPILOT.md` — behavior, provider/model matrix,
+  security, API contract, and manual test.
+- `docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md` — route parameters,
+  examples, status codes, persistence boundaries, and UI mapping.
+- `README.md` — setup, model/provider configuration, demo boundary, and links
+  for teammates.
+- `docs/rag-milestones/REQUIREMENTS-REGISTER.md` — AI-002 status and change
+  evidence.
+
+Do not claim the co-pilot is local-only or free: the current provider path
+calls the selected external model, while Ollama remains the local embedding
+dependency for document indexing. Do not add LangChain/LangGraph or
+multi-agent orchestration until the deterministic connected workflow and this
+provider boundary are manually accepted.
+
+### Verification after the merge repair
+
+- Backend baseline before the co-pilot tests: `505 passed`.
+- Current backend suite after the co-pilot route/provider tests: `511 passed`.
+- Frontend unit tests: `4 passed`.
+- Angular production build: passed; existing component-style budget warnings
+  remain warnings only.
+- The GDELT LFS database was hydrated from the already-present local LFS
+  object and passed SQLite integrity checks. The managed shell could not run
+  the Git LFS filter-process, so the database is recorded as a working-tree
+  hydration artifact, not a source-code change.
+- Actual provider connection, live GDELT network sync, and populated-browser
+  walkthrough still require the manual sequence in the feature record.
+
+### Visual and functional repair after the merge
+
+The merge also exposed a second class of regressions: older styles and
+templates had replaced the main-branch visual contracts even when the newer
+controllers were still present. The repair restored the pipeline workbench
+flex layout in Global Intelligence, the Agentic evidence/decision sections,
+the Risk → Recovery handoff, the Operational Supply Chain parallel metrics and
+shipment columns, and the Recovery → Agentic handoff. The new Copilot route
+was retained.
+
+The operational TypeScript model now declares the route, transport, date,
+transit, schedule-variance, and route-coverage fields expected by the restored
+template. The Agentic trace drawer is 1120px wide on desktop so evidence
+coverage and supplier decisions remain usable. The Angular component-style
+budget was raised to 13kB warning / 15kB error to accommodate the approved
+dark design without deleting its surfaces.
+
+The recovery simulator's legacy `pipelines` import is lazy. This prevents a
+router-import failure in test/deployment entry points that do not yet expose
+the repository-root pipeline package; simulation behavior is unchanged when
+the endpoint is called.
+
+Verification after this repair: 511 backend tests passed, 4 frontend tests
+passed, and the Angular production build passed. Manual browser validation
+must start the API with `run_local_api.ps1` on port 8001, then verify each
+page's first-load data, action notices, detail drawer, and cross-page handoff.
+
+### Pipeline and Agentic disclosure refinement
+
+The Global Intelligence workbench no longer prints a transient success strip,
+raw operation JSON, and live-source provenance as unrelated page fragments.
+After an action completes, the page shows a compact latest-operation status and
+opens a closable wide drawer. The drawer explains what the stage did, presents
+useful scalar counters first, and keeps the raw response behind a technical
+disclosure. When the Intelligence route opens with a persisted live snapshot,
+that same drawer presents the snapshot and ingestion outcome so the source
+window is understandable before downstream work begins.
+
+Agentic supplier results remain backed by the same deterministic evidence and
+JSON contract, but each supplier and each standard/expedited delivery mode is
+now collapsed by default. Reviewers expand only the result they need, with
+source references and required follow-up still available inside the same dark
+design system.
+
+Verification after this refinement: Angular production build passed without
+component-style budget warnings. Manual acceptance must run one pipeline
+action, close and reopen the result drawer, and expand every supplier/mode on a
+populated Agentic trace.

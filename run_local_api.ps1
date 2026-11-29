@@ -1,3 +1,7 @@
+param(
+    [switch]$InitializeOnly
+)
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = $PSScriptRoot
@@ -16,10 +20,16 @@ if (Test-Path -LiteralPath $envFile -PathType Leaf) {
 $otherLines = [System.Collections.Generic.List[string]]::new()
 $configuredSecret = $null
 $secretLineCount = 0
+$configuredEncryptionKey = $null
+$encryptionKeyLineCount = 0
 foreach ($line in $existingLines) {
     if ($line -match '^\s*(?:export\s+)?AUTH_JWT_SECRET\s*=\s*(.*?)\s*$') {
         $secretLineCount++
         $configuredSecret = $Matches[1].Trim().Trim('"').Trim("'")
+    }
+    elseif ($line -match '^\s*(?:export\s+)?PLATFORM_CONFIG_ENCRYPTION_KEY\s*=\s*(.*?)\s*$') {
+        $encryptionKeyLineCount++
+        $configuredEncryptionKey = $Matches[1].Trim().Trim('"').Trim("'")
     }
     else {
         $otherLines.Add($line)
@@ -42,8 +52,27 @@ if ($needsNewSecret) {
     }
 }
 
-$normalizedLines = @($otherLines.ToArray()) + "AUTH_JWT_SECRET=$configuredSecret"
-if ($needsNewSecret -or $secretLineCount -ne 1) {
+$needsNewEncryptionKey = [string]::IsNullOrWhiteSpace($configuredEncryptionKey) -or
+    $configuredEncryptionKey -notmatch '^[A-Za-z0-9_-]{43}=$'
+
+if ($needsNewEncryptionKey) {
+    $encryptionBytes = New-Object byte[] 32
+    $encryptionGenerator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $encryptionGenerator.GetBytes($encryptionBytes)
+        $configuredEncryptionKey = [Convert]::ToBase64String($encryptionBytes).Replace('+', '-').Replace('/', '_')
+    }
+    finally {
+        $encryptionGenerator.Dispose()
+        [System.Array]::Clear($encryptionBytes, 0, $encryptionBytes.Length)
+    }
+}
+
+$normalizedLines = @($otherLines.ToArray()) +
+    "AUTH_JWT_SECRET=$configuredSecret" +
+    "PLATFORM_CONFIG_ENCRYPTION_KEY=$configuredEncryptionKey"
+if ($needsNewSecret -or $secretLineCount -ne 1 -or
+    $needsNewEncryptionKey -or $encryptionKeyLineCount -ne 1) {
     $utf8WithoutBom = [System.Text.UTF8Encoding]::new($false)
     [System.IO.File]::WriteAllLines($envFile, [string[]]$normalizedLines, $utf8WithoutBom)
 }
@@ -52,10 +81,17 @@ $env:PYTHONPATH = Join-Path $projectRoot "backend"
 # Use the persistent project-local key, overriding stale values inherited from
 # an account-creation shell or another API process.
 $env:AUTH_JWT_SECRET = $configuredSecret
+$env:PLATFORM_CONFIG_ENCRYPTION_KEY = $configuredEncryptionKey
 $configuredSecret = $null
+$configuredEncryptionKey = $null
+
+if ($InitializeOnly) {
+    Write-Host "Local SupplyShield environment initialized in the ignored .env file."
+    exit 0
+}
 
 Set-Location $projectRoot
 Write-Host "Starting SupplyShield API on http://127.0.0.1:8001"
-Write-Host "JWT signing key loaded from the ignored project-local .env file."
+Write-Host "JWT and provider-encryption keys loaded from the ignored project-local .env file."
 & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 exit $LASTEXITCODE

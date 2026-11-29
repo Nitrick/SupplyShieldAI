@@ -76,6 +76,47 @@
   }
 }
 
+.workbench-flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 6px;
+
+  a {
+    color: var(--ss-intelligence);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+.active-context {
+  margin-top: 6px;
+  color: var(--ss-intelligence);
+  font-size: 11px;
+}
+
+.handoff-button {
+  margin-top: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 7px;
+  color: var(--ss-text-primary);
+  background: var(--ss-bg-elevated);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.handoff-button:hover {
+  border-color: var(--ss-intelligence);
+  color: var(--ss-intelligence);
+}
+
 .workbench-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

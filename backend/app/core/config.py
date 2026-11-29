@@ -11,7 +11,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / "backend" / ".env",
+        # Keep the deployment/backend file available, while allowing the
+        # project-root local launcher file to provide the same secrets when
+        # Uvicorn is started from another working directory. Environment
+        # variables still take precedence over both files.
+        env_file=(
+            PROJECT_ROOT / "backend" / ".env",
+            PROJECT_ROOT / ".env",
+        ),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -34,6 +41,14 @@ class Settings(BaseSettings):
     # Ollama configuration
     ollama_base_url: str = "http://localhost:11434"
     embedding_model: str = "nomic-embed-text"
+
+    # Research Copilot workspace provider. The key is loaded from the same
+    # environment files as the other server-side settings and is never sent
+    # to the Angular client.
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "openai/gpt-4o-mini"
+    openrouter_site_url: str = "http://localhost:4200"
+    openrouter_app_name: str = "SupplyShield AI Research Copilot"
 
     # ChromaDB configuration
     chroma_persist_directory: Path = (

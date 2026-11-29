@@ -1,6 +1,11 @@
 
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   ResearchCopilotService,
@@ -19,7 +24,7 @@ import {
   templateUrl: './research-copilot.html',
   styleUrl: './research-copilot.scss'
 })
-export class ResearchCopilot {
+export class ResearchCopilot implements OnInit {
   private readonly service = inject(ResearchCopilotService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -34,6 +39,7 @@ export class ResearchCopilot {
   provider: AIProvider = 'workspace';
   apiKey = '';
   model = '';
+  hasSavedApiKey = false;
 
   readonly providers = [
     { value: 'workspace', label: 'Workspace default — OpenRouter' },
@@ -44,6 +50,10 @@ export class ResearchCopilot {
 
   constructor() {
     this.restoreAISettings();
+  }
+
+  ngOnInit(): void {
+    this.loadSavedAISettings();
   }
 
   get requiresApiKey(): boolean {
@@ -71,7 +81,11 @@ export class ResearchCopilot {
         this.provider = settings.provider;
       }
 
-      this.apiKey = settings.apiKey ?? '';
+      // API keys are deliberately never restored from browser storage. A
+      // saved provider key is resolved by the protected backend settings
+      // route, or a personal key can be supplied for one request only.
+      this.apiKey = '';
+      this.hasSavedApiKey = false;
       this.model = settings.model ?? '';
     } catch {
       this.provider = 'workspace';
@@ -86,7 +100,6 @@ export class ResearchCopilot {
         'supplyshield_ai_settings',
         JSON.stringify({
           provider: this.provider,
-          apiKey: this.apiKey,
           model: this.model
         })
       );
@@ -95,8 +108,32 @@ export class ResearchCopilot {
     }
   }
 
+  private loadSavedAISettings(): void {
+    this.service.getProviderConfig().subscribe({
+      next: config => {
+        this.provider = config.provider;
+        this.model = config.model;
+        this.apiKey = '';
+        this.hasSavedApiKey = config.has_api_key;
+        this.saveAISettings();
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        // Chat remains usable with a one-shot provider key when the optional
+        // settings lookup is unavailable; do not replace a useful error with
+        // a second banner for a transient settings request.
+        if (err?.status !== 401 && err?.status !== 403) {
+          this.error = err?.error?.detail
+            ?? 'Unable to load saved AI settings. Use the Settings page to configure them.';
+          this.cdr.markForCheck();
+        }
+      }
+    });
+  }
+
   updateProvider(): void {
     this.error = '';
+    this.hasSavedApiKey = false;
     this.saveAISettings();
   }
 
@@ -130,7 +167,11 @@ export class ResearchCopilot {
       return;
     }
 
-    if (this.requiresApiKey && !this.apiKey.trim()) {
+    if (
+      this.requiresApiKey
+      && !this.apiKey.trim()
+      && !this.hasSavedApiKey
+    ) {
       this.error = 'Enter an API key for the selected provider.';
       return;
     }

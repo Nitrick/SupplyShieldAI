@@ -1,6 +1,7 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import {
   AgentApprovalDecision,
@@ -14,7 +15,7 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 @Component({
   selector: 'app-agentic-control-centre',
-  imports: [CommonModule, FormsModule, OperatorBrief],
+  imports: [CommonModule, FormsModule, RouterLink, OperatorBrief],
   templateUrl: './agentic-control-centre.html',
   styleUrl: './agentic-control-centre.scss'
 })
@@ -22,6 +23,7 @@ export class AgenticControlCentre implements OnDestroy {
   private readonly agenticService = inject(AgenticService);
   protected readonly auth = inject(AuthService);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly location = inject(Location);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'agentic-control-centre';
 
@@ -45,6 +47,8 @@ export class AgenticControlCentre implements OnDestroy {
   detailError = '';
   noticeMessage = '';
   runDrawerOpen = false;
+  scenarioPrefilled = false;
+  decisionContext: AgentRunRequest['decision_context'] | null = null;
   lastUpdated: Date | string | null = null;
 
   get canDecide(): boolean {
@@ -99,7 +103,51 @@ export class AgenticControlCentre implements OnDestroy {
   }
 
   constructor() {
+    this.prefillScenarioFromRecoveryPlanning();
     this.loadRecentRuns();
+  }
+
+  private prefillScenarioFromRecoveryPlanning(): void {
+    const state = this.location.getState() as {
+      recoveryScenario?: Partial<AgentRunRequest['scenario']>;
+      decisionContext?: AgentRunRequest['decision_context'];
+    };
+    const carriedScenario = state?.recoveryScenario;
+    this.decisionContext = state?.decisionContext ?? null;
+    this.scenarioPrefilled = Boolean(carriedScenario);
+
+    if (!carriedScenario) {
+      return;
+    }
+
+    const quantity = this.parseScenarioNumber(carriedScenario.requested_quantity);
+    const days = this.parseScenarioNumber(carriedScenario.required_by_days);
+
+    this.scenario = {
+      material_name: typeof carriedScenario.material_name === 'string'
+        ? carriedScenario.material_name.trim() || this.scenario.material_name
+        : this.scenario.material_name,
+      requested_quantity: quantity !== null && quantity > 0
+        ? quantity
+        : this.scenario.requested_quantity,
+      unit: typeof carriedScenario.unit === 'string'
+        ? carriedScenario.unit.trim() || this.scenario.unit
+        : this.scenario.unit,
+      destination_region: typeof carriedScenario.destination_region === 'string'
+        ? carriedScenario.destination_region.trim() || this.scenario.destination_region
+        : this.scenario.destination_region,
+      required_by_days: days !== null
+        ? days
+        : this.scenario.required_by_days
+    };
+  }
+
+  private parseScenarioNumber(value: number | undefined): number | null {
+    if (value === undefined || !Number.isFinite(value)) {
+      return null;
+    }
+
+    return value >= 0 ? value : null;
   }
 
   loadRecentRuns(): void {
@@ -128,7 +176,8 @@ export class AgenticControlCentre implements OnDestroy {
 
     this.agenticService.startRun({
       goal: this.goal,
-      scenario: { ...this.scenario }
+      scenario: { ...this.scenario },
+      decision_context: this.decisionContext ?? undefined
     }).subscribe({
       next: run => {
         this.run = run;
@@ -228,6 +277,22 @@ export class AgenticControlCentre implements OnDestroy {
 
   trackStep(_index: number, item: AgentRun['steps'][number]): string {
     return item.step_id;
+  }
+
+  trackSupplierResult(_index: number, item: NonNullable<AgentRun['recovery_evaluation']>['results'][number]): string {
+    return item.supplier_id;
+  }
+
+  formatEvidenceValue(value: unknown): string {
+    if (value === null || value === undefined || value === '') {
+      return 'Not evidenced';
+    }
+
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+
+    return String(value);
   }
 
   ngOnDestroy(): void {
