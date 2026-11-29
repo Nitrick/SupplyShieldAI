@@ -27,6 +27,10 @@ from app.repositories.gdelt.relevance_repository import (
 from app.services.gdelt.ingestion_service import (
     GdeltIngestionService,
 )
+from app.services.gdelt.live_ingestion_service import (
+    GdeltLiveIngestionError,
+    GdeltLiveIngestionService,
+)
 from app.services.gdelt.classification_service import (
     GdeltClassificationService,
 )
@@ -96,6 +100,11 @@ relevance_repository = GdeltRelevanceRepository(
 
 ingestion_service = GdeltIngestionService(
     gdelt_repository
+)
+
+live_ingestion_service = GdeltLiveIngestionService(
+    gdelt_repository,
+    ingestion_service,
 )
 
 classification_service = GdeltClassificationService(
@@ -197,6 +206,7 @@ def get_gdelt_summary() -> dict[str, Any]:
         ),
         "articles": aggregation_service.get_summary(),
         "relevance": relevance_service.get_summary(),
+        "live": live_ingestion_service.status(),
         "rule_versions": {
             "classification": classification_service.RULE_VERSION,
             "relevance": relevance_service.RULE_VERSION,
@@ -239,6 +249,7 @@ def get_gdelt_pipeline_summary() -> dict[str, Any]:
             ),
         },
         "incidents": incident_repository.get_summary(),
+        "live": live_ingestion_service.status(),
         "pipeline_versions": {
             "classification": classification_service.RULE_VERSION,
             "relevance": relevance_service.RULE_VERSION,
@@ -250,6 +261,29 @@ def get_gdelt_pipeline_summary() -> dict[str, Any]:
             ),
         },
     }
+
+
+# ---------------------------------------------------------
+# Live GDELT source controls
+# ---------------------------------------------------------
+
+@router.get("/live/status")
+def get_live_gdelt_status() -> dict[str, Any]:
+    """Return live-source provenance without making a network request."""
+    return live_ingestion_service.status()
+
+
+@router.post("/live/ingest")
+def ingest_live_gdelt_export() -> dict[str, Any]:
+    """Download one current public GDELT 2.0 export and ingest it."""
+    try:
+        return live_ingestion_service.ingest_latest()
+
+    except GdeltLiveIngestionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc),
+        ) from exc
 
 
 # ---------------------------------------------------------

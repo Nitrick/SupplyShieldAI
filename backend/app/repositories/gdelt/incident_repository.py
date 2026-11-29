@@ -371,7 +371,122 @@ class GdeltIncidentRepository:
                 dict(row) for row in evidence
             ]
 
+            result["impact_assessments"] = (
+                self._get_impact_assessments(
+                    connection,
+                    articles,
+                    result,
+                )
+            )
+
             return result
+
+    @staticmethod
+    def _get_impact_assessments(
+        connection: sqlite3.Connection,
+        source_articles: list[sqlite3.Row],
+        incident: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """Return the latest persisted impact decision for this incident.
+
+        Impact assessment is calculated during the extraction run and stored
+        in its result JSON so that confirmed incidents can be audited against
+        the content-quality gate, outcome, reason codes, and source excerpts
+        that allowed or prevented persistence. The incident table itself keeps
+        the operational record; this projection joins the two for the detail
+        drawer without treating an assessment as a risk score.
+        """
+        article_ids = [row["article_id"] for row in source_articles]
+        if not article_ids:
+            return []
+
+        placeholders = ", ".join("?" for _ in article_ids)
+        rows = connection.execute(
+            f"""
+            SELECT
+                run_id,
+                article_id,
+                quality_status,
+                status,
+                completed_at,
+                result_json
+            FROM supply_chain_incident_extraction_runs
+            WHERE article_id IN ({placeholders})
+            ORDER BY completed_at DESC
+            """,
+            article_ids,
+        ).fetchall()
+
+        # One current run per source article is enough for the detail view;
+        # extraction history remains available from /incidents/runs.
+        latest_by_article: dict[int, sqlite3.Row] = {}
+        for row in rows:
+            latest_by_article.setdefault(row["article_id"], row)
+
+        assessments: list[dict[str, Any]] = []
+        for row in latest_by_article.values():
+            try:
+                payload = json.loads(row["result_json"])
+            except (TypeError, json.JSONDecodeError):
+                continue
+
+            for item in payload.get("impact_assessments", []) or []:
+                if not isinstance(item, dict):
+                    continue
+
+                extracted = item.get("incident")
+                extracted = extracted if isinstance(extracted, dict) else {}
+                extracted_type = (
+                    extracted.get("incident_type")
+                    or item.get("incident_type")
+                )
+                extracted_title = (
+                    extracted.get("title")
+                    or item.get("incident_title")
+                )
+
+                if (
+                    extracted_type != incident.get("incident_type")
+                    or extracted_title != incident.get("title")
+                ):
+                    continue
+
+                assessment = item.get("assessment")
+                if not isinstance(assessment, dict):
+                    continue
+
+                assessments.append({
+                    "article_id": row["article_id"],
+                    "run_id": row["run_id"],
+                    "pipeline_status": row["status"],
+                    "quality_status": row["quality_status"],
+                    "completed_at": row["completed_at"],
+                    "assessment_version": assessment.get(
+                        "assessment_version"
+                    ),
+                    "assessment_status": assessment.get(
+                        "assessment_status"
+                    ),
+                    "overall_outcome": assessment.get("overall_outcome"),
+                    "qualifies_as_incident": assessment.get(
+                        "qualifies_as_incident",
+                        False,
+                    ),
+                    "impact_categories": assessment.get(
+                        "impact_categories",
+                        [],
+                    ),
+                    "confidence": assessment.get("confidence"),
+                    "reason_codes": assessment.get("reason_codes", []),
+                    "evidence": assessment.get("evidence", []),
+                    "limitations": assessment.get("limitations", []),
+                    "review_required": assessment.get(
+                        "review_required",
+                        False,
+                    ),
+                })
+
+        return assessments
 
     def get_incidents(
         self,

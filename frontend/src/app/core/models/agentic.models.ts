@@ -25,6 +25,11 @@ export interface AgentDecisionContext {
   correlation_id?: string;
   entity_type?: string;
   entity_id?: string;
+  entity_name?: string;
+  correlation_match_type?: string;
+  correlation_strength?: string;
+  correlation_explanation?: string;
+  correlation_evidence_count?: number;
   assessment_status?: string;
   exposure_level?: string;
   risk_severity?: string;

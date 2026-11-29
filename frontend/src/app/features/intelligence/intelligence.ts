@@ -15,13 +15,15 @@ import {
   ArticleRelevanceStatus,
   IncidentSummary,
   GdeltPipelineSummary,
-  GdeltPipelineActionResult
+  GdeltPipelineActionResult,
+  GdeltLiveSourceStatus
 } from '../../core/models/intelligence.models';
 import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 type IntelligenceTab = 'events' | 'articles' | 'relevance' | 'incidents';
 type GdeltPipelineAction =
+  | 'live'
   | 'ingest'
   | 'classify'
   | 'assess'
@@ -57,6 +59,7 @@ export class Intelligence implements OnInit, OnDestroy {
   protected readonly incidents = signal<GdeltIncident[]>([]);
   protected readonly incidentSummary = signal<IncidentSummary | null>(null);
   protected readonly pipelineSummary = signal<GdeltPipelineSummary | null>(null);
+  protected readonly liveStatus = signal<GdeltLiveSourceStatus | null>(null);
   protected readonly pipelineLoading = signal(false);
   protected readonly pipelineAction = signal<GdeltPipelineAction | null>(null);
   protected readonly pipelineNotice = signal<string | null>(null);
@@ -168,6 +171,7 @@ export class Intelligence implements OnInit, OnDestroy {
     this.loadTab('events');
     this.loadIncidentSummary();
     this.loadPipelineSummary();
+    this.loadLiveStatus();
   }
 
   protected loadPipelineSummary(): void {
@@ -177,6 +181,7 @@ export class Intelligence implements OnInit, OnDestroy {
     this.service.getPipelineSummary().subscribe({
       next: result => {
         this.pipelineSummary.set(result);
+        this.liveStatus.set(result.live ?? null);
         this.pipelineLoading.set(false);
       },
       error: () => {
@@ -201,6 +206,9 @@ export class Intelligence implements OnInit, OnDestroy {
     let request: Observable<GdeltPipelineActionResult>;
 
     switch (action) {
+      case 'live':
+        request = this.service.ingestLive();
+        break;
       case 'ingest':
         request = this.service.ingest();
         break;
@@ -255,6 +263,7 @@ export class Intelligence implements OnInit, OnDestroy {
         this.pipelineNotice.set(this.pipelineSuccessMessage(action));
         this.lastUpdated.set(new Date());
         this.loadPipelineSummary();
+        this.loadLiveStatus();
         this.loadIncidentSummary();
         this.loadTab();
       },
@@ -271,6 +280,7 @@ export class Intelligence implements OnInit, OnDestroy {
   protected pipelineActionLabel(action: GdeltPipelineAction): string {
     const labels: Record<GdeltPipelineAction, string> = {
       ingest: 'Ingest dataset',
+      live: 'Sync live GDELT export',
       classify: 'Classify events',
       assess: 'Assess relevance',
       fetch: 'Fetch article content',
@@ -291,7 +301,10 @@ export class Intelligence implements OnInit, OnDestroy {
     section: keyof GdeltPipelineSummary,
     key: string
   ): number {
-    const value = this.pipelineSummary()?.[section]?.[key];
+    const sectionValue = this.pipelineSummary()?.[section];
+    const value = sectionValue && typeof sectionValue === 'object'
+      ? (sectionValue as Record<string, unknown>)[key]
+      : undefined;
     return typeof value === 'number' ? value : 0;
   }
 
@@ -299,7 +312,10 @@ export class Intelligence implements OnInit, OnDestroy {
     section: keyof GdeltPipelineSummary,
     status: string
   ): number {
-    const rows = this.pipelineSummary()?.[section]?.['by_status'];
+    const sectionValue = this.pipelineSummary()?.[section];
+    const rows = sectionValue && typeof sectionValue === 'object'
+      ? (sectionValue as Record<string, unknown>)['by_status']
+      : undefined;
 
     if (!Array.isArray(rows)) {
       return 0;
@@ -323,9 +339,21 @@ export class Intelligence implements OnInit, OnDestroy {
   }
 
   protected pipelineSourceLabel(): string {
+    const latest = this.liveStatus()?.latest_run;
+    if (latest?.status === 'COMPLETED') {
+      return `Live GDELT 2.0 export ${latest.export_timestamp ?? 'available'} was persisted locally; the stages below operate on that auditable snapshot.`;
+    }
+
     return this.pipelineSummary()
-      ? 'Stored local GDELT dataset; actions below update the configured local database.'
+      ? 'Live GDELT source is configured; use Sync live export to create a local, auditable snapshot before processing it.'
       : 'Pipeline status unavailable';
+  }
+
+  protected loadLiveStatus(): void {
+    this.service.getLiveStatus().subscribe({
+      next: result => this.liveStatus.set(result),
+      error: () => this.liveStatus.set(null)
+    });
   }
 
   private parseArticleIds(value: string): number[] {

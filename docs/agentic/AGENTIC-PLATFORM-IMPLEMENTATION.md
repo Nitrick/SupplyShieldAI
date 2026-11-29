@@ -1,6 +1,6 @@
 # Agentic AI Platform — Initial Implementation
 
-Status: VERIFIED (initial recovery-preparation scope)
+Status: VERIFIED (initial recovery-preparation plus governed risk-context scope)
 
 Product boundary: this verified slice is a governed wrapper around the
 deterministic recovery evaluator. It does not yet constitute a multi-agent
@@ -66,14 +66,17 @@ AgenticWorkflowService
   recommendations, and a human approval or rejection comment.
 - The free-text goal is retained as trace context. It is not interpreted by an
   LLM, and the current implementation does not use multiple agents.
-- The run does not read Risk Management assessments, correlate a selected
-  incident, calculate operational impact, choose transport routes, or execute
-  supplier/purchasing/logistics actions.
+- The run can now receive persisted Risk Management context from the handoff:
+  incident, assessment, correlation, matched entity, matching rule, explanation,
+  and evidence count. It does not calculate a new exposure/severity score,
+  choose transport routes, or execute supplier/purchasing/logistics actions.
 
-This boundary explains why Risk Management and RAG appear separate: Risk
-Management currently correlates external incidents with operational records;
-RAG currently supports supplier-policy recovery evaluation. Connecting those
-outputs requires the planned business-decision layer and approved rules.
+This boundary explains the current connection: Risk Management correlates
+external incidents with operational records and passes that evidence context;
+RAG still supports the supplier-policy recovery evaluation and remains the
+feasibility authority. A shared decision-case model and approved scoring,
+mitigation, and routing rules are still required before Agentic can recommend
+an end-to-end business action.
 
 ## Implementation log
 
@@ -84,6 +87,7 @@ outputs requires the planned business-decision layer and approved rules.
 | 2026-11-26 | Added recovery-preparation workflow and additive API routes. | `backend/app/services/agentic_workflow_service.py`, `backend/app/api/routes/agentic.py`, dependencies, `main.py` | Reuses deterministic RAG decisions and enforces the approval gate. | Agentic API test: run, trace, reject flow passed. |
 | 2026-11-26 | Added Angular Agentic Control Centre with run preparation, trace history, evidence coverage, recommendations, and approval/rejection controls. | `frontend/src/app/features/agentic-control-centre/`, `frontend/src/app/core/services/agentic.ts`, route/sidebar integration | Gives operators a usable review surface while preserving the backend approval boundary and no-action guarantee. | Angular production build and frontend tests passed. |
 | 2026-11-28 | Clarified the current role of Agentic and accepted scenario handoff from Recovery Planning using router state. | Agentic and Recovery Planning Angular pages; workflow roadmap | The operator sees that Agentic adds a persisted trace and human decision around the deterministic recovery evaluation, and understands that risk assessment, LLM reasoning, and external actions are not part of this implementation. Scenario values are not added to the URL. | Angular production build passed with existing component-style warnings; manual route/handoff review pending. |
+| 2026-11-29 | Added persisted incident-risk context to the Agentic request and trace. | `backend/app/schemas/agentic.py`, `frontend/src/app/core/models/agentic.models.ts`, Risk/Recovery/Agentic pages | The reviewer can see which incident-to-asset match led into the recovery scenario without allowing the trace to invent severity, feasibility, or an external action. | 505 backend tests; 4 frontend tests; Angular production build passed; populated manual handoff pending. |
 
 ## Acceptance criteria
 
@@ -98,7 +102,8 @@ outputs requires the planned business-decision layer and approved rules.
 ## Next controlled increments
 
 1. Complete the operational model's manual validation and the live/free-data
-   stage before introducing risk inputs to this workflow.
+   stage before expanding the workflow beyond the current read-only risk
+   context.
 2. Define and verify the business-decision layer that connects an incident,
    operational impact, supplier evidence, and recovery scenario.
 3. Add read-only risk-monitoring inputs while preserving source provenance.
@@ -117,3 +122,14 @@ outputs requires the planned business-decision layer and approved rules.
   or a connector to Risk Management.
 - Recorded the missing incident-to-recovery business decision layer as a
   prerequisite for broader Agentic work.
+
+### 2026-11-29 — Governed risk context carried into Agentic review
+
+- Added optional decision-context fields for the persisted incident, risk
+  assessment, correlation, matched entity, rule, strength, explanation, and
+  evidence count.
+- Recovery Planning now carries this context into Agentic Control Centre while
+  keeping quantity, destination, required-by days, and feasibility explicit.
+- The Agentic run remains a deterministic recovery trace and human approval
+  gate. No LLM, multi-agent execution, severity score, route selection, or
+  external action was introduced.

@@ -20,11 +20,16 @@
 
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
   <div class="workflow-note risk-context-note" *ngIf="riskContext">
-    This recovery scenario was opened from an operational risk assessment.
-    <strong>Incident:</strong> {{ riskContext.incident_id || 'Not linked' }} ·
-    <strong>Assessment:</strong> {{ riskContext.assessment_id || 'Not linked' }} ·
-    <strong>Entity:</strong> {{ riskContext.entity_type || 'Not linked' }}/{{ riskContext.entity_id || 'Not linked' }}.
-    The scenario values below still require explicit user confirmation; no material, quantity, or deadline is inferred from the risk record.
+    <span class="eyebrow">RISK → RECOVERY BRIDGE</span>
+    <strong>This scenario was opened from an operational risk assessment.</strong>
+    <div class="risk-context-grid">
+      <span><small>Incident</small><strong>{{ riskContext.incident_id || 'Not linked' }}</strong></span>
+      <span><small>Assessment</small><strong>{{ riskContext.assessment_id || 'Not linked' }}</strong></span>
+      <span><small>Asset</small><strong>{{ riskContext.entity_name || riskContext.entity_type || 'Not linked' }}{{ riskContext.entity_id ? ' · ' + riskContext.entity_id : '' }}</strong></span>
+      <span><small>Correlation</small><strong>{{ riskContext.correlation_match_type?.replaceAll('_', ' ') || 'Not linked' }} · {{ riskContext.correlation_strength || 'Unrated' }}</strong></span>
+    </div>
+    <p *ngIf="riskContext.correlation_explanation"><strong>Why it was linked:</strong> {{ riskContext.correlation_explanation }}</p>
+    <p>The scenario values below still require explicit user confirmation; no material, quantity, deadline, route, or supplier commitment is inferred from the risk record. When you continue to Agentic Control Centre, this context is preserved in the governed trace.</p>
   </div>
 
   <article class="panel scenario-panel">
@@ -39,7 +44,7 @@
     <button class="primary-button" type="button" (click)="evaluate()" [disabled]="loading">{{ loading ? 'Evaluating evidence…' : 'Evaluate recovery options' }}</button>
     <p class="guardrail-note">Retrieval similarity is not treated as confidence. Outcomes come from deterministic policy checks over indexed supplier evidence.</p>
     <p class="workflow-note">
-      This evaluator uses indexed supplier documents to check documented constraints. It does not assess GDELT incidents or calculate inventory impact.
+      This evaluator uses indexed supplier documents to check documented constraints. The risk bridge above identifies why the scenario was opened, but this evaluator does not silently turn a news correlation into a risk score or invent quantities and dates.
       <a routerLink="/documents">Open Knowledge &amp; Documents →</a>
     </p>
   </article>

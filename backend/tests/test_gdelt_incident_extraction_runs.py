@@ -245,6 +245,64 @@ def test_extraction_run_persists_all_impact_assessments(tmp_path):
     assert repository.get_summary()["total_incidents"] == 1
 
 
+def test_incident_detail_projects_its_content_impact_assessment(tmp_path):
+    database_path = create_database(tmp_path)
+    repository = GdeltIncidentRepository(database_path)
+
+    incident = {
+        "incident_type": "PORT_DISRUPTION",
+        "title": "Port operations suspended",
+        "description": "Port operations were suspended.",
+        "evidence_status": "REPORTED",
+        "extraction_method": "RULE_BASED",
+        "extraction_version": "GDELT-INCIDENT-1.3",
+        "evidence": [],
+    }
+
+    saved = repository.save_extraction_run(
+        article_id=1,
+        content_hash="impact-detail-hash",
+        pipeline_version="PIPELINE-1",
+        quality_version="QUALITY-1",
+        extraction_version="EXTRACT-1",
+        quality_status="ACCEPTABLE",
+        result={
+            "status": "INCIDENTS_SAVED",
+            "impact_assessment_count": 1,
+            "impact_assessments": [{
+                "incident": incident,
+                "assessment": {
+                    "assessment_version": "GDELT-SUPPLY-CHAIN-IMPACT-1.0",
+                    "assessment_status": "COMPLETED",
+                    "overall_outcome": "CONFIRMED_SUPPLY_CHAIN_IMPACT",
+                    "qualifies_as_incident": True,
+                    "impact_categories": ["PORT_DISRUPTION"],
+                    "confidence": "HIGH",
+                    "reason_codes": ["EXPLICIT_OPERATIONAL_DISRUPTION"],
+                    "evidence": [{
+                        "evidence_type": "IMPACT",
+                        "text": "Port operations were suspended.",
+                    }],
+                    "limitations": [],
+                    "review_required": False,
+                },
+            }],
+        },
+        incidents=[incident],
+        article_text="Port operations were suspended.",
+    )
+
+    incident_id = saved["incidents"][0]["incident_id"]
+    detail = repository.get_incident(incident_id)
+
+    assert detail is not None
+    assert len(detail["impact_assessments"]) == 1
+    assert detail["impact_assessments"][0]["overall_outcome"] == (
+        "CONFIRMED_SUPPLY_CHAIN_IMPACT"
+    )
+    assert detail["impact_assessments"][0]["qualifies_as_incident"] is True
+
+
 def test_duplicate_extraction_run_does_not_duplicate_incident_or_evidence(
     tmp_path,
 ):

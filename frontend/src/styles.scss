@@ -1484,6 +1484,97 @@ body .intelligence-page .incident-evidence-item blockquote {
   white-space: pre-wrap;
 }
 
+body .intelligence-page .incident-impact-card {
+  margin-top: 10px;
+  padding: 13px;
+  border: 1px solid var(--ss-border);
+  border-radius: 9px;
+  background: var(--ss-bg-elevated);
+}
+
+body .intelligence-page .incident-impact-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+body .intelligence-page .incident-impact-heading strong,
+body .intelligence-page .incident-impact-heading small {
+  display: block;
+}
+
+body .intelligence-page .incident-impact-heading strong {
+  color: var(--ss-text-primary);
+  font-size: 11px;
+}
+
+body .intelligence-page .incident-impact-heading small {
+  margin-top: 5px;
+  color: var(--ss-text-muted);
+  font-size: 9px;
+}
+
+body .intelligence-page .incident-impact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+body .intelligence-page .incident-impact-grid > div {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--ss-border);
+  border-radius: 7px;
+}
+
+body .intelligence-page .incident-impact-grid span,
+body .intelligence-page .incident-impact-grid strong {
+  display: block;
+}
+
+body .intelligence-page .incident-impact-grid span {
+  color: var(--ss-text-muted);
+  font-size: 9px;
+}
+
+body .intelligence-page .incident-impact-grid strong {
+  margin-top: 5px;
+  color: var(--ss-text-secondary);
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+body .intelligence-page .incident-impact-evidence {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ss-border);
+}
+
+body .intelligence-page .incident-impact-evidence > span {
+  color: var(--ss-intelligence);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+body .intelligence-page .incident-impact-evidence blockquote {
+  margin: 6px 0 0;
+  color: var(--ss-text-secondary);
+  font-size: 10px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+body .intelligence-page .incident-impact-limitations {
+  margin: 10px 0 0;
+  color: var(--ss-warning);
+  font-size: 10px;
+}
+
 body .intelligence-page .incident-risk-handoff {
   align-items: flex-start;
   margin-top: 20px;
@@ -1510,6 +1601,12 @@ body .intelligence-page .inspect-button:focus-visible { border-color: var(--ss-i
   body .intelligence-page .incident-flow-note,
   body .intelligence-page .incident-risk-handoff { align-items: flex-start; flex-direction: column; }
   body .intelligence-page .incident-detail-summary { grid-template-columns: 1fr; }
+  body .intelligence-page .incident-impact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body .intelligence-page .incident-source-row { grid-template-columns: 1fr auto; }
   body .intelligence-page .incident-source-row small { grid-column: 1 / -1; }
+}
+
+@media (max-width: 560px) {
+  body .intelligence-page .incident-impact-heading { flex-direction: column; }
+  body .intelligence-page .incident-impact-grid { grid-template-columns: 1fr; }
 }

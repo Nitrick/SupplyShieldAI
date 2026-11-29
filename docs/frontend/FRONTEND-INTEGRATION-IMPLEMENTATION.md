@@ -53,6 +53,7 @@ the already verified contracts.
 | 2026-11-27 | Fixed async data binding across non-signal pages and detail drawers. | `frontend/src/app/features/documents/documents.ts`, `supplier-intelligence.ts`, `recovery-planning.ts`, `agentic-control-centre.ts` | The Angular app has no `zone.js`; ordinary fields changed inside HTTP subscriptions were not scheduling a view refresh, so data appeared only after the next click, typing, or tab event. Added `ChangeDetectorRef.markForCheck()` after async success/error and delayed-toast updates so initial loads, modal contents, action states, and API errors render immediately. | `npm test -- --watch=false`: 2 passed; `npm run build` passed. |
 
 | 2026-11-27 | Added shared operator orientation and live-state summaries across the primary modules. | `frontend/src/app/shared/operator-brief/`, all eight primary feature templates and controllers | Gives every page one consistent answer to purpose, current data state, freshness, and next safe action. This closes the product-flow gap between functional workbenches and a guided end-user experience. | `npm run build` passed; component-style budget warnings remain. |
+| 2026-11-29 | Added live GDELT sync/status, incident impact-assessment display, and persisted incident-risk context across the handoff pages. | `frontend/src/app/features/intelligence/`, `risk-management/`, `recovery-planning/`, `agentic-control-centre/`, typed intelligence/Agentic models and services | The operator can tell whether the current intelligence is a fresh auditable snapshot, why an extracted incident passed content/impact validation, why an operational asset is linked, and what context is carried into recovery/approval. | 505 backend tests; 4 frontend tests; Angular production build passed with existing style-budget warnings; populated browser review pending. |
 
 ## Acceptance criteria
 
@@ -75,7 +76,7 @@ the already verified contracts.
 
 ## Limitations and next steps
 
-- API URLs are currently local development URLs (`127.0.0.1:8000`); deployment
+- API URLs are currently local development URLs (`127.0.0.1:8001`); deployment
   configuration should provide an environment-specific base URL.
 - Browser-level visual/manual QA and authentication integration remain future
   work.

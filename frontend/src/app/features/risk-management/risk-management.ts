@@ -364,6 +364,11 @@ export class RiskManagement implements OnInit, OnDestroy {
           correlation_id: detail.correlation_id,
           entity_type: detail.entity_type,
           entity_id: detail.entity_id,
+          entity_name: detail.correlation?.matched_attributes?.entity_name || undefined,
+          correlation_match_type: detail.correlation?.match_type || undefined,
+          correlation_strength: detail.correlation?.match_strength || undefined,
+          correlation_explanation: detail.correlation?.matched_attributes?.explanation || undefined,
+          correlation_evidence_count: detail.correlation?.matched_attributes?.evidence?.length ?? detail.evidence.length,
           assessment_status: detail.assessment_status,
           exposure_level: detail.exposure_level,
           risk_severity: detail.risk_severity

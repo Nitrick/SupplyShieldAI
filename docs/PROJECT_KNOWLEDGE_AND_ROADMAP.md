@@ -5,11 +5,12 @@
 > runtime state, tools, decisions, limitations, and planned work. Update
 > it whenever meaningful work is completed.
 >
-> **Last updated:** 28 November 2026\
+> **Last updated:** 29 November 2026\
 > **Current milestone:** Step 1 identity/API authorization are reported verified;
-> Step 2 operational model is implemented pending manual acceptance. Cross-page
-> risk, RAG, and Agentic boundaries are clarified in the current UI, pending
-> manual review; the integrated business decision layer remains planned.
+> Step 2 operational model is implemented pending manual acceptance. The
+> bounded live GDELT source and explainable incident-to-asset handoff are now
+> implemented and under manual verification; the complete business decision
+> layer, live operational source, and post-approval action plan remain open.
 
 ## 1. How to maintain this document
 
@@ -1036,6 +1037,32 @@ when repeatable evidence exists.
     were returned for its current head.
 -   Detailed platform comparison and preparation checklist:
     `docs/production/DEMO-DEPLOYMENT-OPTIONS.md`.
+
+### 2026-11-29 --- Live GDELT and explainable cross-module evidence
+
+-   **Status:** Implemented in code; automated verification passed; actual
+    network sync and populated UI acceptance remain manual gates.
+-   Added an operator-triggered GDELT 2.0 live-export adapter. It reads the
+    official manifest, validates the export host and checksum, accepts the
+    61-column event layout, enforces archive/member limits, stores a local
+    snapshot, and records source URL, export slot, checksums, freshness, and
+    failure state.
+-   Added `GET /api/gdelt/live/status` and `POST /api/gdelt/live/ingest`, plus
+    the Global Intelligence live-source control before the existing explicit
+    classify → relevance → fetch → context → incident pipeline.
+-   The incident detail response now projects the persisted content-quality
+    and supply-chain-impact assessment: outcome, confidence, categories,
+    reason codes, evidence excerpts, limitations, and whether the record was
+    allowed into the incident register.
+-   Risk Management now exposes the exact incident-to-asset matching rule and
+    attributes. Recovery Planning and Agentic Control Centre carry the matched
+    asset, explanation, rule strength, and evidence count forward as context.
+-   Verification result: 505 backend tests, 4 frontend tests, and Angular
+    production build passed. Existing Intelligence/Agentic SCSS budget
+    warnings remain.
+-   Still open: live operational/ERP data, approved exposure/severity/routing
+    policy, a shared governed decision case, complete route/date recovery
+    recommendations, post-approval action execution, and manual acceptance.
 
 ### 2026-11-28 --- Risk, RAG, and Agentic flow review
 

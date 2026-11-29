@@ -1,6 +1,6 @@
 # SupplyShield AI — Complete Project Handover and Continuity
 
-**Prepared:** 28 November 2026
+**Prepared:** 29 November 2026
 **Repository:** `Nitrick/SupplyShieldAI`  
 **Current local branch:** `main`  
 **Current recorded HEAD:** `35fe8a16eea6aec9f6cacdebf424e69f4ca83779` (working tree has local changes)
@@ -30,10 +30,21 @@ The verified system currently contains:
   shipments, and operational risk summaries.
 - RAG 9.2.8 through RAG 10.0 implementation records, requirements tracking,
   Agentic implementation records, frontend records, and data-quality reports.
+- A bounded, operator-triggered live GDELT 2.0 export adapter with checksum,
+  freshness, provenance, and failure-state records.
+- Visible Global Intelligence processing controls for live/local snapshot →
+  classification → relevance → content quality → context → impact validation
+  → incident extraction.
+- Explainable incident-to-asset correlation detail, carried into Recovery
+  Planning and Agentic context without inventing severity or recovery values.
 
-The verified slices should not be mistaken for one connected business flow.
-The GDELT/operations track and supplier-policy RAG/recovery track remain
-separate; see the 28 November flow review addendum in section 18.
+The current product has a connected, but deliberately bounded, business flow:
+validated GDELT incident evidence can now be correlated to operational assets
+and carried into Recovery Planning and Agentic review. The supplier-policy RAG
+evaluator still requires an explicit recovery scenario, and the complete
+business decision case, approved scoring/routing policy, live operations feed,
+and post-approval action plan remain open; see the 29 November addendum in
+section 19.
 
 The verified product boundary is intentionally conservative:
 
@@ -528,11 +539,12 @@ Current API:
 
 Next controlled increments, not yet implemented:
 
-1. Read-only risk-monitoring inputs with provenance.
-2. Explicit human-review task records and assignment metadata.
-3. Optional explanation generation after deterministic results exist.
-4. Broader monitoring/task/tool capabilities only after the current trace and
-   approval workflow has been used and evaluated.
+1. Complete the shared governed decision case that joins incident impact,
+   asset correlation, supplier evidence, recovery options, and decision dates.
+2. Add explicit human-review task records and assignment metadata.
+3. Add approved exposure/severity/routing and five/ten-day recovery rules.
+4. Add optional local explanation generation only after deterministic results
+   exist; broader monitoring/task/tool capabilities remain later work.
 
 ## 8. Frontend continuity
 
@@ -555,10 +567,10 @@ Next controlled increments, not yet implemented:
   states, and operational overview.
 - **Global Intelligence:** Global events, source articles, relevance
   assessment, persisted incident list/detail evidence, purpose explanation,
-  and current-page geographic coverage based only on actual returned event
-  country/coordinate data. It still lacks controls for running GDELT ingest,
-  classification, relevance, article fetch/context analysis, and incident
-  extraction.
+  current-page geographic coverage based only on actual returned event
+  country/coordinate data, and an operator-triggered live GDELT sync followed
+  by visible classification, relevance, article fetch/context, impact, and
+  incident-extraction stages.
 - **Content Quality:** persisted article-quality assessments, filters, rule
   version, table records, and inspection drawer/modal.
 - **Risk Management:** incident-to-operation assessment list/detail view,
@@ -572,9 +584,11 @@ Next controlled increments, not yet implemented:
   confirmations, and missing information. It can carry its scenario fields to
   Agentic Control Centre.
 - **Agentic Control Centre:** proposal preparation, trace history, evidence
-  coverage, recommendations, approval/rejection with a human comment, and no
-  external action. It repeats the deterministic recovery evaluation to save a
-  governed trace; it does not yet consume Risk Management output or use an LLM.
+  coverage, persisted incident/asset context, recommendations,
+  approval/rejection with a human comment, and no external action. It repeats
+  the deterministic recovery evaluation to save a governed trace; the shared
+  decision case, post-approval consequences, and LLM assistance are not yet
+  implemented.
 - **Operational Supply Chain:** read-only operational model view for suppliers,
   inventory, shipments, source validation, freshness, dataset hash, and open
   operational risk signals. The current sample is intentionally labeled
@@ -1007,3 +1021,76 @@ an operational risk score.
 - [ ] Deployment-specific dependencies, secrets, storage, and smoke checks
   implemented and verified.
 - [ ] User explicitly authorizes deployment.
+
+## 19. 29 November 2026 — Live source and explainable decision handoff
+
+### Scenario status for the current demo
+
+| Scenario | Current state | What the user can see/do | Remaining gap |
+| --- | --- | --- | --- |
+| Live GDELT event intake | IMPLEMENTED — manual verification pending | Sync one current public GDELT 2.0 export; see export slot, source URL, checksum, inserted/duplicate/rejected rows, and persisted status | Actual network sync and subsequent populated UI review still need to be run locally |
+| Event classification | IMPLEMENTED | Run the deterministic classification stage and inspect counts/results | Rule policy remains deterministic and versioned; no AI classification yet |
+| Article relevance | IMPLEMENTED | Assess source articles and see `POTENTIAL_RELEVANCE`, `INSUFFICIENT_EVIDENCE`, or `NOT_SUPPLY_CHAIN_RELEVANT` | Manual populated review pending |
+| Article fetch and content quality | IMPLEMENTED | Fetch source content, inspect fetch status/quality, and block low-quality content from extraction | External sites can fail; retry/failure UX needs manual acceptance |
+| Context and incident effect | IMPLEMENTED | Analyze context, extract incidents, and inspect the impact outcome, confidence, categories, reason codes, excerpts, and limitations in the incident drawer | Broader corroboration and richer provider-independent impact sources remain future work |
+| Incident-to-supplier/product/location/shipment link | IMPLEMENTED — manual verification pending | Risk detail shows exact match type, strength, rule version, matched attributes, explanation, and operational evidence | Approved exposure/severity scoring is not yet defined; a match is not proof of damage |
+| Risk → Recovery scenario | IMPLEMENTED as context bridge | Carry incident, assessment, matched asset, explanation, and evidence count into Recovery Planning while entering quantity, destination, and required-by days explicitly | Complete shared decision-case model and route/date recovery recommendation remain open |
+| Knowledge & Documents RAG | IMPLEMENTED | Upload → validate → chunk → inspect → index → reconcile/status → retrieve supplier-policy evidence | Live supplier document feed, richer document review, and user manual acceptance remain |
+| Recovery evaluation | IMPLEMENTED | Compare standard/expedited options against indexed supplier facts and show missing/ambiguous evidence | Full risk-aware routing, date-window, and five/ten-day decision outputs remain |
+| Agentic Control Centre | IMPLEMENTED as governed wrapper | Persist trace, evidence, recommendations, upstream risk context, and stop at role-authorized human approval | Shared risk/recovery decision case, human decision consequences, and post-approval plan remain |
+| Human approval | IMPLEMENTED as a gate | ADMIN/DOMAIN_EXPERT approve or reject with a required comment | Approval records a decision only; it deliberately executes no external action |
+
+### Exact current manual test sequence
+
+1. Start the API with `run_local_api.ps1`, sign in, and open Global
+   Intelligence.
+2. Click **Sync live export**. Expect a success or a clear persisted failure;
+   inspect the latest export timestamp, checksum/provenance, and row counts.
+3. Run **Classify events**, **Assess relevance**, **Fetch article content**,
+   **Analyze article context**, and **Extract incident batch** in that order.
+   After each action, confirm the notice, stage count, and last-operation
+   result change without a full-page reload.
+4. Open **Incidents → Inspect**. Confirm the drawer shows source evidence and
+   the content-validation/impact assessment. It should state why the incident
+   was saved and what limitations remain.
+5. Open Risk Management, run the incident-risk assessment, inspect a result,
+   and verify the **Why this asset is linked** section names the entity, rule,
+   strength, matched attributes, and evidence. `UNASSESSED` exposure/severity
+   is expected until the scoring policy is approved.
+6. Use **Carry this assessment into Recovery Planning**. Confirm the incident,
+   matched asset, correlation explanation, and evidence count are visible;
+   enter the recovery scenario explicitly and evaluate it.
+7. Upload/chunk/index a supplier policy document, inspect its reconciliation,
+   run the recovery evaluation, and open Agentic Control Centre. Confirm the
+   trace contains the upstream context and supplier evidence, then verify the
+   run stops at `WAITING_FOR_APPROVAL`.
+8. Decide only as ADMIN or DOMAIN_EXPERT with a reason. Confirm the result is a
+   persisted approval/rejection record and no external order, dispatch,
+   supplier, or routing action occurs.
+
+### Verification record
+
+- Full backend suite: `505 passed, 2 warnings`.
+- Frontend unit suite: `4 passed`.
+- Angular production build: passed; existing Intelligence and Agentic SCSS
+  style-budget warnings remain.
+- Focused live/incident/API suite after the final changes: `39 passed`.
+- Actual live network sync and populated browser walkthrough are not claimed
+  complete until the user runs the manual sequence above.
+
+### Implementation files added or changed in this slice
+
+- `backend/app/services/gdelt/live_ingestion_service.py`
+- `backend/app/services/gdelt/ingestion_service.py`
+- `backend/app/services/gdelt/normalization_service.py`
+- `backend/app/repositories/gdelt/gdelt_repository.py`
+- `backend/app/repositories/gdelt/incident_repository.py`
+- `backend/app/api/routes/gdelt.py`
+- `frontend/src/app/features/intelligence/`
+- `frontend/src/app/features/risk-management/`
+- `frontend/src/app/features/recovery-planning/`
+- `frontend/src/app/features/agentic-control-centre/`
+- `docs/rag-milestones/REQUIREMENTS-REGISTER.md`
+- `docs/production/OPEN-SOURCE-STEPWISE-IMPLEMENTATION-PLAN.md`
+- `docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md`
+- `README.md`

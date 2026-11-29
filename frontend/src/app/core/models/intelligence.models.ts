@@ -126,6 +126,30 @@ export interface GdeltIncidentDetail extends GdeltIncident {
     end_offset: number | null;
     created_at: string;
   }>;
+  impact_assessments: GdeltIncidentImpactAssessment[];
+}
+
+export interface GdeltIncidentImpactAssessment {
+  article_id: number;
+  run_id: string;
+  pipeline_status: string;
+  quality_status: string | null;
+  completed_at: string;
+  assessment_version: string | null;
+  assessment_status: string | null;
+  overall_outcome: string | null;
+  qualifies_as_incident: boolean;
+  impact_categories: string[];
+  confidence: string | null;
+  reason_codes: string[];
+  evidence: Array<{
+    evidence_type: string;
+    text: string;
+    start_offset?: number | null;
+    end_offset?: number | null;
+  }>;
+  limitations: string[];
+  review_required: boolean;
 }
 
 export interface IncidentListResponse {
@@ -149,7 +173,37 @@ export interface GdeltPipelineSummary {
   context?: GdeltPipelineSummarySection;
   incident_candidates?: GdeltPipelineSummarySection;
   incidents?: IncidentSummary & GdeltPipelineSummarySection;
+  live?: GdeltLiveSourceStatus;
   pipeline_versions?: Record<string, string>;
+}
+
+export interface GdeltLiveSourceStatus {
+  provider: string;
+  mode: string;
+  manifest_url: string;
+  attribution_url: string;
+  latest_run: {
+    run_id: string;
+    source_type: string;
+    source_url: string | null;
+    export_timestamp: string | null;
+    dataset_date: string | null;
+    status: string;
+    fetched_at: string;
+    archive_bytes?: number;
+    archive_md5?: string;
+    archive_sha256?: string;
+    manifest_expected_bytes?: number;
+    manifest_md5?: string;
+    record_format?: string;
+    ingestion?: {
+      inserted_events?: number;
+      duplicate_events?: number;
+      malformed_rows?: number;
+      record_widths?: number[];
+    };
+    error_message?: string | null;
+  } | null;
 }
 
 export interface GdeltPipelineActionResult {

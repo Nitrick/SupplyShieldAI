@@ -1,8 +1,8 @@
 # SupplyShield AI API Reference and Workflow Guide
 
-**Last reviewed:** 2026-11-28  
+**Last reviewed:** 2026-11-29
 **API version:** application version `1.0.0`  
-**Scope:** 63 application routes currently registered in `backend/app/main.py`.
+**Scope:** 65 application routes currently registered in `backend/app/main.py`.
 
 This guide describes the current FastAPI implementation. It is intended for
 frontend developers, API consumers, testers, and teammates maintaining the
@@ -152,7 +152,7 @@ flowchart TD
   B --> O[Dashboard summaries]
 ```
 
-There are two related but distinct evidence paths today:
+There are two related evidence paths and one controlled handoff today:
 
 1. **External signal to operational correlation:** GDELT event/article data is
    processed into incidents; `/api/incident-risks` correlates persisted
@@ -162,12 +162,17 @@ There are two related but distinct evidence paths today:
 2. **Supplier document to recovery decision:** supplier documents are uploaded,
    chunked and indexed; recovery evaluation reads indexed supplier evidence
    against a structured scenario and deterministic policy rules.
+3. **Risk context handoff:** a persisted incident-risk assessment can now be
+   carried into Recovery Planning and Agentic Control Centre. It supplies the
+   incident, matched asset, matching rule, explanation, and evidence count; it
+   does not fill recovery quantities, dates, routes, feasibility, or a severity
+   score. The shared governed decision case and approved business scoring
+   policy remain open.
 
 The Agentic API stores a trace around the recovery evaluator, prepares
-recommendations, and pauses for human approval. It does not currently execute
-supplier, purchasing, dispatch, or routing actions, and it does not consume the
-incident-risk assessment as an input. `/api/risks` is the older risk-list API;
-it is separate from `/api/incident-risks` persisted correlations.
+recommendations, and pauses for human approval. It does not execute supplier,
+purchasing, dispatch, or routing actions. `/api/risks` is the older risk-list
+API; it is separate from `/api/incident-risks` persisted correlations.
 
 ## 4. Route catalogue
 
@@ -248,14 +253,19 @@ retrieval excludes documents that are not `INDEXED`.
 ### GDELT signals and article pipeline
 
 The GDELT routes below operate on the configured local GDELT SQLite dataset.
-`POST /api/gdelt/ingest` imports the configured extracted CSV; it does not poll
-the live GDELT service. Article fetching is a separate network action against
-article URLs already in the local data and may fail per source.
+`POST /api/gdelt/live/ingest` is the bounded operator-triggered live source
+adapter: it reads the official GDELT 2.0 manifest, downloads one current
+events export, verifies its checksum, persists provenance, and then leaves the
+existing explicit processing stages unchanged. `POST /api/gdelt/ingest`
+imports the configured local CSV. Article fetching is a separate network
+action against article URLs already in the local data and may fail per source.
 
 | Method and path | Access | Parameters | Purpose and example request |
 | --- | --- | --- | --- |
 | `GET /api/gdelt/summary` | Bearer | None | Aggregate event, classification, article and relevance counts. `GET /api/gdelt/summary` |
 | `GET /api/gdelt/pipeline/summary` | Bearer | None | Read-only counts/status for each persisted pipeline stage and rule versions; does not run processing. `GET /api/gdelt/pipeline/summary` |
+| `GET /api/gdelt/live/status` | Bearer | None | Read live-provider metadata and the latest persisted sync result without a network request. `GET /api/gdelt/live/status` |
+| `POST /api/gdelt/live/ingest` | Bearer | None | Download one current public GDELT 2.0 events export, verify the manifest checksum, ingest 61-column rows into the local database, and persist source provenance/failure state. `POST /api/gdelt/live/ingest` |
 | `GET /api/gdelt/events` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `event_code`, two-letter `action_country`, `classification`, `from_date`, `to_date` | Page/filter raw classified GDELT events. Dates use `YYYYMMDD`; parent event codes also match child codes. Classification: `POTENTIAL_SIGNAL`, `NEEDS_REVIEW`, `IRRELEVANT`. `GET /api/gdelt/events?limit=20&action_country=IN&from_date=20261101` |
 | `GET /api/gdelt/articles` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `classification` | Browse aggregated articles. `GET /api/gdelt/articles?limit=25&classification=POTENTIAL_SIGNAL` |
 | `GET /api/gdelt/relevance` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `status` | Read persisted article relevance; status is `POTENTIAL_RELEVANCE`, `INSUFFICIENT_EVIDENCE`, or `NOT_SUPPLY_CHAIN_RELEVANT`. `GET /api/gdelt/relevance?status=INSUFFICIENT_EVIDENCE` |
@@ -277,12 +287,13 @@ article URLs already in the local data and may fail per source.
 | `GET /api/gdelt/incidents/summary` | Bearer | None | Read persisted incident totals. `GET /api/gdelt/incidents/summary` |
 | `GET /api/gdelt/incidents/runs` | Bearer | Optional `article_id` ≥1; `limit` 1–500 default 50; `offset` ≥0 default 0 | Inspect extraction run history. `GET /api/gdelt/incidents/runs?article_id=42` |
 | `GET /api/gdelt/incidents` | Bearer | `limit` 1–500 default 50; `offset` ≥0 default 0; optional `incident_type`, two-letter `event_country` | Browse/filter extracted incidents. `GET /api/gdelt/incidents?event_country=IN&limit=20` |
-| `GET /api/gdelt/incidents/{incident_id}` | Bearer | Path `incident_id` | Read one incident and its stored details/evidence. `GET /api/gdelt/incidents/<incident-id>` |
+| `GET /api/gdelt/incidents/{incident_id}` | Bearer | Path `incident_id` | Read one incident, source/evidence excerpts, and the persisted content-quality/supply-chain-impact assessment that allowed or prevented incident persistence. `GET /api/gdelt/incidents/<incident-id>` |
 
-Typical processing order: inspect summary → ingest if the configured CSV has
-new rows → classify → assess relevance → fetch article content → analyze
-context → extract incidents → review incidents and run records. Each action is
-explicit; summary/list GETs are read-only and do not trigger the next stage.
+Typical processing order: inspect live status → optionally sync one live export
+or run local ingest → classify → assess relevance → fetch article content →
+analyze context → extract incidents/impact validation → review incidents and
+run records → run incident-risk assessment. Each action is explicit;
+summary/list/status GETs are read-only and do not trigger the next stage.
 
 ### Operational incident-risk correlation
 
@@ -307,12 +318,29 @@ does not currently publish a fixed enumeration for them.
 | `GET /api/recovery/strategies` | Bearer | None | List the existing recovery strategies. `GET /api/recovery/strategies` |
 | `POST /api/recovery/simulate` | Bearer | JSON `scenario_id`; currently only `SCN-004` | Run the existing synthetic demo simulator. It is separate from evidence-backed recovery evaluation. `POST /api/recovery/simulate` with `{"scenario_id":"SCN-004"}` |
 | `POST /api/recovery/evaluate` | Bearer | JSON `RecoveryScenario` (Section 5) | Evaluate indexed supplier evidence with deterministic constraints; returns separate standard and expedited outcomes, evidence coverage and references. `POST /api/recovery/evaluate` with the Section 5 scenario body. |
-| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted `incident_id`, `assessment_id`, `correlation_id`, entity identifiers, assessment status, exposure level, and risk severity | Persist an Agentic run, trace evidence analysis/evaluation/recommendation preparation, and wait for human approval. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
+| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted incident/assessment/correlation IDs, matched entity name/rule/strength/explanation/evidence count, assessment status, exposure level, and risk severity | Persist an Agentic run, trace evidence analysis/evaluation/recommendation preparation, and wait for human approval. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
 | `GET /api/agentic/runs` | Bearer | None | List stored run traces. `GET /api/agentic/runs` |
 | `GET /api/agentic/runs/{run_id}` | Bearer | Path `run_id` | Read one trace and evaluation. `GET /api/agentic/runs/<run-id>` |
 | `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. Approval completes the trace; rejection cancels it. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
 
 ## 5. JSON request examples
+
+### Sync one current GDELT export
+
+The live adapter is intentionally operator-triggered and bounded to one public
+GDELT 2.0 events export. It writes the export metadata and checksum to the
+local ingestion-run table, then the existing pipeline actions process the
+stored snapshot.
+
+```powershell
+curl.exe -X POST "http://127.0.0.1:8001/api/gdelt/live/ingest" `
+  -H "Authorization: Bearer <access_token>"
+```
+
+Then inspect `GET /api/gdelt/pipeline/summary` and continue with classify,
+relevance, content, context, and incident extraction. A `502` means the public
+manifest/export could not be validated or processed; the failure is persisted
+in `GET /api/gdelt/live/status`.
 
 ### Create an administrator through the API
 
@@ -365,6 +393,11 @@ ambiguous evidence remains visible in the outcome.
     "correlation_id": "<persisted-correlation-id>",
     "entity_type": "SUPPLIER",
     "entity_id": "<persisted-entity-id>",
+    "entity_name": "<matched-supplier-or-asset-name>",
+    "correlation_match_type": "COMMODITY_COUNTRY",
+    "correlation_strength": "MODERATE",
+    "correlation_explanation": "The incident commodity matches an operational product linked to a supplier in the incident country.",
+    "correlation_evidence_count": 3,
     "assessment_status": "REVIEW_REQUIRED",
     "exposure_level": "UNASSESSED",
     "risk_severity": "UNASSESSED"
@@ -412,7 +445,7 @@ using retrieved evidence.
 | --- | --- | --- | --- |
 | Authentication | `data/application/authentication.db` | Creates/updates users, audit entries, and last-login timestamp; signs short-lived JWTs. | Does not create a cloud identity or recover a forgotten password. |
 | Documents/RAG | `data/rag/database/documents.db`, document files, ChromaDB | Extracts, chunks, indexes, reconciles, and retrieves supplier content. | A chunk is not an index; a pending/failed document is not searchable evidence. |
-| GDELT | Configured CSV and `data/external/gdelt/gdelt_intelligence.db` | Imports/classifies/assesses/fetches/analyzes/extracts in explicit stages. | The CSV ingest route is not a live GDELT poller. |
+| GDELT | Official GDELT 2.0 manifest/export plus `data/external/gdelt/gdelt_intelligence.db` | Optionally syncs one checksum-verified live export, then imports/classifies/assesses/fetches/analyzes/extracts in explicit stages and records provenance. | It is not a background crawler; live ingestion does not execute article URLs, and article content may still fail source-by-source. |
 | Operational model | Configured `operational-sample.json` (default local path in settings) | Reads/reloads local sample data and computes descriptive validation/summaries. | Does not write ERP records, receive live supplier updates, place orders, or route shipments. |
 | Incident risk | GDELT incidents plus operational model and GDELT SQLite persistence | Saves incident/entity correlation assessment records. | Does not yet provide a validated probabilistic risk/exposure model. |
 | Recovery | Indexed supplier evidence and deterministic recovery policy | Compares scenario constraints with explicit supplier evidence. | Similarity does not decide feasibility; missing facts are not inferred. |
@@ -424,7 +457,7 @@ using retrieved evidence.
 | --- | --- |
 | Login / identity | `/api/auth/login`, `/api/auth/me` |
 | Executive Dashboard | `/api/dashboard/summary` |
-| Global Intelligence | `/api/gdelt/*`, especially events, article/context/incident list and detail routes |
+| Global Intelligence | `/api/gdelt/live/*`, `/api/gdelt/*`, especially pipeline, events, article/context/incident list and detail routes |
 | Content Quality | `/api/gdelt/articles/quality`, `/api/gdelt/articles/{article_id}/quality` |
 | Risk Management | `/api/incident-risks/*` and the separate legacy `/api/risks*` routes |
 | Knowledge & Documents | `/api/documents/*` |
@@ -433,8 +466,9 @@ using retrieved evidence.
 | Operational Supply Chain | `/api/operations/*` |
 | Agentic Control Centre | `/api/agentic/runs*`, backed by `/api/recovery/evaluate` |
 
-The route-to-UI table describes intended/current API relationships; it does
-not assert that every GDELT processing action already has a frontend control.
+The route-to-UI table describes current API relationships. Global Intelligence
+now has visible controls for the live sync and each processing action; extraction
+run history and some read-only diagnostics remain API/Swagger-first surfaces.
 
 ## 8. Angular integration notes
 

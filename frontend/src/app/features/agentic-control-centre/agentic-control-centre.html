@@ -23,7 +23,7 @@
     <div>
       <span class="eyebrow">WHAT THIS PAGE ADDS TODAY</span>
       <p>Recovery Planning checks supplier policy evidence. This page runs that same deterministic evaluation for a structured scenario, stores the run trace and recommendations, then records an authorized human decision.</p>
-      <p class="workflow-boundary">The free-text goal is saved for the audit trail; it does not control an LLM or multiple agents. Risk Management assessments, inventory impact, and route planning are not inputs to this workflow yet. Approval records a decision but does not execute an external action.</p>
+      <p class="workflow-boundary">The free-text goal is saved for the audit trail; it does not control an LLM or multiple agents. When opened from Risk Management, the incident, matched asset, correlation rule, and assessment identifiers are carried into the trace as upstream context. The deterministic evaluator still uses only the explicit recovery scenario and indexed supplier evidence. Approval records a decision but does not execute an external action.</p>
     </div>
     <a routerLink="/recovery-planning">Open Recovery Planning →</a>
   </section>
@@ -36,7 +36,9 @@
     <strong>incident {{ decisionContext.incident_id || 'not linked' }}</strong> ·
     <strong>assessment {{ decisionContext.assessment_id || 'not linked' }}</strong> ·
     <strong>{{ decisionContext.entity_type || 'entity' }}/{{ decisionContext.entity_id || 'not linked' }}</strong>.
-    The deterministic recovery evaluator still uses only the explicit scenario and indexed supplier evidence.
+    <strong *ngIf="decisionContext.entity_name"> · asset {{ decisionContext.entity_name }}</strong>
+    <strong *ngIf="decisionContext.correlation_match_type"> · matched by {{ decisionContext.correlation_match_type.replaceAll('_', ' ') }}</strong>.
+    The deterministic recovery evaluator still uses only the explicit scenario and indexed supplier evidence; the risk context explains why the proposal was opened.
   </div>
 
   <div class="workspace-grid">
@@ -120,7 +122,9 @@
 
           <div class="trace-context" *ngIf="activeRun.decision_context as context">
             <span class="eyebrow">UPSTREAM DECISION CONTEXT</span>
-            <p>Incident <strong>{{ context.incident_id || 'not linked' }}</strong> · Assessment <strong>{{ context.assessment_id || 'not linked' }}</strong> · {{ context.entity_type || 'entity' }}/{{ context.entity_id || 'not linked' }}</p>
+            <p>Incident <strong>{{ context.incident_id || 'not linked' }}</strong> · Assessment <strong>{{ context.assessment_id || 'not linked' }}</strong> · {{ context.entity_name || context.entity_type || 'entity' }}/{{ context.entity_id || 'not linked' }}</p>
+            <p *ngIf="context.correlation_explanation"><strong>Link explanation:</strong> {{ context.correlation_explanation }}</p>
+            <p *ngIf="context.correlation_evidence_count !== undefined"><strong>Correlation evidence:</strong> {{ context.correlation_evidence_count }} attribute(s) persisted with the assessment.</p>
           </div>
 
           <div class="trace-layout">

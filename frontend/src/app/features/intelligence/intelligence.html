@@ -21,7 +21,7 @@
     [stateDetail]="operatorState().detail"
     [nextAction]="operatorState().nextAction"
     [nextActionHint]="operatorState().hint"
-    sourceLabel="Configured backend GDELT dataset"
+    sourceLabel="GDELT 2.0 live source + local audit snapshot"
     [updatedAt]="lastUpdated()">
   </app-operator-brief>
 
@@ -68,8 +68,20 @@
     </div>
 
     <div class="pipeline-action-grid">
+      <article class="pipeline-action-card pipeline-action-card--live">
+        <div>
+          <strong>0. Sync the live open-source feed</strong>
+          <span>Download one current GDELT 2.0 fifteen-minute export, verify it, and persist the snapshot before any downstream rule runs.</span>
+        </div>
+        <button class="filter-button" type="button"
+          [disabled]="pipelineAction() !== null"
+          (click)="runPipelineAction('live')">
+          {{ pipelineAction() === 'live' ? 'Syncing…' : 'Sync live export' }}
+        </button>
+      </article>
+
       <article class="pipeline-action-card">
-        <div><strong>1. Load configured data</strong><span>Import the local extracted GDELT CSV. This is not a live internet poll.</span></div>
+        <div><strong>1. Load the stored snapshot</strong><span>Use the configured local CSV when reproducing a known demo run or working offline.</span></div>
         <button class="filter-button" type="button"
           [disabled]="pipelineAction() !== null"
           (click)="runPipelineAction('ingest')">
@@ -151,6 +163,16 @@
         <pre>{{ result | json }}</pre>
       </details>
     }
+    @if (liveStatus()?.latest_run; as liveRun) {
+      <div class="pipeline-provenance">
+        <strong>Last live source snapshot:</strong>
+        {{ liveRun.export_timestamp || 'Unknown export slot' }} ·
+        {{ liveRun.status }} · fetched {{ liveRun.fetched_at | date:'dd MMM yyyy, HH:mm:ss' }}
+        <span *ngIf="liveRun.ingestion as ingestion">
+          · {{ ingestion.inserted_events || 0 }} new events · {{ ingestion.malformed_rows || 0 }} rejected rows
+        </span>
+      </div>
+    }
   </section>
 
   <section class="intelligence-tabs">
@@ -168,7 +190,7 @@
     <article class="overview-context">
       <span class="section-eyebrow">WHY THIS MODULE EXISTS</span>
       <h2>Early external signals</h2>
-      <p>This page reads the configured GDELT dataset stored by the backend. Event classification and article relevance are screening signals; only extracted incidents can enter Risk Management, and those still need operational evidence review.</p>
+      <p>This page turns a live open-source GDELT snapshot into an auditable chain: events → source articles → content validation → relevance → incident evidence. Only extracted incidents can enter Risk Management, and those still need operational evidence review.</p>
     </article>
 
     <article class="geo-coverage">
@@ -476,7 +498,7 @@
           <div class="empty-state">
             <div class="empty-icon">◎</div>
             <strong>No extracted incidents are stored</strong>
-            <p>No incident has been saved. This page currently has no controls to import or classify GDELT data, assess article relevance, fetch/analyze article content, or extract incidents; those processing APIs are backend-only.</p>
+            <p>No incident has been saved. Use the pipeline controls above in order: sync or ingest → classify → assess relevance → fetch content → analyze context → extract incidents.</p>
           </div>
         } @else {
           <div class="empty-state">
@@ -566,8 +588,42 @@
             <p *ngIf="!incident.evidence.length">No evidence excerpts are stored for this incident.</p>
           </section>
 
+          <section class="incident-detail-section">
+            <h3>Content validation and supply-chain impact <span>{{ incident.impact_assessments.length }}</span></h3>
+            <p>This is the deterministic gate that explains why the extracted record was allowed into the incident register. It is evidence of the article's stated impact, not an operational severity score.</p>
+            <div class="incident-impact-card" *ngFor="let impact of incident.impact_assessments">
+              <div class="incident-impact-heading">
+                <div>
+                  <strong>{{ impact.overall_outcome || 'IMPACT NOT CLASSIFIED' }}</strong>
+                  <small>Article #{{ impact.article_id }} · {{ impact.quality_status || 'Quality status unavailable' }} · {{ impact.completed_at | date:'medium' }}</small>
+                </div>
+                <span class="status-badge"
+                  [class.potential]="impact.qualifies_as_incident"
+                  [class.review]="impact.review_required || !impact.qualifies_as_incident">
+                  {{ impact.qualifies_as_incident ? 'SAVED AS INCIDENT' : 'REVIEW / NOT SAVED' }}
+                </span>
+              </div>
+              <div class="incident-impact-grid">
+                <div><span>Confidence</span><strong>{{ impact.confidence || 'Not assigned' }}</strong></div>
+                <div><span>Impact category</span><strong>{{ impact.impact_categories.length ? impact.impact_categories.join(', ') : 'Not identified' }}</strong></div>
+                <div><span>Reason codes</span><strong>{{ impact.reason_codes.length ? impact.reason_codes.join(', ') : 'None recorded' }}</strong></div>
+                <div><span>Rule version</span><strong>{{ impact.assessment_version || 'Not recorded' }}</strong></div>
+              </div>
+              <div class="incident-impact-evidence" *ngFor="let item of impact.evidence">
+                <span>{{ item.evidence_type.replaceAll('_', ' ') }}</span>
+                <blockquote>{{ item.text }}</blockquote>
+              </div>
+              <p class="incident-impact-limitations" *ngIf="impact.limitations.length">
+                <strong>Limitations:</strong> {{ impact.limitations.join(' · ') }}
+              </p>
+            </div>
+            <div class="empty-evidence" *ngIf="!incident.impact_assessments.length">
+              No persisted impact assessment is attached to this incident. Review the extraction run before treating it as an operational signal.
+            </div>
+          </section>
+
           <div class="incident-risk-handoff">
-            <p>Risk Management compares persisted incidents with the operational supply-chain model. It does not use supplier-document RAG or calculate a severity score yet.</p>
+            <p>Risk Management now compares this validated incident with suppliers, products, locations, and shipments using explainable matching rules. It still does not invent a severity score or prove operational damage without supporting data.</p>
             <a href="/risk-management" (click)="$event.preventDefault(); openRiskManagement(incident.incident_id)">Open Risk Management <span aria-hidden="true">→</span></a>
           </div>
         }

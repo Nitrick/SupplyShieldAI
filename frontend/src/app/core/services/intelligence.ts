@@ -12,7 +12,8 @@ import {
   GdeltIncidentDetail,
   ArticleRelevanceStatus,
   GdeltPipelineSummary,
-  GdeltPipelineActionResult
+  GdeltPipelineActionResult,
+  GdeltLiveSourceStatus
 } from '../models/intelligence.models';
 import { API_BASE_URL } from '../config/api-config';
 
@@ -164,6 +165,19 @@ export class IntelligenceService {
   getPipelineSummary(): Observable<GdeltPipelineSummary> {
     return this.http.get<GdeltPipelineSummary>(
       `${this.baseUrl}/pipeline/summary`
+    );
+  }
+
+  getLiveStatus(): Observable<GdeltLiveSourceStatus> {
+    return this.http.get<GdeltLiveSourceStatus>(
+      `${this.baseUrl}/live/status`
+    );
+  }
+
+  ingestLive(): Observable<GdeltPipelineActionResult> {
+    return this.http.post<GdeltPipelineActionResult>(
+      `${this.baseUrl}/live/ingest`,
+      {}
     );
   }
 

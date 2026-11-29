@@ -19,10 +19,11 @@ system failure.
 
 ```text
 EXTERNAL SIGNAL / OPERATIONS TRACK
-Configured GDELT dataset
-  → Global Intelligence: browse stored events, articles, and relevance results
-  → GDELT import/classification/relevance, article fetch/context analysis,
-     and incident extraction (backend APIs only)
+Live or stored GDELT snapshot
+  → Global Intelligence: sync/browse events, articles, relevance, quality,
+     context, impact validation, and incident results
+  → GDELT classification/relevance, article fetch/context analysis,
+     and incident extraction
   → Extracted Incident Register
   → Risk Management: correlate saved incidents with operational records
 
@@ -38,13 +39,13 @@ Operational Supply Chain: local sample entities, inventory, orders, shipments,
 and freshness metadata used by current incident correlation
 ```
 
-These are separate tracks today. Risk Management does not consume supplier
-document RAG, Recovery Planning does not consume incident assessments, and the
-Agentic workflow is not yet a business-case orchestrator. Its free-text goal is
-stored for trace context; structured scenario fields drive the deterministic
-recovery evaluator. The current page has no controls for GDELT import,
-classification, relevance assessment, article fetch/context analysis, or
-incident extraction, even though backend endpoints exist.
+These remain distinct evidence tracks, but the handoff is now explicit. Risk
+Management correlates a validated incident with operational entities and
+persists the exact matching rule/evidence. Recovery Planning and Agentic
+receive that context while structured scenario fields still drive the
+deterministic recovery evaluator. Global Intelligence exposes controls for
+live sync and each GDELT processing stage; the live sync is operator-triggered
+and creates a local auditable snapshot rather than a background crawler.
 Content Quality is a separate workbench for persisted article-text quality;
 it does not classify event relevance or assess operational risk.
 
@@ -73,10 +74,10 @@ flow already exists.
 
 | Area | Current boundary | User-facing correction |
 | --- | --- | --- |
-| Global Intelligence incidents | The incident list and detail APIs exist, but the page previously ignored the list response and rendered a hard-coded empty state. The UI does not trigger GDELT import, classification, relevance, article fetch/context, or incident extraction. | Bind actual incidents and source evidence into the register/drawer; state which processing stages have no UI controls when the register is empty; link the operator to Risk Management. |
-| Risk Management | Correlates extracted incidents to operational entities and stores evidence/status. Exposure/severity scoring is explicitly deferred; RAG is not part of this service. | Explain that scope and link to the actual source modules. |
-| Recovery Planning | Deterministically compares indexed supplier document facts with an operator-entered scenario. It is not incident-risk assessment. | Name the supplier-document input and offer an explicit scenario handoff to the governed trace page. |
-| Agentic Control Centre | Reuses the Recovery Planning evaluator, stores the run trace/recommendations, and pauses for a human decision. It does not use the risk assessment or execute actions. | Explain the audit/approval value, carry over scenario fields, and state the current AI/operations boundary. |
+| Global Intelligence incidents | Incident list/detail and GDELT stage controls are now bound; the incident drawer also shows content-quality/impact validation. | Manually verify the live populated flow and article-source failure states. |
+| Risk Management | Correlates extracted incidents to operational entities and stores rule/evidence/status. Exposure/severity scoring is explicitly deferred; RAG is not part of this service. | Show exact match rule, matched attributes, and limitation before handoff. |
+| Recovery Planning | Deterministically compares indexed supplier document facts with an operator-entered scenario and can display carried incident-risk context. | Complete the shared decision case and approved route/date business rules. |
+| Agentic Control Centre | Reuses the Recovery Planning evaluator, carries upstream context, stores the run trace/recommendations, and pauses for a human decision. | Complete business consequences after approval without exposing autonomous actions. |
 
 ## Live-data contract
 
@@ -122,9 +123,9 @@ request rather than wondering whether the page is frozen.
   known, including Dashboard → Risk Management, Documents → Supplier
   Intelligence, and Supplier Intelligence → Recovery Planning. Incident
   Register → Risk Management and Recovery Planning → Agentic are implemented.
-- [ ] Add UI controls for the existing GDELT ingest/classification/relevance/
-  fetch/context/extraction stages, with per-stage progress/results and clear
-  source/freshness labels.
+- [x] Add UI controls for the existing GDELT live sync, local ingest,
+  classification/relevance/fetch/context/extraction stages, with per-stage
+  progress/results and clear source/freshness labels.
 - [ ] Add a shared action-result notification service so all pages use one
   accessible toast pattern, rather than each page owning a different notice
   implementation.
@@ -190,6 +191,19 @@ request rather than wondering whether the page is frozen.
 
 ## Change log
 
+### 2026-11-29 — Live GDELT controls and evidence handoff made visible
+
+- Added the live-source status/sync control before the existing GDELT stages;
+  the page now distinguishes a fresh live snapshot from the local stored
+  snapshot.
+- Added incident-detail content-impact assessment display so users can see the
+  quality gate, outcome, confidence, categories, reason codes, excerpts, and
+  limitations behind an extracted incident.
+- Added the Risk Management → Recovery Planning → Agentic context bridge for
+  matched asset, rule, explanation, strength, and evidence count.
+- Manual populated-flow review remains open; no live crawler or autonomous
+  action was added.
+
 ### 2026-11-28 — Actual risk, RAG, and Agentic boundaries clarified
 
 - Corrected the roadmap from one misleading linear chain into the two current
@@ -203,14 +217,14 @@ request rather than wondering whether the page is frozen.
   implementation scope. Scenario values do not appear in the URL.
 - Angular production build passed with existing component style-budget
   warnings. Manual review with populated and empty incident data remains
-  outstanding; frontend tests were not run in this pass.
+  outstanding; the frontend unit suite now passes with 4 tests.
 
 ## Verification baseline
 
 - Angular production build: passed after the shared operator-status pass.
 - Frontend tests: 4 passed after adding two shared operator-brief contract
   tests; route-level interaction coverage is still pending.
-- Backend full suite from the previous lifecycle correction: `490 passed`.
+- Backend full suite for the current connected slice: `505 passed`.
 - Live document reconciliation from the previous correction: `INDEXED`,
   `CONSISTENT`, 100 SQLite chunks, 100 vector chunks, zero missing and zero
   orphan vectors.

@@ -11,11 +11,13 @@ recovery rules, and human-controlled Agentic workflows fit together. The demo
 must show what is known, what is missing, where each value came from, and what
 still requires human confirmation.
 
-**Last reviewed:** 28 November 2026
+**Last reviewed:** 29 November 2026
 **Repository:** `Nitrick/SupplyShieldAI`
 **Current application:** Angular 21 frontend + FastAPI backend
-**Current demo data:** local/stored sample data; live external-feed ingestion
-is not yet complete.
+**Current demo data:** local operational sample data plus a persisted GDELT
+2.0 snapshot. A bounded, operator-triggered live GDELT sync is now available;
+the operational model remains explicitly labelled local/sample until a live
+operations source is approved.
 
 ## Product boundary
 
@@ -39,7 +41,8 @@ operator.
 The implemented vertical slice is:
 
 ```text
-GDELT event/article
+live GDELT export or stored GDELT event/article
+  → persisted local source snapshot with provenance
   → event classification and article relevance
   → article fetch, content quality, and context analysis
   → extracted incident and source evidence
@@ -51,19 +54,21 @@ GDELT event/article
   → human approval or rejection record
 ```
 
-The connection is intentionally controlled. Risk Management currently stores
-correlation/evidence and leaves exposure and severity as `UNASSESSED` until an
-approved scoring policy exists. Recovery Planning does not infer quantities,
-dates, routes, or feasibility from an incident. A shared governed decision
-case, approved business impact/routing policy, live-source adapters, and
-post-approval action plan are the next product-closure areas.
+The connection is intentionally controlled. Risk Management now stores the
+matching rule, matched attributes, and operational evidence that explain why
+an incident is linked to a supplier, product, location, or shipment. It leaves
+exposure and severity as `UNASSESSED` until an approved scoring policy exists.
+Recovery Planning and Agentic Control Centre receive that persisted context,
+but still require explicit scenario values and deterministic supplier-policy
+evidence. A shared governed decision case, approved business impact/routing
+policy, live operations source, and post-approval action plan remain open.
 
 ## What the screens mean
 
 | Area | User purpose | Main evidence or action |
 | --- | --- | --- |
 | Executive Dashboard | See the current control-tower summary | Operational positions, saved risk assessments, relevant articles, and extracted incidents |
-| Global Intelligence | Process and investigate external signals | GDELT stages, source articles, relevance, context, incidents, and evidence |
+| Global Intelligence | Process and investigate external signals | Live/stored GDELT snapshot, source articles, content quality, relevance, impact validation, incidents, and evidence |
 | Content Quality | Inspect persisted article-quality assessments | Quality status, rule version, flags, and article inspection drawer |
 | Risk Management | Correlate incidents with operational records | Matched entities, assessment status, operational evidence, and review context |
 | Knowledge & Documents | Register supplier evidence for RAG | Upload, validate, chunk, index, inspect, and retrieve documents |
@@ -192,9 +197,12 @@ Use this order when presenting or manually testing the application:
 
 1. Sign in and open the Executive Dashboard to establish the current data
    summary.
-2. In Global Intelligence, refresh the pipeline summary. If the local GDELT
-   database has no events, run the stages in order: **Ingest → Classify →
-   Assess relevance → Fetch content → Analyze context → Extract incidents**.
+2. In Global Intelligence, refresh the pipeline summary. For a current public
+   signal, click **Sync live export** first; otherwise use the reproducible
+   local snapshot. Then run the stages in order: **Classify → Assess relevance
+   → Fetch content → Analyze context → Extract incidents**. The live sync is
+   bounded to one GDELT 2.0 export slot and records its URL, timestamp,
+   checksum, and ingestion result.
 3. Inspect an extracted incident. Review its source article, evidence, and
    the link into Risk Management.
 4. In Risk Management, run the incident-to-operations assessment and inspect
@@ -218,7 +226,7 @@ not an artificial success. Use small fetch/analyze limits during a demo.
 
 ## API workflow
 
-The backend currently exposes 63 documented application routes. The complete
+The backend currently exposes 65 documented application routes. The complete
 route table, request parameters, examples, auth roles, persistence behavior,
 and cross-module boundaries are maintained in the
 [API Reference and Workflow Guide](docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md).
@@ -240,6 +248,8 @@ The most important route groups are:
 The GDELT processing order is explicit and each stage is separately exposed:
 
 ```text
+GET live source status
+POST sync live GDELT export (optional)
 GET pipeline summary
 POST ingest
 POST classify
@@ -259,14 +269,16 @@ instead of leaving it unexplained.
 
 - `data/interim/operational-sample.json` is local synthetic/demo data and is
   intentionally labelled `LOCAL_SAMPLE` and `STALE` where appropriate.
-- The current GDELT database is a stored local snapshot, not a live feed.
+- The current GDELT database is a stored local snapshot. The operator can
+  create a fresh snapshot with the live GDELT 2.0 sync; the app does not run a
+  background crawler and does not execute article URLs during ingestion.
 - `data/external/gdelt/gdelt_intelligence.db` is managed with Git LFS; do not
   treat a local database mutation as a source-code change.
 - Only indexed supplier documents count as current RAG evidence.
 - Similarity/retrieval is not feasibility. Deterministic recovery constraints
   decide outcomes.
 - Supplier-dependent conditions require explicit confirmation and human review.
-- External live-source adapters, approved scoring/routing policy, and a
+- A live operations/ERP source, approved scoring/routing policy, and a
   five/ten-day business decision layer remain planned work.
 
 ## Verification
@@ -287,7 +299,7 @@ npm test -- --watch=false
 npm run build
 ```
 
-The latest recorded verification is 500 backend tests passed, 4 frontend tests
+The latest recorded verification is 505 backend tests passed, 4 frontend tests
 passed, and the Angular production build passed with component-style budget
 warnings. Dependency warnings and style-budget warnings should be recorded,
 not silently ignored.

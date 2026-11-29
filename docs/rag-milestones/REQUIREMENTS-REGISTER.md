@@ -1,6 +1,6 @@
 # SupplyShieldAI Requirements Register
 
-Last reviewed: 2026-11-28
+Last reviewed: 2026-11-29
 
 This register is the source of truth for milestone requirements. A requirement
 is not considered complete because code exists; it needs implementation and
@@ -54,7 +54,7 @@ additional failure-policy decision.
 | --- | --- | --- |
 | R98-001 | Add the approved production-readiness slice: structured observability, correlation IDs, safe readiness checks, and compatibility diagnostics. | VERIFIED | RAG 9.8 record; health/lazy-initialization tests |
 | R99-001 | Add the approved integration/reliability slice: read-only vector drift reconciliation and preserved idempotent re-index behavior. | VERIFIED | RAG 9.9 record; reconciliation tests |
-| R100-001 | Perform final RAG end-to-end validation and publish an implementation evidence package before Agentic AI. | VERIFIED | RAG 10.0 record; 502 full-tree tests; end-to-end contract test |
+| R100-001 | Perform final RAG end-to-end validation and publish an implementation evidence package before Agentic AI. | VERIFIED | RAG 10.0 record; 505 backend tests; end-to-end contract test |
 | R98-002 | Add deployment-specific metrics, secret-management, and environment policy controls. | DEFERRED | Requires deployment target and environment approval |
 | R99-002 | Add automatic vector repair and external-service retry orchestration. | DEFERRED | Requires operational failure policy approval |
 
@@ -92,6 +92,8 @@ additional failure-policy decision.
 | FLOW-006 | Show RAG evidence coverage and supplier decision reasoning at document, chunk, field, value, and missing-confirmation level. | IN VERIFICATION | Agentic evidence coverage and supplier-decision detail UI; focused workflow verification pending |
 | FLOW-007 | Show operational route, transport mode, planned/actual dates, transit time, schedule variance, and route-data gaps for shipment decisions. | IN VERIFICATION | Operational API enrichment, typed frontend model, and shipment table; sample-data acceptance pending |
 | FLOW-008 | Map every workflow API to a user-visible purpose or explicitly document it as an internal orchestration boundary. | IN PROGRESS | GDELT pipeline methods and API guide expanded; remaining route-to-screen audit is open |
+| FLOW-009 | Preserve and show the content-quality and supply-chain-impact decision that allowed an extracted article to become an incident. | VERIFIED | Incident detail projection from persisted extraction-run impact assessments; repository/UI tests and Angular build |
+| FLOW-010 | Explain exactly why a persisted incident is linked to a supplier, product, location, or shipment. | IN VERIFICATION | Persisted match rule/attributes/evidence and Risk detail drawer; populated manual review remains |
 
 ## Open-source/local-first production closure requirements
 
@@ -104,18 +106,42 @@ not mistaken for complete production authorization.
 | AUTH-001 | Reuse the backend Argon2id/JWT/SQLite identity contract with the approved `ADMIN`, `ANALYST`, and `DOMAIN_EXPERT` roles. | VERIFIED | Existing auth service, repository, dependency, and auth test records |
 | AUTH-002 | Provide a dark, local-first frontend login, session-only token storage, bearer interceptor, `401` session clearing, guarded shell routes, and logout. | VERIFIED | [Step 1A identity record](../production/STEP-1-IDENTITY-FOUNDATION.md); user manual validation reported complete |
 | AUTH-003 | Keep Agentic approval controls role-aware: `ADMIN` and `DOMAIN_EXPERT` may review/decide; `ANALYST` may inspect. | VERIFIED | Step 1A identity record; frontend build/tests and user manual role check |
-| AUTH-004 | Enforce authentication and role authorization on direct business API routes, not only in the browser. | VERIFIED | [Step 1B API authorization record](../production/STEP-1B-API-AUTHORIZATION-AND-ADMIN-LIFECYCLE.md); 25 focused authorization tests and 500 backend tests passed; user manual test reported complete |
+| AUTH-004 | Enforce authentication and role authorization on direct business API routes, not only in the browser. | VERIFIED | [Step 1B API authorization record](../production/STEP-1B-API-AUTHORIZATION-AND-ADMIN-LIFECYCLE.md); 25 focused authorization tests and 505 backend tests passed; user manual test reported complete |
 | AUTH-005 | Add minimal administrator user lifecycle and auditable role/activation changes. | VERIFIED | Step 1B API authorization record; focused authorization tests; user manual test reported complete |
 | AUTH-006 | Persist and load a private local JWT signing key for API startup, and report missing/invalid signing configuration safely rather than returning an unhandled login failure. | IMPLEMENTED — runtime confirmation pending | Root `.env` (gitignored), `backend/app/core/config.py`, `run_local_api.ps1`, and safe login `503`; user restart/manual login pending |
 | API-001 | Maintain a discoverable API reference covering every registered route, request parameters, examples, auth roles, data boundaries, and cross-module workflow. | IMPLEMENTED — ongoing maintenance | [API Reference and Workflow Guide](../production/API-REFERENCE-AND-WORKFLOW-GUIDE.md); generated Swagger contract at `/docs` |
 | PROD-001 | Keep local development and future deployment configuration explicit for JWT secrets, CORS, persistent storage, and readiness checks. | PLANNED | Production closure backlog; deployment target still approval-gated |
-| DATA-001 | Define a validated operational supply-chain model for suppliers, products/materials, locations, inventory, orders, shipments, and freshness metadata. | IN VERIFICATION | [Step 2 operational model record](../production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md); 6 focused tests and 500-test regression |
-| LIVE-001 | Ingest approved open/free external sources through repeatable adapters with provenance, freshness, validation, and failure state. | PLANNED | Step 3 in the open-source implementation plan |
-| DEC-001 | Produce explainable business outputs for exposure, impact, mitigation, routing, and five/ten-day recovery scenarios from authoritative data. | PLANNED | Step 4 in the open-source implementation plan |
+| DATA-001 | Define a validated operational supply-chain model for suppliers, products/materials, locations, inventory, orders, shipments, and freshness metadata. | IN VERIFICATION | [Step 2 operational model record](../production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md); 6 focused tests and 505-test regression |
+| LIVE-001 | Ingest approved open/free external sources through repeatable adapters with provenance, freshness, validation, and failure state. | IN VERIFICATION | Bounded GDELT 2.0 live-export adapter, 61-column normalization, manifest checksum, provenance table, failure state, API/UI controls, and live-ingestion tests |
+| LIVE-002 | Keep live-source ingestion bounded and auditable: no background crawler, no article execution during event ingest, safe archive limits, and provider attribution. | VERIFIED | `GdeltLiveIngestionService`; safety/provenance tests; GDELT manifest and export metadata stored per run |
+| DEC-001 | Produce explainable business outputs for exposure, impact, mitigation, routing, and five/ten-day recovery scenarios from authoritative data. | IN PROGRESS — correlation bridge only | Incident impact validation and incident-to-asset evidence are visible; approved exposure/severity/routing policy and complete decision case remain open |
 | AI-001 | Add advanced local AI assistance only after deterministic operational and decision layers are verified; AI must not replace business-rule authority. | DEFERRED | LangChain/LangGraph intentionally paused by user |
 | DEMO-001 | Prepare a reproducible IIT Roorkee demonstration on Streamlit using the existing business/API logic, no new paid service, clear sample/historical data labels, and the appropriate login boundary. | IN VERIFICATION | [Demo deployment assessment](../production/DEMO-DEPLOYMENT-OPTIONS.md); Streamlit target confirmed; UI/API integration and data hosting pending |
 
 ## Requirement change log
+
+### 2026-11-29 — Live GDELT source and explainable cross-module evidence
+
+- Added a bounded, operator-triggered GDELT 2.0 live-export sync. It reads the
+  official manifest, verifies the archive MD5, accepts the live 61-column
+  format, persists a local auditable snapshot, and records success/failure
+  provenance without starting a background crawler.
+- Added Global Intelligence controls and status for live sync. The visible
+  sequence is now sync/ingest → classify → relevance → fetch/content quality
+  → context → impact validation/incident extraction.
+- Added persisted impact-assessment projection to incident detail so users can
+  see the outcome, confidence, category, reason codes, evidence excerpts, and
+  limitations that allowed or prevented incident persistence.
+- Added persisted correlation detail to Risk Management and carried the
+  matched asset, rule, strength, explanation, and evidence count into Recovery
+  Planning and Agentic context. This is an investigation link, not a hidden
+  severity score.
+- Verification: 505 backend tests, 4 frontend tests, and Angular production
+  build passed. Existing Intelligence and Agentic style-budget warnings remain.
+- Still open: live operational/ERP data, approved exposure/severity/routing
+  policy, shared governed decision-case model, complete recovery route/date
+  recommendations, post-approval action plan, and manual populated-flow
+  acceptance.
 
 ### 2026-11-26 — Documentation traceability added
 
