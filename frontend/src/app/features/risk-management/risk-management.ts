@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 
 import { DatePipe, JsonPipe, NgClass } from '@angular/common';
+import { DatePipe, JsonPipe, NgClass } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import {
@@ -30,6 +31,7 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 @Component({
   selector: 'app-risk-management',
   standalone: true,
+  imports: [DatePipe, JsonPipe, OperatorBrief],
   imports: [DatePipe, JsonPipe, OperatorBrief],
   templateUrl: './risk-management.html',
   styleUrl: './risk-management.scss'
@@ -104,6 +106,7 @@ export class RiskManagement implements OnInit, OnDestroy {
         detail: 'The register is available, but no persisted assessment records match the current filter.',
         nextAction: 'Run an assessment',
         hint: 'Use the execution form when persisted incidents are ready to be assessed.'
+        hint: 'Use the execution form when persisted incidents are ready to be assessed.'
       };
     }
 
@@ -112,6 +115,7 @@ export class RiskManagement implements OnInit, OnDestroy {
       label: this.reviewRequiredCount() > 0 ? 'Review attention' : 'Assessed',
       detail: `${this.totalReturned().toLocaleString('en-IN')} persisted assessment${this.totalReturned() === 1 ? '' : 's'} are available for inspection.`,
       nextAction: this.reviewRequiredCount() > 0 ? 'Inspect review-required records' : 'Inspect an assessment record',
+      hint: 'Open a record to trace its evidence, correlation, severity, and persisted decision reason.'
       hint: 'Open a record to trace its evidence, correlation, severity, and persisted decision reason.'
     };
   });
@@ -146,6 +150,7 @@ export class RiskManagement implements OnInit, OnDestroy {
     const status: AssessmentStatus | null =
       filter === 'ALL' ? null : filter;
 
+    this.service.getAssessments(status).subscribe({
     this.service.getAssessments(status).subscribe({
       next: response => {
         const records = response.assessments ?? [];

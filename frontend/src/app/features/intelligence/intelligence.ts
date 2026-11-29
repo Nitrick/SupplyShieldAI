@@ -33,9 +33,11 @@ type GdeltPipelineAction =
   selector: 'app-intelligence',
   standalone: true,
   imports: [CommonModule, DatePipe, OperatorBrief],
+  imports: [CommonModule, DatePipe, OperatorBrief],
   templateUrl: './intelligence.html',
   styleUrl: './intelligence.scss',
 })
+export class Intelligence implements OnInit {
 export class Intelligence implements OnInit {
   private readonly service = inject(IntelligenceService);
 
@@ -394,6 +396,7 @@ export class Intelligence implements OnInit {
             this.total.set(result.total);
             this.events.set(result.events);
           }
+          }
         );
         break;
 
@@ -407,6 +410,7 @@ export class Intelligence implements OnInit {
           result => {
             this.total.set(result.total);
             this.articles.set(result.articles);
+          }
           }
         );
         break;
@@ -423,6 +427,7 @@ export class Intelligence implements OnInit {
             this.total.set(result.total);
             this.relevanceArticles.set(result.articles);
           }
+          }
         );
         break;
 
@@ -435,6 +440,7 @@ export class Intelligence implements OnInit {
           result => {
             this.total.set(result.total);
           }
+          }
         );
         break;
     }
@@ -446,6 +452,9 @@ export class Intelligence implements OnInit {
   ): void {
     request.pipe(
       catchError(() => {
+        this.error.set(
+          'Unable to load this intelligence data. Please try again.'
+        );
         this.error.set(
           'Unable to load this intelligence data. Please try again.'
         );

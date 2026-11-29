@@ -16,6 +16,7 @@ business decisions into the browser or presenting a valid zero-result as a
 system failure.
 
 ## Current end-user flow
+## Current end-user flow
 
 ```text
 EXTERNAL SIGNAL / OPERATIONS TRACK
@@ -62,6 +63,7 @@ flow already exists.
 | Shared operator orientation | Added one reusable status surface to all eight primary modules. | Every page now states its purpose, live state, last refresh, and recommended next action. |
 | Dashboard | Added control-tower state derived from the four live summary sources. | Partial API failures, active risks, external signals, and healthy zero-risk state are distinguishable. |
 | Knowledge & Documents | Added live register state and lifecycle-oriented status copy. | Operators can see whether the knowledge base is empty, pending indexing, or retrieval-ready before inspecting records. |
+| Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Content Quality | Added persisted-assessment state and review attention state. | Quality is clearly positioned as extraction integrity, separate from relevance and risk. |
 | Risk Management | Added assessment-register state and execution state. | Operators can distinguish no saved assessments, a running assessment, review-required records, and an API outage. |

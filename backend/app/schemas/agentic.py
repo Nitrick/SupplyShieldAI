@@ -34,26 +34,6 @@ class AgentApprovalDecision(str, Enum):
     REJECT = "REJECT"
 
 
-class AgentDecisionContext(BaseModel):
-    """Traceable upstream context carried into a governed Agentic run."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    incident_id: str | None = Field(default=None, min_length=1)
-    assessment_id: str | None = Field(default=None, min_length=1)
-    correlation_id: str | None = Field(default=None, min_length=1)
-    entity_type: str | None = Field(default=None, min_length=1)
-    entity_id: str | None = Field(default=None, min_length=1)
-    entity_name: str | None = Field(default=None, min_length=1)
-    correlation_match_type: str | None = Field(default=None, min_length=1)
-    correlation_strength: str | None = Field(default=None, min_length=1)
-    correlation_explanation: str | None = Field(default=None, min_length=1)
-    correlation_evidence_count: int | None = Field(default=None, ge=0)
-    assessment_status: str | None = Field(default=None, min_length=1)
-    exposure_level: str | None = Field(default=None, min_length=1)
-    risk_severity: str | None = Field(default=None, min_length=1)
-
-
 class AgentRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

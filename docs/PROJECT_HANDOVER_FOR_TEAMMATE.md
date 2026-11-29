@@ -582,6 +582,7 @@ Next controlled increments, not yet implemented:
 - **Recovery Planning:** material/quantity/unit/destination/deadline inputs and
   deterministic standard/expedited outcome cards with constraints,
   confirmations, and missing information.
+  confirmations, and missing information.
 - **Agentic Control Centre:** proposal preparation, trace history, evidence
   coverage, persisted incident/asset context, recommendations,
   approval/rejection with a human comment, and no external action. It repeats

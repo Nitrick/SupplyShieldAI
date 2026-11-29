@@ -257,6 +257,14 @@ uvicorn app.main:app --app-dir backend --reload
 
 The API process must remain running while requests are made from another
 terminal or Swagger UI.
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
+```
+
+The API process must remain running while requests are made from another
+terminal or Swagger UI.
 
 **Important route prefix:** the document router is registered with
 `/api`. Use `/api/documents/...`, not `/documents/...`.
@@ -546,6 +554,10 @@ evidence and status entries.
 ### Start backend
 
 ``` powershell
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 cd D:\SupplyShieldAI
 .\.venv\Scripts\Activate.ps1
 $env:PYTHONPATH = "$PWD\backend;$PWD"

@@ -90,6 +90,8 @@ Expected result:
 
 From the repository root, after setting `AUTH_JWT_SECRET` to a local secret of
 at least 32 characters:
+From the repository root, after setting `AUTH_JWT_SECRET` to a local secret of
+at least 32 characters:
 
 ```powershell
 python backend/scripts/create_local_user.py --email admin@example.com --role ADMIN
@@ -100,6 +102,7 @@ local SQLite authentication database.
 
 ### Manual browser verification
 
+1. Start the backend from `D:\SupplyShieldAI\backend` and open
 1. Start the backend from `D:\SupplyShieldAI\backend` and open
    `http://127.0.0.1:8001/docs`.
 2. Start the Angular frontend from `D:\SupplyShieldAI\frontend` and open
