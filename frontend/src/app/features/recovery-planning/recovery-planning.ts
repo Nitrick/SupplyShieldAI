@@ -1,6 +1,7 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
 import {
   AgentRunRequest,
@@ -13,12 +14,14 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 @Component({
   selector: 'app-recovery-planning',
-  imports: [CommonModule, FormsModule, OperatorBrief],
+  imports: [CommonModule, FormsModule, RouterLink, OperatorBrief],
   templateUrl: './recovery-planning.html',
   styleUrl: './recovery-planning.scss',
 })
 export class RecoveryPlanning implements OnDestroy {
   private readonly recoveryService = inject(RecoveryService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'recovery-planning';
@@ -36,6 +39,7 @@ export class RecoveryPlanning implements OnDestroy {
   evaluatedAt = '';
   selectedSupplier: SupplierRecoveryResult | null = null;
   supplierDrawerOpen = false;
+  riskContext: AgentRunRequest['decision_context'] | null = null;
 
   get operatorState(): {
     state: 'loading' | 'ready' | 'attention' | 'unavailable';
@@ -105,6 +109,15 @@ export class RecoveryPlanning implements OnDestroy {
     });
   }
 
+  openInAgenticControlCentre(): void {
+    void this.router.navigate(['/agentic-control-centre'], {
+      state: {
+        recoveryScenario: { ...this.scenario },
+        decisionContext: this.riskContext ? { ...this.riskContext } : undefined
+      }
+    });
+  }
+
   statusClass(value: string): string {
     return value.toLowerCase().replaceAll('_', '-');
   }
@@ -131,5 +144,13 @@ export class RecoveryPlanning implements OnDestroy {
 
   ngOnDestroy(): void {
     this.overlayState.unlock(this.overlayOwner);
+  }
+
+  constructor() {
+    const state = this.location.getState() as {
+      riskContext?: AgentRunRequest['decision_context'];
+    };
+
+    this.riskContext = state?.riskContext ?? null;
   }
 }

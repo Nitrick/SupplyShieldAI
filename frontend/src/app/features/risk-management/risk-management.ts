@@ -7,8 +7,9 @@ import {
   signal
 } from '@angular/core';
 
-import { DatePipe, JsonPipe, NgClass } from '@angular/common';
+import { CommonModule, DatePipe, JsonPipe, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
 
 import {
   AssessmentStatus,
@@ -18,25 +19,30 @@ import {
   RunIncidentRiskAssessmentRequest,
   RunIncidentRiskAssessmentResponse
 } from '../../core/models/incident-risk-assessment.models';
+import { IncidentSummary } from '../../core/models/intelligence.models';
 
 import {
   IncidentRiskAssessmentService
 } from '../../core/services/incident-risk-assessments';
 
 import { IncidentRiskService } from '../../core/services/incident-risks';
+import { IntelligenceService } from '../../core/services/intelligence';
 import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
 @Component({
   selector: 'app-risk-management',
   standalone: true,
-  imports: [DatePipe, JsonPipe, OperatorBrief],
+  imports: [CommonModule, DatePipe, JsonPipe, RouterLink, OperatorBrief],
   templateUrl: './risk-management.html',
   styleUrl: './risk-management.scss'
 })
 export class RiskManagement implements OnInit, OnDestroy {
   private readonly service = inject(IncidentRiskAssessmentService);
   private readonly summaryService = inject(IncidentRiskService);
+  private readonly intelligenceService = inject(IntelligenceService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly overlayState = inject(OverlayStateService);
   private readonly overlayOwner = 'risk-management-detail';
 
@@ -57,8 +63,10 @@ export class RiskManagement implements OnInit, OnDestroy {
 
   protected readonly selectedStatus =
     signal<AssessmentStatusFilter>('ALL');
+  protected readonly incidentFilter = signal<string | null>(null);
 
   protected readonly totalReturned = signal(0);
+  protected readonly gdeltIncidentSummary = signal<IncidentSummary | null>(null);
 
   protected readonly reviewRequiredCount = computed(
     () => this.assessments().filter(
@@ -98,12 +106,17 @@ export class RiskManagement implements OnInit, OnDestroy {
     }
 
     if (this.totalReturned() === 0) {
+      const incidentCount = this.gdeltIncidentSummary()?.total_incidents ?? 0;
       return {
         state: 'ready' as const,
-        label: 'No saved assessments',
-        detail: 'The register is available, but no persisted assessment records match the current filter.',
-        nextAction: 'Run an assessment',
-        hint: 'Use the execution form when persisted incidents are ready to be assessed.'
+        label: incidentCount ? 'Ready for assessment' : 'No GDELT incidents',
+        detail: incidentCount
+          ? `${incidentCount.toLocaleString('en-IN')} validated GDELT incident${incidentCount === 1 ? '' : 's'} await operational correlation.`
+          : 'Global Intelligence has not persisted a validated incident, so there is nothing for Risk Management to correlate yet.',
+        nextAction: incidentCount ? 'Run an assessment' : 'Extract incidents in Global Intelligence',
+        hint: incidentCount
+          ? 'Run the assessment, inspect the operational evidence, then carry the linked case into Recovery Planning and Agentic Control Centre.'
+          : 'A classified event or relevant article is not automatically a risk record; it must pass content/context and incident-impact gates first.'
       };
     }
 
@@ -112,7 +125,7 @@ export class RiskManagement implements OnInit, OnDestroy {
       label: this.reviewRequiredCount() > 0 ? 'Review attention' : 'Assessed',
       detail: `${this.totalReturned().toLocaleString('en-IN')} persisted assessment${this.totalReturned() === 1 ? '' : 's'} are available for inspection.`,
       nextAction: this.reviewRequiredCount() > 0 ? 'Inspect review-required records' : 'Inspect an assessment record',
-      hint: 'Open a record to trace its evidence, correlation, severity, and persisted decision reason.'
+      hint: 'Open a record to trace the incident, matched operational entities, evidence, and review status.'
     };
   });
 
@@ -135,7 +148,19 @@ export class RiskManagement implements OnInit, OnDestroy {
   protected readonly maxInventoryAgeDays = signal<number | null>(null);
 
   ngOnInit(): void {
+    const state = this.location.getState() as { incidentId?: string };
+    if (state?.incidentId?.trim()) {
+      this.incidentFilter.set(state.incidentId.trim());
+    }
     this.loadAssessments();
+    this.loadGdeltIncidentSummary();
+  }
+
+  private loadGdeltIncidentSummary(): void {
+    this.intelligenceService.getIncidentSummary().subscribe({
+      next: summary => this.gdeltIncidentSummary.set(summary),
+      error: () => this.gdeltIncidentSummary.set(null)
+    });
   }
 
   protected loadAssessments(): void {
@@ -146,7 +171,7 @@ export class RiskManagement implements OnInit, OnDestroy {
     const status: AssessmentStatus | null =
       filter === 'ALL' ? null : filter;
 
-    this.service.getAssessments(status).subscribe({
+    this.service.getAssessments(status, 100, 0, this.incidentFilter()).subscribe({
       next: response => {
         const records = response.assessments ?? [];
 
@@ -340,6 +365,33 @@ export class RiskManagement implements OnInit, OnDestroy {
 
   protected dismissRunResult(): void {
     this.runResult.set(null);
+  }
+
+  protected openRecoveryPlanning(): void {
+    const detail = this.selectedAssessment();
+    if (!detail) {
+      return;
+    }
+
+    void this.router.navigate(['/recovery-planning'], {
+      state: {
+        riskContext: {
+          incident_id: detail.incident_id,
+          assessment_id: detail.assessment_id,
+          correlation_id: detail.correlation_id,
+          entity_type: detail.entity_type,
+          entity_id: detail.entity_id,
+          entity_name: detail.correlation?.matched_attributes?.entity_name || undefined,
+          correlation_match_type: detail.correlation?.match_type || undefined,
+          correlation_strength: detail.correlation?.match_strength || undefined,
+          correlation_explanation: detail.correlation?.matched_attributes?.explanation || undefined,
+          correlation_evidence_count: detail.correlation?.matched_attributes?.evidence?.length ?? detail.evidence.length,
+          assessment_status: detail.assessment_status,
+          exposure_level: detail.exposure_level,
+          risk_severity: detail.risk_severity
+        }
+      }
+    });
   }
 
   private extractRunError(error: HttpErrorResponse): string {
