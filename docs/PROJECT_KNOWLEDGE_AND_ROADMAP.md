@@ -1239,7 +1239,7 @@ The co-pilot contract is intentionally bounded:
 
 See `docs/features/RESEARCH-COPILOT.md` for the feature contract and
 `docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md` for route examples.
-Automated verification after the merge repair is `511` backend tests, `4`
+Automated verification after the merge repair was `511` backend tests, `4`
 frontend tests, and a successful Angular production build; provider/network
 and populated-browser checks remain manual.
 
@@ -1262,6 +1262,32 @@ and populated-browser checks remain manual.
 -   Verification for this slice: `515` backend tests, `4` frontend tests, and
     Angular production build passed. The full three-source browser walkthrough
     remains a manual acceptance gate.
+
+### 2026-11-30 --- Demo branch verification and ingestion hardening
+
+-   **Status:** Implemented and verified on `Merge-ResearchCopilot`.
+-   Restored the complete mainline Intelligence, Risk Management, Recovery
+    Planning, Operations, shared-style, model, API, and documentation surface
+    without replacing the Research Copilot or combined Agentic implementation.
+-   Fresh local-admin browser login, all workspace route loads, Intelligence
+    tabs, document inspection/reconciliation, indexed retrieval, Agentic trace
+    evidence, and browser console checks passed.
+-   The configured local snapshot was processed in explicit stages: `74,232`
+    events classified, `13,850` article relevance assessments saved, `23/25`
+    bounded article fetches succeeded, `19` articles passed context analysis,
+    and incident extraction completed without a confirmed incident in the
+    sampled content. Zero Risk Management records therefore remains a valid
+    data outcome for this snapshot, not a page-binding failure.
+-   GDELT local ingestion now writes in `1,000`-row SQLite batches and rejects
+    overlapping runs with HTTP `409` instead of allowing a second click to
+    create a database-lock failure. An idempotent re-ingestion benchmark fell
+    from roughly `16` minutes to about `3.5` seconds on the same local data.
+-   Verification after hardening: `517` backend tests, `4` frontend tests, and
+    Angular production build passed. API liveness and readiness both returned
+    `200`; SQLite and the vector-store directory were ready.
+-   The generated vector/database files remain unstaged runtime data. The
+    source repair is committed as `00123f2`, and `codex/enhancement` points to
+    that verified demo baseline; `main` was not changed.
 
 **Source-of-truth note:** This document captures the project facts and
 verification evidence available as of 29 November 2026. It is a living

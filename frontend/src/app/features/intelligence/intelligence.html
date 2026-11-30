@@ -343,7 +343,7 @@
                       [class.potential]="event.classification === 'POTENTIAL_SIGNAL'"
                       [class.review]="event.classification === 'NEEDS_REVIEW'"
                       [class.irrelevant]="event.classification === 'IRRELEVANT'">
-                      {{ event.classification.replaceAll('_', ' ') }}
+                      {{ formatLabel(event.classification) }}
                     </span>
                   </td>
                 </tr>
@@ -420,7 +420,7 @@
                       [class.potential]="article.relevance_status === 'POTENTIAL_RELEVANCE'"
                       [class.review]="article.relevance_status === 'INSUFFICIENT_EVIDENCE'"
                       [class.irrelevant]="article.relevance_status === 'NOT_SUPPLY_CHAIN_RELEVANT'">
-                      {{ article.relevance_status.replaceAll('_', ' ') }}
+                      {{ formatLabel(article.relevance_status) }}
                     </span>
                     <small class="reason">{{ article.reason }}</small>
                   </td>
@@ -480,12 +480,12 @@
                   <tr>
                     <td>
                       <strong class="primary-cell">{{ incident.title }}</strong>
-                      <small>{{ incident.incident_type.replaceAll('_', ' ') }} · {{ incident.incident_id }}</small>
+                      <small>{{ formatLabel(incident.incident_type) }} · {{ incident.incident_id }}</small>
                     </td>
                     <td>{{ incident.event_location || 'Unknown location' }}<small>{{ incident.event_country || 'Country not recorded' }}</small></td>
                     <td>{{ incident.event_start_date || 'Date not recorded' }}<small *ngIf="incident.event_end_date">Through {{ incident.event_end_date }}</small></td>
                     <td>{{ incident.commodities.length ? incident.commodities.join(', ') : 'Not identified' }}</td>
-                    <td><span class="status-badge review">{{ incident.evidence_status.replaceAll('_', ' ') }}</span></td>
+                    <td><span class="status-badge review">{{ formatLabel(incident.evidence_status) }}</span></td>
                     <td>{{ incident.updated_at | date:'dd MMM yyyy, HH:mm' }}</td>
                     <td><button type="button" class="inspect-button" (click)="inspectIncident(incident)">Inspect</button></td>
                   </tr>
@@ -634,8 +634,8 @@
           <div class="error-state" role="alert">{{ incidentDetailError() }}</div>
         } @else if (selectedIncident(); as incident) {
           <div class="incident-detail-summary">
-            <div><span>Type</span><strong>{{ incident.incident_type.replaceAll('_', ' ') }}</strong></div>
-            <div><span>Evidence status</span><strong>{{ incident.evidence_status.replaceAll('_', ' ') }}</strong></div>
+            <div><span>Type</span><strong>{{ formatLabel(incident.incident_type) }}</strong></div>
+            <div><span>Evidence status</span><strong>{{ formatLabel(incident.evidence_status) }}</strong></div>
             <div><span>Location</span><strong>{{ incident.event_location || 'Not recorded' }}{{ incident.event_country ? ', ' + incident.event_country : '' }}</strong></div>
             <div><span>Extraction</span><strong>{{ incident.extraction_method }} · {{ incident.extraction_version }}</strong></div>
           </div>
@@ -659,7 +659,7 @@
             <h3>Source articles <span>{{ incident.source_articles.length }}</span></h3>
             <div class="incident-source-row" *ngFor="let source of incident.source_articles">
               <strong>Article #{{ source.article_id }}</strong>
-              <span>{{ source.relationship_type.replaceAll('_', ' ') }}</span>
+              <span>{{ formatLabel(source.relationship_type) }}</span>
               <small>{{ source.linked_at | date:'medium' }}</small>
             </div>
             <p *ngIf="!incident.source_articles.length">No source article is linked to this incident.</p>
@@ -668,7 +668,7 @@
           <section class="incident-detail-section">
             <h3>Extracted evidence <span>{{ incident.evidence.length }}</span></h3>
             <article class="incident-evidence-item" *ngFor="let evidence of incident.evidence">
-              <strong>{{ evidence.evidence_type.replaceAll('_', ' ') }} · Article #{{ evidence.article_id }}</strong>
+              <strong>{{ formatLabel(evidence.evidence_type) }} · Article #{{ evidence.article_id }}</strong>
               <blockquote>{{ evidence.evidence_text }}</blockquote>
             </article>
             <p *ngIf="!incident.evidence.length">No evidence excerpts are stored for this incident.</p>
@@ -696,7 +696,7 @@
                 <div><span>Rule version</span><strong>{{ impact.assessment_version || 'Not recorded' }}</strong></div>
               </div>
               <div class="incident-impact-evidence" *ngFor="let item of impact.evidence">
-                <span>{{ item.evidence_type.replaceAll('_', ' ') }}</span>
+                <span>{{ formatLabel(item.evidence_type) }}</span>
                 <blockquote>{{ item.text }}</blockquote>
               </div>
               <p class="incident-impact-limitations" *ngIf="impact.limitations.length">

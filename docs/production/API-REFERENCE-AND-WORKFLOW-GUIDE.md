@@ -262,6 +262,9 @@ events export, verifies its checksum, persists provenance, and then leaves the
 existing explicit processing stages unchanged. `POST /api/gdelt/ingest`
 imports the configured local CSV. Article fetching is a separate network
 action against article URLs already in the local data and may fail per source.
+Local ingestion writes in 1,000-row SQLite batches and is idempotent by event
+ID. If another ingestion is already running, the API returns `409 Conflict`;
+the operator should wait for the existing run rather than click again.
 
 | Method and path | Access | Parameters | Purpose and example request |
 | --- | --- | --- | --- |
@@ -272,7 +275,7 @@ action against article URLs already in the local data and may fail per source.
 | `GET /api/gdelt/events` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `event_code`, two-letter `action_country`, `classification`, `from_date`, `to_date` | Page/filter raw classified GDELT events. Dates use `YYYYMMDD`; parent event codes also match child codes. Classification: `POTENTIAL_SIGNAL`, `NEEDS_REVIEW`, `IRRELEVANT`. `GET /api/gdelt/events?limit=20&action_country=IN&from_date=20261101` |
 | `GET /api/gdelt/articles` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `classification` | Browse aggregated articles. `GET /api/gdelt/articles?limit=25&classification=POTENTIAL_SIGNAL` |
 | `GET /api/gdelt/relevance` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `status` | Read persisted article relevance; status is `POTENTIAL_RELEVANCE`, `INSUFFICIENT_EVIDENCE`, or `NOT_SUPPLY_CHAIN_RELEVANT`. `GET /api/gdelt/relevance?status=INSUFFICIENT_EVIDENCE` |
-| `POST /api/gdelt/ingest` | Bearer | None | Import the configured GDELT CSV into SQLite; event ID makes repeated imports idempotent. `POST /api/gdelt/ingest` |
+| `POST /api/gdelt/ingest` | Bearer | None | Import the configured GDELT CSV into SQLite in batched, idempotent writes. Returns `409` when another ingestion is already active. `POST /api/gdelt/ingest` |
 | `POST /api/gdelt/classify` | Bearer | None | Run deterministic event classification for stored events. `POST /api/gdelt/classify` |
 | `POST /api/gdelt/assess` | Bearer | None | Assess article relevance using current event classifications. `POST /api/gdelt/assess` |
 | `POST /api/gdelt/articles/fetch` | Bearer | `limit` 1–100 default 25; boolean `retry_failed` default `false` | Fetch/extract article pages for stored article URLs. `POST /api/gdelt/articles/fetch?limit=10&retry_failed=true` |

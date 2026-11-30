@@ -1138,3 +1138,26 @@ run is `UNLINKED`; this is why the current demo may show zero Risk Management
 records even though the GDELT event/article tables are populated. A reviewer
 may reject an unready proposal, but `APPROVE` is rejected until the combined
 case is `READY_FOR_HUMAN_REVIEW`.
+
+### Demo verification and ingestion hardening — 30 November 2026
+
+The repaired demo branch was verified without changing `main`. Fresh local
+admin login, all workspace routes, Intelligence tabs, document inspection and
+retrieval, Agentic trace evidence, and browser-console checks passed. The
+configured local GDELT snapshot produced 74,232 classified events and 13,850
+article relevance assessments; a bounded fetch/analyze/extract run completed
+with 23 of 25 article fetches successful and no confirmed incident in the
+sampled content. Zero Risk Management records is therefore a valid current
+data state, not an Angular binding failure.
+
+The local ingest path now writes 1,000-row SQLite batches and returns HTTP 409
+when another ingestion is already active. This prevents the previous
+row-by-row multi-minute run from being retriggered into a database lock. The
+same idempotent re-ingestion benchmark dropped from roughly 16 minutes to
+about 3.5 seconds. The current verification is 517 backend tests, 4 frontend
+tests, a successful Angular production build, and API liveness/readiness 200.
+
+Commit `00123f2` is the verified demo baseline. Local branch
+`codex/enhancement` points to it for future multi-agent/advanced-AI work;
+`Merge-ResearchCopilot` remains the checked-out demo branch and `main` remains
+unchanged. The API runs on port 8000 in the current local proxy configuration.

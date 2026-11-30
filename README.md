@@ -301,6 +301,11 @@ GET incident detail
 POST incident-risk assessment
 ```
 
+For a large local export, `POST /api/gdelt/ingest` writes in batches and is
+safe to repeat by event ID. Do not start a second ingestion while one is in
+progress; the API returns `409 Conflict` so the frontend can keep the operator
+in a single auditable run.
+
 The frontend must show the purpose and source identifiers for every user-facing
 workflow API. If an endpoint is internal orchestration, document that boundary
 instead of leaving it unexplained.
