@@ -1,14 +1,26 @@
 import asyncio
+import sqlite3
+from pathlib import Path
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
 from fastapi import HTTPException
+from pydantic import SecretStr
 
 from app.api.routes import provider_config as provider_config_route
 from app.api.routes import research as research_route
 from app.core.config import settings
 from app.schemas.research import ResearchChatRequest
 from app.services.ai.provider_config_service import ProviderConfigService
+from app.services.ai.provider_transport import (
+    GEMINI_GENERATE_CONTENT,
+    build_provider_request,
+    extract_provider_answer,
+)
+from app.repositories.ai.provider_config_repository import (
+    ProviderConfigRepository,
+)
 from app.services.research.research_copilot_service import (
     ResearchCopilotService,
 )
@@ -232,3 +244,141 @@ def test_provider_config_route_maps_encryption_failure_to_503():
     assert "PLATFORM_CONFIG_ENCRYPTION_KEY" in str(
         raised.value.detail
     )
+
+
+def test_custom_provider_is_encrypted_and_restored_per_user(monkeypatch):
+    class MemoryRepository:
+        def __init__(self):
+            self.config = None
+
+        def get_config(self, user_id):
+            return self.config
+
+        def save_config(self, **kwargs):
+            self.config = {
+                **kwargs,
+                "encrypted_api_key": kwargs["encrypted_api_key"]
+                or self.config.get("encrypted_api_key")
+                if self.config and kwargs["encrypted_api_key"] is None
+                else kwargs["encrypted_api_key"],
+                "updated_at": "now",
+            }
+            return self.config
+
+    repository = MemoryRepository()
+    monkeypatch.setattr(
+        settings,
+        "platform_config_encryption_key",
+        SecretStr(Fernet.generate_key().decode("ascii")),
+    )
+    service = ProviderConfigService(repository)
+
+    saved = service.save_config(
+        user_id="user-1",
+        provider="My Gemini Gateway",
+        provider_name="My Gemini Gateway",
+        protocol="gemini_generate_content",
+        model="gemini-2.0-flash",
+        endpoint_url=(
+            "https://generativelanguage.googleapis.com/v1beta/"
+            "models/{model}:generateContent"
+        ),
+        api_key="secret-key",
+    )
+
+    assert saved["provider"] == "my-gemini-gateway"
+    assert saved["provider_name"] == "My Gemini Gateway"
+    assert saved["protocol"] == "gemini_generate_content"
+    assert saved["has_api_key"] is True
+    assert saved["masked_api_key"].endswith("-key")
+    assert repository.config["encrypted_api_key"] != "secret-key"
+
+    runtime = service.get_runtime_config("user-1")
+    assert runtime["api_key"] == "secret-key"
+    assert runtime["model"] == "gemini-2.0-flash"
+
+
+def test_legacy_provider_table_migrates_without_the_provider_limit(tmp_path):
+    database_path = Path(tmp_path) / "authentication.db"
+    connection = sqlite3.connect(database_path)
+    connection.execute(
+        "CREATE TABLE users (user_id TEXT PRIMARY KEY)"
+    )
+    connection.execute(
+        """
+        CREATE TABLE user_provider_configs (
+            user_id TEXT PRIMARY KEY,
+            provider TEXT NOT NULL CHECK (provider IN (
+                'workspace', 'openai', 'anthropic', 'openrouter'
+            )),
+            model TEXT NOT NULL,
+            encrypted_api_key TEXT,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(user_id)
+        )
+        """
+    )
+    connection.execute(
+        "INSERT INTO users (user_id) VALUES (?)",
+        ("user-1",),
+    )
+    connection.execute(
+        """
+        INSERT INTO user_provider_configs (
+            user_id, provider, model, encrypted_api_key, updated_at
+        ) VALUES (?, ?, ?, ?, ?)
+        """,
+        ("user-1", "openrouter", "openai/gpt-4o-mini", "cipher", "now"),
+    )
+    connection.commit()
+    connection.close()
+
+    repository = ProviderConfigRepository(database_path)
+    config = repository.get_config("user-1")
+
+    assert config["provider_name"] == "openrouter"
+    assert config["protocol"] == "openai_compatible"
+    assert config["encrypted_api_key"] == "cipher"
+
+    repository.save_config(
+        user_id="user-1",
+        provider="custom-gateway",
+        provider_name="Custom Gateway",
+        protocol="openai_compatible",
+        model="company-model",
+        endpoint_url="http://localhost:9000/v1/chat/completions",
+        encrypted_api_key="cipher-2",
+    )
+
+    updated = repository.get_config("user-1")
+    assert updated["provider"] == "custom-gateway"
+    assert updated["endpoint_url"].startswith("http://localhost:9000")
+
+
+def test_gemini_transport_builds_and_parses_native_envelope():
+    url, headers, body, params = build_provider_request(
+        provider="gemini",
+        protocol=GEMINI_GENERATE_CONTENT,
+        model="gemini-2.0-flash",
+        api_key="gemini-key",
+        system_prompt="Use only evidence.",
+        messages=[{"role": "user", "content": "Hello"}],
+        endpoint_url=(
+            "https://example.test/v1beta/models/"
+            "{model}:generateContent"
+        ),
+    )
+
+    assert url.endswith("/gemini-2.0-flash:generateContent")
+    assert headers["Content-Type"] == "application/json"
+    assert params == {"key": "gemini-key"}
+    assert body["contents"][0]["parts"][0]["text"] == "Hello"
+    assert extract_provider_answer(
+        protocol=GEMINI_GENERATE_CONTENT,
+        payload={
+            "candidates": [{
+                "content": {"parts": [{"text": "OK"}]}
+            }]
+        },
+        provider_label="Gemini",
+    ) == "OK"

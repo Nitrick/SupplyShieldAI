@@ -5,6 +5,7 @@ from app.core.dependencies import require_roles_when_enforced
 from app.schemas.agentic import (
     AgentApprovalRequest,
     AgentRunRequest,
+    AgentRunDeleteResponse,
     AgentRunResponse,
 )
 from app.services.agentic_workflow_service import AgenticWorkflowService
@@ -73,6 +74,29 @@ def get_agent_run(
         )
 
     return run
+
+
+@router.delete(
+    "/runs/{run_id}",
+    response_model=AgentRunDeleteResponse,
+)
+def delete_agent_run(
+    run_id: str,
+    _admin: dict | None = Depends(
+        require_roles_when_enforced("ADMIN")
+    ),
+    service: AgenticWorkflowService = Depends(
+        get_agentic_workflow_service
+    ),
+):
+    try:
+        service.delete_run(run_id)
+        return AgentRunDeleteResponse(run_id=run_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
 
 
 @router.post(

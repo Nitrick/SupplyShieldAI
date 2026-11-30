@@ -9,6 +9,13 @@ from typing import Any
 import httpx
 import trafilatura
 
+from app.services.ai.provider_transport import (
+    OPENAI_COMPATIBLE,
+    build_provider_request,
+    default_endpoint,
+    default_protocol,
+    extract_provider_answer,
+)
 from app.services.rag.retrieval_service import RetrievalService
 
 
@@ -365,7 +372,10 @@ class ResearchCopilotService:
         provider: str,
         api_key: str | None,
         requested_model: str | None,
-    ) -> tuple[str, dict[str, str], str]:
+        protocol: str | None = None,
+        endpoint_url: str | None = None,
+    ) -> tuple[str, str, str | None, str, str | None]:
+        provider = (provider or "workspace").strip().lower()
 
         if provider == "workspace":
             if not self.api_key:
@@ -375,60 +385,38 @@ class ResearchCopilotService:
                 )
 
             return (
-                self.OPENROUTER_URL,
-                {
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": self.site_url,
-                    "X-Title": self.app_name,
-                },
+                provider,
+                OPENAI_COMPATIBLE,
+                self.api_key,
                 requested_model or self.model,
+                self.OPENROUTER_URL,
             )
 
-        if not api_key or not api_key.strip():
+        if provider in {"openrouter", "openai", "anthropic", "gemini"} \
+                and not api_key:
             raise RuntimeError(
                 "An API key is required for the selected personal provider."
             )
 
-        if provider == "openrouter":
-            return (
-                self.OPENROUTER_URL,
-                {
-                    "Authorization": f"Bearer {api_key.strip()}",
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": self.site_url,
-                    "X-Title": self.app_name,
-                },
-                requested_model or self.model,
+        model = requested_model or (
+            "gpt-4o-mini" if provider == "openai" else self.model
+        )
+        resolved_protocol = protocol or default_protocol(provider)
+        resolved_endpoint = endpoint_url or default_endpoint(provider)
+
+        if not resolved_endpoint:
+            raise RuntimeError(
+                "A complete endpoint URL is required for the selected "
+                "custom provider."
             )
 
-        if provider == "openai":
-            return (
-                self.OPENAI_URL,
-                {
-                    "Authorization": f"Bearer {api_key.strip()}",
-                    "Content-Type": "application/json",
-                },
-                requested_model or "gpt-4o-mini",
-            )
-
-        if provider == "anthropic":
-            if not requested_model:
-                raise RuntimeError(
-                    "Please enter an Anthropic model name in AI Settings."
-                )
-
-            return (
-                self.ANTHROPIC_URL,
-                {
-                    "x-api-key": api_key.strip(),
-                    "anthropic-version": "2023-06-01",
-                    "Content-Type": "application/json",
-                },
-                requested_model,
-            )
-
-        raise RuntimeError("Unsupported AI provider selected.")
+        return (
+            provider,
+            resolved_protocol,
+            api_key.strip() if api_key else None,
+            model,
+            resolved_endpoint,
+        )
 
     # ---------------------------------------------------------
     # AI RESPONSE GENERATION
@@ -441,42 +429,47 @@ class ResearchCopilotService:
         requested_model: str | None,
         system_prompt: str,
         messages: list[dict[str, str]],
+        protocol: str | None = None,
+        endpoint_url: str | None = None,
     ) -> tuple[str, str]:
 
-        url, headers, model = self._get_provider_config(
+        (
+            provider,
+            resolved_protocol,
+            resolved_api_key,
+            model,
+            resolved_endpoint,
+        ) = self._get_provider_config(
             provider,
             api_key,
             requested_model,
+            protocol,
+            endpoint_url,
         )
 
-        if provider == "anthropic":
-            body = {
-                "model": model,
-                "max_tokens": 4000,
-                "system": system_prompt,
-                "messages": [
-                    item for item in messages
-                    if item["role"] != "system"
-                ],
-                "temperature": 0.2,
-            }
-        else:
-            body = {
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    *messages,
-                ],
-                "temperature": 0.2,
-            }
+        url, headers, body, params = build_provider_request(
+            provider=provider,
+            protocol=resolved_protocol,
+            model=model,
+            api_key=resolved_api_key,
+            system_prompt=system_prompt,
+            messages=messages,
+            endpoint_url=resolved_endpoint,
+            max_tokens=4000,
+            site_url=self.site_url,
+            app_name=self.app_name,
+        )
 
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:
-                response = await client.post(
-                    url,
-                    headers=headers,
-                    json=body,
-                )
+                request_kwargs = {
+                    "headers": headers,
+                    "json": body,
+                }
+                if params:
+                    request_kwargs["params"] = params
+
+                response = await client.post(url, **request_kwargs)
 
                 response.raise_for_status()
                 try:
@@ -501,51 +494,11 @@ class ResearchCopilotService:
                 "Check your network connection and try again."
             ) from exc
 
-        if not isinstance(payload, dict):
-            raise RuntimeError(
-                f"{provider.capitalize()} returned an invalid response. "
-                "Try again or check the selected model."
-            )
-
-        if provider == "anthropic":
-            content_blocks = payload.get("content", [])
-
-            if not isinstance(content_blocks, list):
-                raise RuntimeError(
-                    f"{provider.capitalize()} returned an invalid response. "
-                    "Try again or check the selected model."
-                )
-
-            answer = "\n".join(
-                block.get("text", "")
-                for block in content_blocks
-                if isinstance(block, dict)
-                and block.get("type") == "text"
-            )
-        else:
-            choices = payload.get("choices", [])
-            if not isinstance(choices, list) or not choices:
-                raise RuntimeError(
-                    f"{provider.capitalize()} returned an invalid response. "
-                    "Try again or check the selected model."
-                )
-
-            first_choice = choices[0]
-            message = (
-                first_choice.get("message")
-                if isinstance(first_choice, dict)
-                else None
-            )
-            answer = (
-                message.get("content")
-                if isinstance(message, dict)
-                else None
-            )
-
-        if not answer or not isinstance(answer, str):
-            raise RuntimeError(
-                f"{provider.capitalize()} returned an empty response."
-            )
+        answer = extract_provider_answer(
+            protocol=resolved_protocol,
+            payload=payload,
+            provider_label=provider.capitalize(),
+        )
 
         return answer, payload.get("model", model)
 
@@ -657,6 +610,8 @@ EVIDENCE AVAILABLE TO YOU
         provider: str = "workspace",
         api_key: str | None = None,
         requested_model: str | None = None,
+        protocol: str | None = None,
+        endpoint_url: str | None = None,
     ) -> dict[str, Any]:
 
         sources: list[dict[str, Any]] = []
@@ -821,6 +776,8 @@ EVIDENCE AVAILABLE TO YOU
             provider=provider,
             api_key=api_key,
             requested_model=requested_model,
+            protocol=protocol,
+            endpoint_url=endpoint_url,
             system_prompt=system_prompt,
             messages=messages,
         )

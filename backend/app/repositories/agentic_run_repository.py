@@ -90,3 +90,16 @@ class AgentRunRepository:
             AgentRunResponse.model_validate(json.loads(row["payload"]))
             for row in rows
         ]
+
+    def delete(self, run_id: str) -> bool:
+        """Remove one persisted trace and report whether it existed."""
+        with self._connection() as connection:
+            cursor = connection.execute(
+                """
+                DELETE FROM agent_runs
+                WHERE run_id = ?
+                """,
+                (run_id,),
+            )
+
+        return cursor.rowcount > 0

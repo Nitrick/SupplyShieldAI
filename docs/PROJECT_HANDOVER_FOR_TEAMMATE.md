@@ -1160,4 +1160,6 @@ tests, a successful Angular production build, and API liveness/readiness 200.
 Commit `00123f2` is the verified demo baseline. Local branch
 `codex/enhancement` points to it for future multi-agent/advanced-AI work;
 `Merge-ResearchCopilot` remains the checked-out demo branch and `main` remains
-unchanged. The API runs on port 8000 in the current local proxy configuration.
+unchanged. The supported API/frontend contract uses port 8001:
+`run_local_api.ps1` starts Uvicorn on `127.0.0.1:8001` and Angular proxies
+relative `/api` requests to that port.

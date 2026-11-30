@@ -55,6 +55,8 @@ async def research_chat(
             provider=runtime_config["provider"],
             api_key=runtime_config.get("api_key"),
             requested_model=runtime_config["model"],
+            protocol=runtime_config.get("protocol"),
+            endpoint_url=runtime_config.get("endpoint_url"),
         )
 
     except ValueError as exc:

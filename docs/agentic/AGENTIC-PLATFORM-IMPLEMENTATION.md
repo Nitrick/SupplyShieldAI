@@ -38,7 +38,7 @@ without introducing autonomous supplier commitments.
 ## Scope and exclusions
 
 In scope: persisted GDELT-to-operations context resolution, recovery-
-preparation orchestration, SQLite-backed run traces, read/list/approval APIs,
+preparation orchestration, SQLite-backed run traces, read/list/approval/delete APIs,
 deterministic recommendation preparation, the approval-gated Angular control
 surface, and tests.
 
@@ -107,6 +107,7 @@ still required before the product can recommend an end-to-end business action.
 | 2026-11-28 | Clarified the current role of Agentic and accepted scenario handoff from Recovery Planning using router state. | Agentic and Recovery Planning Angular pages; workflow roadmap | The operator sees that Agentic adds a persisted trace and human decision around the deterministic recovery evaluation, and understands that risk assessment, LLM reasoning, and external actions are not part of this implementation. Scenario values are not added to the URL. | Angular production build passed with existing component-style warnings; manual route/handoff review pending. |
 | 2026-11-29 | Added persisted incident-risk context to the Agentic request and trace. | `backend/app/schemas/agentic.py`, `frontend/src/app/core/models/agentic.models.ts`, Risk/Recovery/Agentic pages | The reviewer can see which incident-to-asset match led into the recovery scenario without allowing the trace to invent severity, feasibility, or an external action. | 505 backend tests; 4 frontend tests; Angular production build passed; populated manual handoff pending. |
 | 2026-11-29 | Joined persisted GDELT incident, operational assessment, and supplier RAG evidence into an explicit decision case; blocked approval until the case is ready. | `backend/app/services/agentic_decision_case_service.py`, Agentic schemas/workflow/dependencies, Agentic and Risk UI | The Agentic trace now shows exactly which external incident, operational match, supplier documents, and supplier evaluations support the proposal. A direct/unlinked run is visible but cannot be approved by the production workflow. | 4 focused decision-case tests; 511 existing backend tests; 4 frontend tests; Angular production build passed. |
+| 2026-11-30 | Added admin-authorized trace removal and explicit three-source linkage cards in the Agentic drawer. | `backend/app/repositories/agentic_run_repository.py`, `backend/app/services/agentic_workflow_service.py`, `backend/app/api/routes/agentic.py`, Agentic frontend, docs | Operators can remove an unwanted proposal without deleting upstream evidence, while the drawer explains exactly whether GDELT, operational assessment, and supplier RAG evidence are linked and why approval is blocked. | Agentic API/auth tests and full backend/frontend verification run after implementation. |
 
 ## Acceptance criteria
 
@@ -115,6 +116,8 @@ still required before the product can recommend an end-to-end business action.
 - [x] Recommendations never change deterministic outcomes.
 - [x] Every run waits for human approval before terminal completion.
 - [x] Approval/rejection is persisted and visible through the trace API.
+- [x] An administrator can remove an unwanted Agentic trace without deleting
+  upstream evidence data.
 - [x] No external supplier or recovery action is executed.
 - [x] Angular controls expose the stable API contract and require a review comment before a decision.
 

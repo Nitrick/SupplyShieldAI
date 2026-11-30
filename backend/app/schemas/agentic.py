@@ -228,3 +228,10 @@ class AgentApprovalRequest(BaseModel):
             raise ValueError("Approval comment cannot be empty.")
 
         return self
+
+
+class AgentRunDeleteResponse(BaseModel):
+    """Confirmation returned after an admin removes one trace row."""
+
+    deleted: bool = True
+    run_id: str = Field(min_length=1)

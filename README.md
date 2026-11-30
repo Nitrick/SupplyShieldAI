@@ -201,21 +201,37 @@ Angular chat
   → answer with [I#] internal and [P#] public source references
 ```
 
-Supported providers and model rules are:
+The configuration is provider-neutral. The built-in choices cover common
+providers, while **Custom provider** accepts a provider name, model, endpoint,
+and protocol. This supports Gemini, Ollama, hosted OpenAI-compatible APIs, and
+other platforms without another frontend release.
+
+Supported provider examples are:
 
 | Provider | Credential source | Model behavior | Current boundary |
 | --- | --- | --- | --- |
 | Workspace | Backend `OPENROUTER_API_KEY` | `OPENROUTER_MODEL`, default `openai/gpt-4o-mini` | Shared workspace configuration; never sent to Angular |
-| OpenRouter | Saved encrypted user key or one-request key | User-supplied model, otherwise the workspace default | External provider; usage limits/charges apply |
-| OpenAI | Saved encrypted user key or one-request key | Defaults to `gpt-4o-mini` unless overridden | External provider; usage limits/charges apply |
-| Anthropic | Saved encrypted user key or one-request key | Model is required | External provider; usage limits/charges apply |
+| OpenRouter | Saved encrypted user key | User-supplied model, otherwise the workspace default | External provider; usage limits/charges apply |
+| OpenAI | Saved encrypted user key | Defaults to `gpt-4o-mini` unless overridden | External provider; usage limits/charges apply |
+| Anthropic | Saved encrypted user key | Model is required | External provider; usage limits/charges apply |
+| Google Gemini | Saved encrypted user key | User-supplied Gemini model | Gemini Generate Content API |
+| Ollama / local model | Optional local credential | User-supplied local model | OpenAI-compatible endpoint; normally no key |
+| Custom provider | Optional or required key, depending on the endpoint | User-supplied model | OpenAI-compatible, Anthropic Messages, or Gemini protocol |
 
 Use **Settings → API Configuration** to save a provider. Saved personal
 credentials are encrypted in the backend authentication database and are never
 returned to the browser; the encryption key is
 `PLATFORM_CONFIG_ENCRYPTION_KEY` and must remain stable for the deployment.
-The chat page never writes a personal key to browser storage. A key entered
-directly in the chat is sent for that request only.
+The chat page never writes a personal key to browser storage. Provider
+credentials are entered and tested only through API Configuration.
+
+The saved row is keyed by the authenticated user's `user_id`. Returning to the
+API Configuration page reloads that user's provider, model, endpoint, protocol,
+and masked-key state. The workspace default remains server-side OpenRouter
+(`OPENROUTER_API_KEY` and `OPENROUTER_MODEL`); do not paste that secret into
+Angular, README files, commits, screenshots, or chat messages. See the
+[provider configuration guide](docs/production/API-PROVIDER-CONFIGURATION-GUIDE.md)
+for the request contract and manual test steps.
 
 Uploaded-document evidence is limited to documents that are `INDEXED` and
 retrievable. Public research uses the GDELT DOC API for article metadata; it

@@ -67,6 +67,19 @@ def test_agentic_api_exposes_trace_and_human_approval_gate(tmp_path):
 
         assert trace_response.status_code == 200
         assert trace_response.json()["approval"]["decision"] == "REJECT"
+
+        delete_response = client.delete(
+            f"/api/agentic/runs/{run['run_id']}"
+        )
+
+        assert delete_response.status_code == 200
+        assert delete_response.json() == {
+            "deleted": True,
+            "run_id": run["run_id"],
+        }
+        assert client.get(
+            f"/api/agentic/runs/{run['run_id']}"
+        ).status_code == 404
     finally:
         app.dependency_overrides.pop(
             get_agentic_workflow_service,

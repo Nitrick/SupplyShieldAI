@@ -6,6 +6,7 @@ $ErrorActionPreference = "Stop"
 
 $projectRoot = $PSScriptRoot
 $envFile = Join-Path $projectRoot ".env"
+$legacyEnvFile = Join-Path $projectRoot "backend\.env"
 $python = Join-Path $projectRoot ".venv\Scripts\python.exe"
 
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
@@ -33,6 +34,20 @@ foreach ($line in $existingLines) {
     }
     else {
         $otherLines.Add($line)
+    }
+}
+
+# Older local runs loaded the provider-encryption key from backend/.env.
+# Keep that value as a one-way decryption fallback while new saves use the
+# persistent project-root key. The fallback is never printed or written to the
+# frontend.
+$previousEncryptionKey = $null
+if (Test-Path -LiteralPath $legacyEnvFile -PathType Leaf) {
+    foreach ($line in @(Get-Content -LiteralPath $legacyEnvFile)) {
+        if ($line -match '^\s*(?:export\s+)?PLATFORM_CONFIG_ENCRYPTION_KEY\s*=\s*(.*?)\s*$') {
+            $previousEncryptionKey = $Matches[1].Trim().Trim('"').Trim("'")
+            break
+        }
     }
 }
 
@@ -82,8 +97,10 @@ $env:PYTHONPATH = Join-Path $projectRoot "backend"
 # an account-creation shell or another API process.
 $env:AUTH_JWT_SECRET = $configuredSecret
 $env:PLATFORM_CONFIG_ENCRYPTION_KEY = $configuredEncryptionKey
+$env:PLATFORM_CONFIG_ENCRYPTION_KEY_PREVIOUS = $previousEncryptionKey
 $configuredSecret = $null
 $configuredEncryptionKey = $null
+$previousEncryptionKey = $null
 
 if ($InitializeOnly) {
     Write-Host "Local SupplyShield environment initialized in the ignored .env file."
