@@ -3,6 +3,9 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.api.routes import gdelt as gdelt_route
+from app.services.gdelt.ingestion_service import (
+    GdeltIngestionInProgress,
+)
 
 
 client = TestClient(app)
@@ -398,6 +401,25 @@ def test_ingest_gdelt_returns_400_for_invalid_file(monkeypatch):
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Invalid GDELT file."
+
+
+def test_ingest_gdelt_returns_409_when_run_is_already_active(monkeypatch):
+    class FakeIngestionService:
+        def ingest_file(self, file_path):
+            raise GdeltIngestionInProgress(
+                "A GDELT ingestion is already running."
+            )
+
+    monkeypatch.setattr(
+        gdelt_route, "ingestion_service", FakeIngestionService()
+    )
+
+    response = client.post("/api/gdelt/ingest")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "A GDELT ingestion is already running."
+    )
 
 
 # ---------------------------------------------------------

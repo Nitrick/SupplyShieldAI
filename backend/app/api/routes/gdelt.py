@@ -25,6 +25,7 @@ from app.repositories.gdelt.relevance_repository import (
 )
 
 from app.services.gdelt.ingestion_service import (
+    GdeltIngestionInProgress,
     GdeltIngestionService,
 )
 from app.services.gdelt.live_ingestion_service import (
@@ -408,6 +409,12 @@ def ingest_gdelt_data() -> dict[str, Any]:
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=404,
+            detail=str(exc),
+        ) from exc
+
+    except GdeltIngestionInProgress as exc:
+        raise HTTPException(
+            status_code=409,
             detail=str(exc),
         ) from exc
 

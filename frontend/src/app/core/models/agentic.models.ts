@@ -18,7 +18,6 @@ export interface AgentRunRequest {
   };
   decision_context?: AgentDecisionContext;
 }
-
 export interface AgentDecisionContext {
   incident_id?: string;
   assessment_id?: string;

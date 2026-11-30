@@ -159,3 +159,14 @@ def test_analyst_cannot_approve_agentic_run(enforced_api):
     )
 
     assert response.status_code == 403
+
+
+def test_analyst_cannot_delete_agentic_run(enforced_api):
+    client, _, _, analyst, _, token = enforced_api
+
+    response = client.delete(
+        "/api/agentic/runs/not-authorized",
+        headers=auth_header(analyst, token),
+    )
+
+    assert response.status_code == 403

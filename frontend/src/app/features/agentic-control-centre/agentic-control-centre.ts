@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import {
   AgentApprovalDecision,
+  AgentDecisionCase,
   AgentRun,
   AgentRunRequest
 } from '../../core/models/agentic.models';
@@ -47,12 +48,18 @@ export class AgenticControlCentre implements OnDestroy {
   detailError = '';
   noticeMessage = '';
   runDrawerOpen = false;
+  deletePending = false;
+  deleting = false;
   scenarioPrefilled = false;
   decisionContext: AgentRunRequest['decision_context'] | null = null;
   lastUpdated: Date | string | null = null;
 
   get canDecide(): boolean {
     return this.auth.hasRole('ADMIN', 'DOMAIN_EXPERT');
+  }
+
+  get canDelete(): boolean {
+    return this.auth.hasRole('ADMIN');
   }
 
   get operatorState(): {
@@ -182,6 +189,7 @@ export class AgenticControlCentre implements OnDestroy {
       next: run => {
         this.run = run;
         this.runDrawerOpen = true;
+        this.deletePending = false;
         this.historyError = false;
         this.detailLoading = false;
         this.detailError = '';
@@ -204,6 +212,7 @@ export class AgenticControlCentre implements OnDestroy {
     this.errorMessage = '';
     this.detailError = '';
     this.run = null;
+    this.deletePending = false;
     this.runDrawerOpen = true;
     this.detailLoading = true;
     this.overlayState.lock(this.overlayOwner);
@@ -223,7 +232,7 @@ export class AgenticControlCentre implements OnDestroy {
   }
 
   closeRun(): void {
-    if (this.deciding) {
+    if (this.deciding || this.deleting) {
       return;
     }
 
@@ -231,6 +240,7 @@ export class AgenticControlCentre implements OnDestroy {
     this.detailLoading = false;
     this.detailError = '';
     this.run = null;
+    this.deletePending = false;
     this.approvalComment = '';
     this.overlayState.unlock(this.overlayOwner);
   }
@@ -265,6 +275,126 @@ export class AgenticControlCentre implements OnDestroy {
         this.changeDetector.markForCheck();
       }
     });
+  }
+
+  requestDelete(): void {
+    if (!this.run || !this.canDelete || this.deleting) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.deletePending = true;
+  }
+
+  cancelDelete(): void {
+    if (!this.deleting) {
+      this.deletePending = false;
+    }
+  }
+
+  removeRun(): void {
+    if (!this.run || !this.canDelete || this.deleting) {
+      return;
+    }
+
+    const runId = this.run.run_id;
+    this.deleting = true;
+    this.errorMessage = '';
+
+    this.agenticService.deleteRun(runId).subscribe({
+      next: () => {
+        this.recentRuns = this.recentRuns.filter(item => item.run_id !== runId);
+        this.deleting = false;
+        this.deletePending = false;
+        this.runDrawerOpen = false;
+        this.run = null;
+        this.approvalComment = '';
+        this.overlayState.unlock(this.overlayOwner);
+        this.noticeMessage = 'Proposal removed from Agentic trace history. Source evidence was not deleted.';
+        this.lastUpdated = new Date();
+        this.changeDetector.markForCheck();
+      },
+      error: error => {
+        this.deleting = false;
+        this.deletePending = false;
+        this.errorMessage = error?.error?.detail || 'Unable to remove the selected proposal.';
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  decisionCaseSources(decisionCase: AgentDecisionCase): Array<{
+    label: string;
+    status: string;
+    detail: string;
+    linked: boolean;
+  }> {
+    const supplierStatus = decisionCase.supplier_evidence_status.toUpperCase();
+    const supplierLinked = supplierStatus === 'AVAILABLE';
+
+    return [
+      {
+        label: 'GDELT intelligence',
+        status: decisionCase.intelligence_linked ? 'LINKED' : 'UNLINKED',
+        detail: decisionCase.intelligence_linked
+          ? 'A validated incident is persisted and carried into this trace.'
+          : 'No validated GDELT incident was supplied from Global Intelligence.',
+        linked: decisionCase.intelligence_linked,
+      },
+      {
+        label: 'Operational assessment',
+        status: decisionCase.operational_assessment_linked ? 'LINKED' : 'UNLINKED',
+        detail: decisionCase.operational_assessment_linked
+          ? 'Risk Management has persisted the incident-to-asset assessment.'
+          : 'No persisted incident-to-operations assessment is attached.',
+        linked: decisionCase.operational_assessment_linked,
+      },
+      {
+        label: 'Supplier evidence (RAG)',
+        status: supplierStatus,
+        detail: supplierLinked
+          ? `${decisionCase.supplier_documents_identified} supplier document(s) supported the deterministic evaluation.`
+          : 'Indexed supplier evidence is missing, incomplete, or still needs review.',
+        linked: supplierLinked,
+      },
+    ];
+  }
+
+  decisionCaseStatus(run: AgentRun): string {
+    return run.decision_case?.status ?? 'REVIEW_REQUIRED';
+  }
+
+  canApprove(run: AgentRun): boolean {
+    return Boolean(
+      this.canDecide
+      && run.status === 'WAITING_FOR_APPROVAL'
+      && (!run.decision_case || run.decision_case.status === 'READY_FOR_HUMAN_REVIEW')
+    );
+  }
+
+  approvalHeading(run: AgentRun): string {
+    const status = this.decisionCaseStatus(run);
+    if (status === 'READY_FOR_HUMAN_REVIEW') {
+      return 'HUMAN REVIEW REQUIRED';
+    }
+    if (status === 'BLOCKED' || status === 'UNLINKED') {
+      return 'ACTION REQUIRED BEFORE APPROVAL';
+    }
+    return 'UPSTREAM REVIEW REQUIRED';
+  }
+
+  approvalExplanation(run: AgentRun): string {
+    const status = this.decisionCaseStatus(run);
+    if (status === 'READY_FOR_HUMAN_REVIEW') {
+      return 'Review the linked intelligence, operational assessment, supplier constraints, and source references. Your comment records why the business decision was made; no external action is executed.';
+    }
+    if (status === 'BLOCKED') {
+      return 'Approval is disabled because required evidence is missing or has coverage warnings. You may reject the proposal or remove this trace, then correct the source data and prepare a new case.';
+    }
+    if (status === 'UNLINKED') {
+      return 'This is a supplier-evidence-only trace. Start from a validated Global Intelligence incident and Risk Management assessment before treating it as a combined business decision.';
+    }
+    return 'The proposal is waiting for the upstream incident and operational review to be confirmed before approval is available.';
   }
 
   statusClass(status: string): string {

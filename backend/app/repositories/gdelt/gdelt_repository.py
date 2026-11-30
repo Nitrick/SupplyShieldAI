@@ -17,8 +17,12 @@ class GdeltRepository:
         self._initialize_database()
 
     def _connect(self):
-        connection = sqlite3.connect(self.database_path)
+        connection = sqlite3.connect(
+            self.database_path,
+            timeout=30,
+        )
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout = 30000")
         return connection
 
     def _initialize_database(self):
@@ -111,7 +115,58 @@ class GdeltRepository:
     ) -> bool:
 
         with self._connect() as connection:
-            cursor = connection.execute("""
+            return self._save_event_in_connection(
+                connection,
+                event=event,
+                canonical_url=canonical_url,
+                source_domain=source_domain,
+                dataset_date=dataset_date,
+            )
+
+    def save_events_batch(
+        self,
+        events: list[tuple[dict[str, Any], str | None, str | None]],
+        dataset_date: str,
+    ) -> tuple[int, int]:
+        """Persist a batch in one SQLite transaction.
+
+        The event-level API remains available for small writes and tests. The
+        file-ingestion path uses this method so a large export does not open
+        and commit a new SQLite connection for every row.
+        """
+
+        if not events:
+            return 0, 0
+
+        inserted_events = 0
+        duplicate_events = 0
+
+        with self._connect() as connection:
+            for event, canonical_url, source_domain in events:
+                inserted = self._save_event_in_connection(
+                    connection,
+                    event=event,
+                    canonical_url=canonical_url,
+                    source_domain=source_domain,
+                    dataset_date=dataset_date,
+                )
+                if inserted:
+                    inserted_events += 1
+                else:
+                    duplicate_events += 1
+
+        return inserted_events, duplicate_events
+
+    @staticmethod
+    def _save_event_in_connection(
+        connection: sqlite3.Connection,
+        *,
+        event: dict[str, Any],
+        canonical_url: str | None,
+        source_domain: str | None,
+        dataset_date: str,
+    ) -> bool:
+        cursor = connection.execute("""
                 INSERT OR IGNORE INTO gdelt_events (
                     event_id,
                     event_date,
@@ -171,44 +226,44 @@ class GdeltRepository:
                 "dataset_date": dataset_date
             })
 
-            inserted = cursor.rowcount == 1
+        inserted = cursor.rowcount == 1
 
-            # Only link an event that exists in the database.
-            if canonical_url:
-                article = connection.execute("""
-                    SELECT article_id
-                    FROM gdelt_source_articles
-                    WHERE canonical_url = ?
-                """, (canonical_url,)).fetchone()
+        # Only link an event that exists in the database.
+        if canonical_url:
+            article = connection.execute("""
+                SELECT article_id
+                FROM gdelt_source_articles
+                WHERE canonical_url = ?
+            """, (canonical_url,)).fetchone()
 
-                if article is None:
-                    cursor = connection.execute("""
-                        INSERT INTO gdelt_source_articles (
-                            canonical_url,
-                            source_domain
-                        )
-                        VALUES (?, ?)
-                    """, (canonical_url, source_domain))
-
-                    article_id = cursor.lastrowid
-                else:
-                    article_id = article["article_id"]
-
-                connection.execute("""
-                    INSERT OR IGNORE INTO gdelt_event_articles (
-                        event_id,
-                        article_id
+            if article is None:
+                cursor = connection.execute("""
+                    INSERT INTO gdelt_source_articles (
+                        canonical_url,
+                        source_domain
                     )
                     VALUES (?, ?)
-                """, (event["event_id"], article_id))
+                """, (canonical_url, source_domain))
 
-                connection.execute("""
-                    UPDATE gdelt_source_articles
-                    SET updated_at = CURRENT_TIMESTAMP
-                    WHERE article_id = ?
-                """, (article_id,))
+                article_id = cursor.lastrowid
+            else:
+                article_id = article["article_id"]
 
-            return inserted
+            connection.execute("""
+                INSERT OR IGNORE INTO gdelt_event_articles (
+                    event_id,
+                    article_id
+                )
+                VALUES (?, ?)
+            """, (event["event_id"], article_id))
+
+            connection.execute("""
+                UPDATE gdelt_source_articles
+                SET updated_at = CURRENT_TIMESTAMP
+                WHERE article_id = ?
+            """, (article_id,))
+
+        return inserted
 
     def get_summary(self) -> dict[str, Any]:
         with self._connect() as connection:

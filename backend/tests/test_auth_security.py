@@ -86,7 +86,6 @@ def test_token_creation_rejects_weak_secret():
             secret="too-short",
         )
 
-
 def test_token_creation_rejects_blank_subject():
     with pytest.raises(ValueError):
         create_access_token(

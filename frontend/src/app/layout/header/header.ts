@@ -1,6 +1,6 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, HostListener, Output, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 
@@ -35,6 +35,11 @@ export class Header {
 
   protected toggleUserMenu(): void {
     this.userMenuOpen.update(open => !open);
+  }
+
+  @HostListener('document:click')
+  protected closeUserMenuOnDocumentClick(): void {
+    this.userMenuOpen.set(false);
   }
 
   protected openApiConfiguration(): void {

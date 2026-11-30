@@ -457,6 +457,15 @@ export class Intelligence implements OnInit, OnDestroy {
       .replace(/\b\w/g, character => character.toUpperCase());
   }
 
+  /**
+   * API rows can legitimately contain null status values before a downstream
+   * pipeline stage has run. Keep the table and detail drawer resilient while
+   * still presenting the stored enum in a readable form.
+   */
+  protected formatLabel(value: string | null | undefined): string {
+    return value ? value.replaceAll('_', ' ') : 'Not recorded';
+  }
+
   protected pipelineCount(
     section: keyof GdeltPipelineSummary,
     key: string

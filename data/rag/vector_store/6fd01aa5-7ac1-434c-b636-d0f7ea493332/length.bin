@@ -1,1 +1,5 @@
+<<<<<<< HEAD
 invalid type: string "SUPPLIER POLICY\n\nSupplier: Advanced Industrial Supplies\nMaterial: Industrial Steel\nStandard Lead Time: 12 days\nExpedited Lead Time: 6 days\nMinimum Order Quantity: 50 kg\nExpedited Order Availability: Available for confirmed orders\nDelivery Region: India", expected f6493.3%\nSimulated risk\nMEDIUM\nPayment terms\nNet 30\nIncoterm\nEXW\nContact email\n\nDÿj&ÿÿÿÿÿÿÿÿÿÿÿÿ
+=======
+invalid type: string "SupplyShieldAI | TEST DATA ONLY\nPage 49\n Supplier register | Procurement & continuity\nSynthetic test dataset \u{7f} Records 097â€“098 of 100 \u{7f} Not verified business data\nSUP-0097 â€” Quartzfield Manufacturing Partners\nSupplier code\nSUP-0097\nStatus\nACTIVE\nCountry / city\nUnited Arab Emirates / Dubai\nCategory\nEnergy\nProduct\nLithium iron phosphate cells\nEUR\nÿ
+>>>>>>> dcd11f7d99fe6a0e3c08ab646b717a2af144f9f8

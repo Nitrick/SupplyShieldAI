@@ -221,6 +221,11 @@ class AgenticWorkflowService:
     def list_runs(self) -> list[AgentRunResponse]:
         return self.repository.list()
 
+    def delete_run(self, run_id: str) -> None:
+        """Remove a trace without touching any upstream evidence records."""
+        if not self.repository.delete(run_id):
+            raise ValueError("Agent run not found.")
+
     def approve_run(
         self,
         run_id: str,

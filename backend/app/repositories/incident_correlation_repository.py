@@ -1,4 +1,4 @@
-﻿import json
+import json
 import sqlite3
 import uuid
 
@@ -689,7 +689,6 @@ class IncidentCorrelationRepository:
             status_counts = {
                 status: 0 for status in sorted(ASSESSMENT_STATUSES)
             }
-
             for row in status_rows:
                 status_counts[row["assessment_status"]] = row["status_count"]
 
