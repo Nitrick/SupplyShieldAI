@@ -12,7 +12,12 @@ from app.services.auth.authentication_service import (
     AuthenticationError,
     AuthenticationService,
 )
-
+from app.repositories.ai.provider_config_repository import (
+    ProviderConfigRepository,
+)
+from app.services.ai.provider_config_service import (
+    ProviderConfigService,
+)
 
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/api/auth/login",
@@ -175,3 +180,17 @@ def require_roles_when_enforced(*allowed_roles: str):
         return current_user
 
     return role_checker
+
+
+@lru_cache(maxsize=1)
+def get_provider_config_repository() -> ProviderConfigRepository:
+    """Use the authentication database for per-user provider settings."""
+    return ProviderConfigRepository(settings.auth_database_path)
+
+
+def get_provider_config_service(
+    repository: ProviderConfigRepository = Depends(
+        get_provider_config_repository
+    ),
+) -> ProviderConfigService:
+    return ProviderConfigService(repository)

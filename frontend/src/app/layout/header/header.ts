@@ -20,6 +20,8 @@ export class Header {
   protected readonly pageSection = signal('OVERVIEW');
   protected readonly auth = inject(AuthService);
 
+  protected readonly userMenuOpen = signal(false);
+
   constructor(private readonly router: Router) {
     this.updatePageTitle(this.router.url);
 
@@ -27,7 +29,17 @@ export class Header {
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe(event => {
         this.updatePageTitle((event as NavigationEnd).urlAfterRedirects);
+        this.userMenuOpen.set(false);
       });
+  }
+
+  protected toggleUserMenu(): void {
+    this.userMenuOpen.update(open => !open);
+  }
+
+  protected openApiConfiguration(): void {
+    this.userMenuOpen.set(false);
+    void this.router.navigate(['/settings/api-configuration']);
   }
 
   private updatePageTitle(url: string): void {
@@ -41,7 +53,8 @@ export class Header {
       documents: 'Knowledge & Documents',
       'supplier-intelligence': 'Supplier Intelligence',
       'recovery-planning': 'Recovery Planning',
-      'agentic-control-centre': 'Agentic AI Control Centre'
+      'agentic-control-centre': 'Agentic AI Control Centre',
+      settings: 'API Configuration'
     };
 
     this.pageTitle.set(titles[path] ?? 'Executive Dashboard');
@@ -55,12 +68,15 @@ export class Header {
       documents: 'RECOVERY & EVIDENCE',
       'supplier-intelligence': 'RECOVERY & EVIDENCE',
       'recovery-planning': 'RECOVERY & EVIDENCE',
-      'agentic-control-centre': 'GOVERNANCE'
+      'agentic-control-centre': 'GOVERNANCE',
+      settings: 'PLATFORM SETTINGS'
     };
+
     this.pageSection.set(sections[path] ?? 'WORKSPACE');
   }
 
   protected logout(): void {
+    this.userMenuOpen.set(false);
     this.auth.logout();
     void this.router.navigate(['/login']);
   }

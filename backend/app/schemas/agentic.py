@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from enum import Enum
+from typing import Any
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -34,6 +35,67 @@ class AgentApprovalDecision(str, Enum):
     REJECT = "REJECT"
 
 
+class AgentIncidentContext(BaseModel):
+    """Verified GDELT incident material carried into a decision case."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    incident_id: str = Field(min_length=1)
+    incident_type: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    description: str | None = None
+    event_country: str | None = None
+    event_location: str | None = None
+    operational_impact: str | None = None
+    evidence_status: str = Field(min_length=1)
+    extraction_method: str = Field(min_length=1)
+    extraction_version: str = Field(min_length=1)
+    affected_entities: list[str] = Field(default_factory=list)
+    commodities: list[str] = Field(default_factory=list)
+    source_articles: list[dict[str, Any]] = Field(default_factory=list)
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    impact_assessments: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class AgentRiskAssessmentContext(BaseModel):
+    """Persisted incident-to-operations assessment material."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    assessment_id: str = Field(min_length=1)
+    incident_id: str = Field(min_length=1)
+    correlation_id: str | None = None
+    entity_type: str = Field(min_length=1)
+    entity_id: str = Field(min_length=1)
+    incident_status: str = Field(min_length=1)
+    correlation_status: str = Field(min_length=1)
+    assessment_status: str = Field(min_length=1)
+    exposure_level: str = Field(min_length=1)
+    risk_severity: str = Field(min_length=1)
+    assessment_version: str = Field(min_length=1)
+    assessment_reason: str = Field(min_length=1)
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    correlation: dict[str, Any] | None = None
+
+
+class AgentDecisionCase(BaseModel):
+    """Combined readiness of GDELT, operational, and supplier evidence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+    source_systems: list[str] = Field(default_factory=list)
+    intelligence_linked: bool = False
+    operational_assessment_linked: bool = False
+    supplier_evidence_status: str = Field(min_length=1)
+    indexed_documents_scanned: int = Field(ge=0)
+    supplier_documents_identified: int = Field(ge=0)
+    suppliers_evaluated: int = Field(ge=0)
+    review_reasons: list[str] = Field(default_factory=list)
+    required_actions: list[str] = Field(default_factory=list)
+
+
 class AgentDecisionContext(BaseModel):
     """Traceable upstream context carried into a governed Agentic run."""
 
@@ -52,6 +114,8 @@ class AgentDecisionContext(BaseModel):
     assessment_status: str | None = Field(default=None, min_length=1)
     exposure_level: str | None = Field(default=None, min_length=1)
     risk_severity: str | None = Field(default=None, min_length=1)
+    incident: AgentIncidentContext | None = None
+    risk_assessment: AgentRiskAssessmentContext | None = None
 
 
 class AgentRunRequest(BaseModel):
@@ -121,6 +185,7 @@ class AgentRunResponse(BaseModel):
     )
     steps: list[AgentStep] = Field(default_factory=list)
     recovery_evaluation: RecoveryEvaluationResponse | None = None
+    decision_case: AgentDecisionCase | None = None
     recommendations: list[str] = Field(default_factory=list)
     approval_required: bool = True
     approval: AgentApproval | None = None

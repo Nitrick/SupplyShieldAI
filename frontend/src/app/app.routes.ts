@@ -26,6 +26,12 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard').then(m => m.Dashboard)
       },
       {
+        path: 'settings/api-configuration',
+        loadComponent: () =>
+          import('./features/settings/api-configuration/api-configuration')
+            .then(m => m.ApiConfiguration)
+      },
+      {
         path: 'intelligence',
         loadComponent: () =>
           import('./features/intelligence/intelligence').then(m => m.Intelligence)
@@ -33,18 +39,26 @@ export const routes: Routes = [
       {
         path: 'content-quality',
         loadComponent: () =>
-          import('./features/content-quality/content-quality').then(m => m.ContentQuality)
+          import('./features/content-quality/content-quality')
+            .then(m => m.ContentQuality)
       },
       {
         path: 'risk-management',
         loadComponent: () =>
-          import('./features/risk-management/risk-management').then(m => m.RiskManagement)
+          import('./features/risk-management/risk-management')
+            .then(m => m.RiskManagement)
       },
       {
         path: 'operations',
         loadComponent: () =>
           import('./features/operational-supply-chain/operational-supply-chain')
             .then(m => m.OperationalSupplyChain)
+      },
+      {
+        path: 'research-copilot',
+        loadComponent: () =>
+          import('./features/research-copilot/research-copilot')
+            .then(m => m.ResearchCopilot)
       },
       {
         path: 'documents',

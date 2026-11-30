@@ -295,6 +295,18 @@ export class AgenticControlCentre implements OnDestroy {
     return String(value);
   }
 
+  formatContextValue(value: unknown): string {
+    if (value === null || value === undefined || value === '') {
+      return 'Not recorded';
+    }
+
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+
+    return String(value);
+  }
+
   ngOnDestroy(): void {
     this.overlayState.unlock(this.overlayOwner);
   }

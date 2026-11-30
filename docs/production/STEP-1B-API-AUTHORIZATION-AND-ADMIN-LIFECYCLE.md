@@ -57,29 +57,6 @@ port if the local process is configured differently.
 7. As `ANALYST`, submit an Agentic approval; expect `403`.
 8. Deactivate a test user, then attempt login with that user; expect `401`.
 
-## Local login configuration follow-up — 2026-11-28
-
-The user later created an ADMIN account in the configured local auth database,
-but the browser's `POST /api/auth/login` returned `500`. The request format
-shown in DevTools was correct. The leading configuration cause is that
-`AUTH_JWT_SECRET` was set for the separate user-creation process, while the
-already-running Uvicorn process did not inherit that environment change.
-Account creation itself does not sign a token.
-
-Token-signing configuration failures are now returned as a safe `503` with an
-actionable message. The project root now has a persistent, ignored `.env` with
-a newly generated signing key; backend settings load it from the root
-independent of the current directory. Stop the old API and run
-`D:\SupplyShieldAI\run_local_api.ps1`; the launcher supplies the key to
-Uvicorn and regenerates it only if the stored value is missing or too short.
-Then retry login and call `GET /api/auth/me`. The local browser login has not
-yet been retested after that restart. See the full [API Reference and Workflow
-Guide](API-REFERENCE-AND-WORKFLOW-GUIDE.md) for commands and the complete route
-catalogue. The password in the supplied DevTools screenshot and the old
-signing value in the terminal screenshot were exposed; change the password
-and keep using the newly generated local key. Rotating the key again
-invalidates current tokens.
-
 ## Security boundary still remaining
 
 This step does not add rate limiting, refresh-token rotation, password reset,

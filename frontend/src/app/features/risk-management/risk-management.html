@@ -202,7 +202,7 @@
   <div class="workbench-notice">
     <strong>What Risk Management assesses today</strong>
     <span>
-      It correlates saved external incidents with the operational supply-chain model and stores supporting evidence. It does not use supplier-document RAG, calculate exposure or severity scores, or produce mitigation, routing, or five/ten-day recovery decisions. Supplier-document RAG is used by Recovery Planning to check supplier policy constraints.
+      It correlates saved GDELT incidents with the operational supply-chain model and stores supporting evidence. It does not evaluate supplier-document RAG itself or invent exposure/severity scores. Recovery Planning and Agentic Control Centre then combine this operational assessment with indexed supplier-policy evidence for a governed decision case.
     </span>
     <div class="workbench-flow-links">
       <a routerLink="/intelligence">Review extracted incidents →</a>
@@ -219,6 +219,12 @@
       <span>Records returned</span>
       <strong>{{ formatNumber(totalReturned()) }}</strong>
       <small>Current API page</small>
+    </article>
+
+    <article class="stat-card">
+      <span>GDELT incidents available</span>
+      <strong>{{ formatNumber(gdeltIncidentSummary()?.total_incidents ?? 0) }}</strong>
+      <small>Validated incident inputs</small>
     </article>
 
     <article class="stat-card review-stat">

@@ -88,8 +88,8 @@ Expected result:
 
 ### Prepare a local manual account
 
-From the repository root, the local API launcher creates/persists a private
-JWT signing key if needed and provides it to Uvicorn:
+From the repository root, after setting `AUTH_JWT_SECRET` to a local secret of
+at least 32 characters:
 
 ```powershell
 python backend/scripts/create_local_user.py --email admin@example.com --role ADMIN
@@ -100,8 +100,7 @@ local SQLite authentication database.
 
 ### Manual browser verification
 
-1. Start the backend from the repository root with
-   `D:\SupplyShieldAI\run_local_api.ps1` and open
+1. Start the backend from `D:\SupplyShieldAI\backend` and open
    `http://127.0.0.1:8001/docs`.
 2. Start the Angular frontend from `D:\SupplyShieldAI\frontend` and open
    `http://127.0.0.1:4200/dashboard`.
@@ -190,6 +189,26 @@ executing an order, shipment, or supplier action.
 - Verification: 505 backend tests, 4 frontend tests, and production build
   passed; existing SCSS budget warnings remain. Actual network live sync and
   populated UI acceptance still require the user's manual run.
+
+## Research Copilot implementation boundary — 2026-11-29
+
+The merged co-pilot is an optional explanation/research layer, not the next
+deterministic decision layer. It can use indexed supplier-policy chunks and
+bounded GDELT public metadata, cite `[I#]`/`[P#]` sources, and suggest a
+focused follow-up. It cannot set risk severity, approve recovery, choose a
+route, or execute a supply-chain action.
+
+The supported provider paths are workspace OpenRouter, personal OpenRouter,
+OpenAI, and Anthropic. The workspace key/model remain backend environment
+settings. Personal provider settings are saved per user with a persistent
+Fernet encryption key; one-request keys are not persisted in the browser. This
+is not yet a local-only or zero-cost model path. LangChain, LangGraph, and
+multi-agent orchestration remain deferred until the core deterministic
+workflow and manual acceptance are complete.
+
+See `docs/features/RESEARCH-COPILOT.md` for the full route contract and
+manual checks. A provider/network failure must produce a visible error and
+must never be rendered as a grounded answer.
 
 ## Change-log rule
 

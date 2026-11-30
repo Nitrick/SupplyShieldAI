@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from pydantic import SecretStr
@@ -9,6 +10,19 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
 
+    model_config = SettingsConfigDict(
+        # Keep the deployment/backend file available, while allowing the
+        # project-root local launcher file to provide the same secrets when
+        # Uvicorn is started from another working directory. Environment
+        # variables still take precedence over both files.
+        env_file=(
+            PROJECT_ROOT / "backend" / ".env",
+            PROJECT_ROOT / ".env",
+        ),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
     # Application
     app_name: str = "SupplyShield AI"
     app_version: str = "1.0.0"
@@ -16,32 +30,30 @@ class Settings(BaseSettings):
 
     # Operational data
     operational_data_path: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "interim"
-        / "operational-sample.json"
+        PROJECT_ROOT / "data" / "interim" / "operational-sample.json"
     )
     operational_stale_after_days: int = 7
 
     recovery_policy_path: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "reference"
-        / "recovery-policy.json"
+        PROJECT_ROOT / "data" / "reference" / "recovery-policy.json"
     )
 
     # Ollama configuration
     ollama_base_url: str = "http://localhost:11434"
     embedding_model: str = "nomic-embed-text"
 
+    # Research Copilot workspace provider. The key is loaded from the same
+    # environment files as the other server-side settings and is never sent
+    # to the Angular client.
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "openai/gpt-4o-mini"
+    openrouter_site_url: str = "http://localhost:4200"
+    openrouter_app_name: str = "SupplyShield AI Research Copilot"
+
     # ChromaDB configuration
     chroma_persist_directory: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "rag"
-        / "vector_store"
+        PROJECT_ROOT / "data" / "rag" / "vector_store"
     )
-
     chroma_collection_name: str = "supplyshield_documents"
 
     # GDELT intelligence
@@ -53,7 +65,6 @@ class Settings(BaseSettings):
         / "extracted"
         / "20261114.export.CSV"
     )
-
     gdelt_database_path: Path = (
         PROJECT_ROOT
         / "data"
@@ -64,29 +75,15 @@ class Settings(BaseSettings):
 
     # Authentication
     auth_database_path: Path = (
-        PROJECT_ROOT
-        / "data"
-        / "application"
-        / "authentication.db"
+        PROJECT_ROOT / "data" / "application" / "authentication.db"
     )
-
-    # Set through the AUTH_JWT_SECRET environment variable.
-    # Never commit a JWT signing secret to source control.
     auth_jwt_secret: SecretStr | None = None
     auth_jwt_algorithm: str = "HS256"
     auth_access_token_expire_minutes: int = 15
-    # Keep this enabled by default. Test suites may explicitly disable it on
-    # their isolated application process so legacy service tests stay focused.
     auth_enforcement_enabled: bool = True
 
-    # Resolve the local settings file from the repository root regardless of
-    # the shell's current working directory. A shell environment variable
-    # still takes precedence, as expected for deployment configuration.
-    model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
-    )
+    # Encryption for per-user AI provider credentials
+    platform_config_encryption_key: SecretStr | None = None
 
 
 settings = Settings()

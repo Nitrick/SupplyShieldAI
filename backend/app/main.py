@@ -21,6 +21,9 @@ from app.api.routes.gdelt import router as gdelt_router
 from app.api.routes.incident_risks import router as incident_risks_router
 from app.api.routes.agentic import router as agentic_router
 from app.api.routes.operations import router as operations_router
+from app.api.routes.research import router as research_router
+
+from app.api.routes.provider_config import router as provider_config_router
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -49,6 +52,10 @@ app.add_middleware(
 
 app.include_router(health_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(
+    provider_config_router,
+    prefix="/api",
+)
 business_api_dependencies = [Depends(get_current_user_when_enforced)]
 
 app.include_router(
@@ -88,6 +95,11 @@ app.include_router(
 )
 app.include_router(
     operations_router,
+    prefix="/api",
+    dependencies=business_api_dependencies,
+)
+app.include_router(
+    research_router,
     prefix="/api",
     dependencies=business_api_dependencies,
 )

@@ -23,10 +23,6 @@ For a complete teammate-to-another-AI handoff, read
 implementation flow, frontend design history, PR review state, deployment
 blockers, and the explicit deployment-approval gate.
 
-For the current endpoint-by-endpoint API contracts, authentication setup,
-request examples, module boundaries, and API workflow map, see
-`docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md`.
-
 ### Update rules
 
 -   Update this file in the same work session as each meaningful code,
@@ -110,26 +106,6 @@ unverified operational decisions.
 
 Generated statements must not be presented as verified facts unless
 supported by source data or a validated calculation.
-
-### Cross-module acceptance gate
-
-Every user-visible decision path must be traceable from the originating
-signal through the operational impact, supplier evidence, deterministic
-recovery evaluation, and human decision. A page or endpoint is not accepted
-as complete merely because it loads or returns JSON. The corresponding UI
-must explain its purpose, show the source/record identifiers it used, expose
-freshness and missing-data states, and provide the next approved workflow
-action. Any value that is unavailable must remain explicitly unavailable; it
-must not be inferred to make the demo look complete.
-
-The minimum connected path is:
-
-`GDELT event/article -> relevance/context -> incident -> operational impact ->
-risk assessment -> supplier-document evidence -> recovery options -> Agentic
-review -> human decision`
-
-This gate applies to future work and must be checked during implementation,
-not only during final manual review.
 
 ## 3. Team and workstream ownership
 
@@ -273,14 +249,14 @@ recorded here**. Track each data pipeline separately.
 Run in PowerShell:
 
 ``` powershell
-Set-Location D:\SupplyShieldAI
-.\run_local_api.ps1
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 ```
 
-The launcher loads the persistent, gitignored root `.env` signing key,
-configures `PYTHONPATH`, and starts the API on port `8001`. Keep the process
-running while using the Angular frontend or Swagger UI. Stop an older API
-process with **Ctrl+C** before launching this one.
+The API process must remain running while requests are made from another
+terminal or Swagger UI.
 
 **Important route prefix:** the document router is registered with
 `/api`. Use `/api/documents/...`, not `/documents/...`.
@@ -570,8 +546,10 @@ evidence and status entries.
 ### Start backend
 
 ``` powershell
-Set-Location D:\SupplyShieldAI
-.\run_local_api.ps1
+cd D:\SupplyShieldAI
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONPATH = "$PWD\backend;$PWD"
+uvicorn app.main:app --app-dir backend --reload
 ```
 
 ### Global semantic search
@@ -1064,6 +1042,42 @@ when repeatable evidence exists.
     policy, a shared governed decision case, complete route/date recovery
     recommendations, post-approval action execution, and manual acceptance.
 
+### 2026-11-29 --- ResearchCopilot merge visual and contract repair
+
+-   **Status:** Implemented and automated verification passed; populated
+    browser review remains a manual gate.
+-   Restored the main-branch Global Intelligence pipeline layout, Agentic
+    evidence/decision styling, Risk Management and Recovery Planning handoff
+    markup, and parallel Operational Supply Chain metrics after the merge had
+    accepted older overlapping files.
+-   Kept the Research Copilot route/provider configuration and repaired the
+    operational shipment model so route, mode, dates, transit, and schedule
+    fields compile against the restored table contract.
+-   Widened the Agentic evidence drawer to 1120px on desktop and adjusted the
+    component-style budget to reflect the approved dark multi-surface UI.
+-   Made the legacy recovery simulator import lazy so importing the recovery
+    router does not require the repository-root `pipelines` package on the
+    Python path.
+-   Verification: 511 backend tests passed, 4 frontend tests passed, and
+    `npm run build` completed successfully. The supported local frontend/API
+    contract remains frontend proxy → `127.0.0.1:8001`.
+
+### 2026-11-29 --- Pipeline result drawer and decision disclosure pass
+
+-   Replaced the casual inline Global Intelligence success/raw-JSON/provenance
+    presentation with a consistent operation status bar and a closable wide
+    result drawer. The drawer explains the completed stage, surfaces useful
+    counters, and keeps technical JSON behind an explicit disclosure.
+-   The latest persisted live GDELT snapshot remains available from that same
+    drawer via the status bar or after a pipeline action; it is not opened
+    automatically on every Intelligence load.
+-   Supplier and delivery-mode decisions in Agentic Control Centre now use
+    closed-by-default disclosure panels. This preserves the existing evidence
+    and JSON data while making review intentional and keeping the trace layout
+    stable.
+-   Angular production build passed without component-style budget warnings;
+    populated browser interaction remains a manual acceptance item.
+
 ### 2026-11-28 --- Risk, RAG, and Agentic flow review
 
 -   **Status:** Current flow audited; UI corrections implemented; Angular
@@ -1076,12 +1090,14 @@ when repeatable evidence exists.
     correlations/evidence but does not assign exposure or severity scores.
 -   Confirmed Agentic Control Centre repeats the deterministic recovery
     evaluation, saves trace/recommendations, and waits for a human decision;
-    it does not currently use risk assessments or multiple LLM agents.
+    at this dated review it did not yet use risk assessments or multiple LLM
+    agents.
 -   Added incident list/detail binding and an explicit Recovery Planning
     scenario handoff to Agentic Control Centre.
 -   Step 2 remains pending manual user acceptance. The GDELT processing
-    controls and cross-track context handoff are now being implemented as a
-    vertical slice; the governed shared business-decision case remains open.
+    controls and cross-track context handoff were being implemented as a
+    vertical slice; the persisted joined decision case is now recorded in the
+    29 November follow-up entry.
 
 ### 2026-11-28 --- Connected workflow vertical slice
 
@@ -1101,10 +1117,11 @@ when repeatable evidence exists.
 -   Added operational shipment route, transport mode, planned/actual dates,
     transit days, schedule variance, and route-coverage status to make a
     recovery recommendation explainable.
--   Remaining gaps are tracked rather than hidden: a shared governed
-    decision-case model, approved exposure/severity/routing rules, live
-    source adapters, and post-approval action-plan execution are not yet
-    claimed complete.
+-   Remaining gaps are tracked rather than hidden: approved
+    exposure/severity/routing rules, live source adapters, and post-approval
+    action-plan execution are not yet claimed complete. The persisted
+    incident + operational assessment + supplier-evidence decision case is
+    covered by the 29 November implementation entry.
 
 ### 2026-11-28 --- GitHub README and teammate entry point refreshed
 
@@ -1199,7 +1216,54 @@ dates or details.
 
 ------------------------------------------------------------------------
 
+## 14. 2026-11-29 — Research Copilot merge repair
+
+The `ResearchCopilot` branch was merged with its mainline history. Older
+versions of the Intelligence, Risk Management, Recovery Planning, and Agentic
+files had been accepted into the merge result, which caused duplicate code,
+malformed expressions, missing state, and a failed production build. The
+complete workflow versions were restored while the new co-pilot route and
+provider configuration were retained.
+
+The co-pilot contract is intentionally bounded:
+
+- indexed supplier documents are optional internal evidence;
+- GDELT public research is optional bounded article metadata, not an implicit
+  full-article crawler;
+- supported providers are workspace OpenRouter, personal OpenRouter, OpenAI,
+  and Anthropic;
+- saved personal credentials are encrypted with a persistent Fernet key, and
+  one-request keys are not written to browser storage;
+- answers cite internal `[I#]` and public `[P#]` sources, while deterministic
+  risk/recovery rules and human approval remain authoritative.
+
+See `docs/features/RESEARCH-COPILOT.md` for the feature contract and
+`docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md` for route examples.
+Automated verification after the merge repair is `511` backend tests, `4`
+frontend tests, and a successful Angular production build; provider/network
+and populated-browser checks remain manual.
+
+### 2026-11-29 --- Combined GDELT, operations, and supplier decision case
+
+-   Added `AgenticDecisionCaseService` to resolve the persisted GDELT incident
+    and incident-to-operations assessment referenced by an Agentic request.
+-   The Agentic response now carries the resolved incident evidence,
+    operational assessment/correlation evidence, supplier-document coverage,
+    supplier count, review reasons, and required actions in `decision_case`.
+-   Approval is now guarded at the backend: an authorized reviewer may reject
+    a waiting run, but `APPROVE` is accepted only when the combined case is
+    `READY_FOR_HUMAN_REVIEW`. A direct run without upstream context is shown as
+    `UNLINKED` instead of being presented as a combined decision.
+-   The current local database has populated GDELT event/article tables but
+    zero persisted extracted incidents and zero operational assessments. The
+    zero Risk Management cards therefore reflect the current extraction/risk
+    state, not a missing UI binding; the populated manual path must first
+    produce a validated incident and assessment.
+-   Verification for this slice: `515` backend tests, `4` frontend tests, and
+    Angular production build passed. The full three-source browser walkthrough
+    remains a manual acceptance gate.
+
 **Source-of-truth note:** This document captures the project facts and
-verification evidence available as of 8 November 2026. It is a living
+verification evidence available as of 29 November 2026. It is a living
 record, not a substitute for checking the current Git repository,
 runtime configuration, or test output.

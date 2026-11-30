@@ -1,4 +1,4 @@
-# SupplyShield AI
+﻿# SupplyShield AI
 
 SupplyShield AI is an evidence-backed supply-chain risk and recovery
 decision-support platform. It helps a supply-chain analyst move from an
@@ -41,8 +41,7 @@ operator.
 The implemented vertical slice is:
 
 ```text
-live GDELT export or stored GDELT event/article
-  → persisted local source snapshot with provenance
+GDELT event/article
   → event classification and article relevance
   → article fetch, content quality, and context analysis
   → extracted incident and source evidence
@@ -50,25 +49,27 @@ live GDELT export or stored GDELT event/article
   → Recovery Planning receives persisted risk context while the user enters
     explicit recovery scenario values
   → supplier-document RAG and deterministic recovery evaluation
-  → Agentic trace with evidence and upstream identifiers
-  → human approval or rejection record
+  → Agentic combined decision case: persisted GDELT incident + operational
+    assessment + supplier-policy evidence
+  → human approval or rejection record (approval is blocked if the case is
+    unlinked, inconsistent, or missing required evidence)
 ```
 
-The connection is intentionally controlled. Risk Management now stores the
-matching rule, matched attributes, and operational evidence that explain why
-an incident is linked to a supplier, product, location, or shipment. It leaves
-exposure and severity as `UNASSESSED` until an approved scoring policy exists.
-Recovery Planning and Agentic Control Centre receive that persisted context,
-but still require explicit scenario values and deterministic supplier-policy
-evidence. A shared governed decision case, approved business impact/routing
-policy, live operations source, and post-approval action plan remain open.
+The connection is intentionally controlled. Risk Management currently stores
+correlation/evidence and leaves exposure and severity as `UNASSESSED` until an
+approved scoring policy exists. Agentic resolves the persisted incident and
+assessment by ID and displays them alongside the RAG evidence; it does not
+re-fetch GDELT or invent a score. Recovery Planning does not infer quantities,
+dates, routes, or feasibility from an incident. Approved business
+impact/routing policy, live operational adapters, and a post-approval action
+plan remain the next product-closure areas.
 
 ## What the screens mean
 
 | Area | User purpose | Main evidence or action |
 | --- | --- | --- |
 | Executive Dashboard | See the current control-tower summary | Operational positions, saved risk assessments, relevant articles, and extracted incidents |
-| Global Intelligence | Process and investigate external signals | Live/stored GDELT snapshot, source articles, content quality, relevance, impact validation, incidents, and evidence |
+| Global Intelligence | Process and investigate external signals | GDELT stages, source articles, relevance, context, incidents, and evidence |
 | Content Quality | Inspect persisted article-quality assessments | Quality status, rule version, flags, and article inspection drawer |
 | Risk Management | Correlate incidents with operational records | Matched entities, assessment status, operational evidence, and review context |
 | Knowledge & Documents | Register supplier evidence for RAG | Upload, validate, chunk, index, inspect, and retrieve documents |
@@ -139,29 +140,20 @@ run_local_api.ps1                Local API launcher with JWT configuration
 ### Start the API
 
 The launcher uses the ignored project-root `.env`, creates a valid local JWT
-signing key if needed, and starts the API on port `8001`.
+signing key and a persistent Fernet provider-encryption key if needed, then
+starts the API on port `8001`. Use the launcher so authentication and the
+Research Copilot settings use the same process configuration.
 
 ```powershell
 Set-Location D:\SupplyShieldAI
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 .\run_local_api.ps1
 ```
 
-API URLs:
-
-- API: `http://127.0.0.1:8001`
-- Swagger: `http://127.0.0.1:8001/docs`
-- OpenAPI JSON: `http://127.0.0.1:8001/openapi.json`
-- Health: `http://127.0.0.1:8001/api/health`
-
-Do not use port `8000` for the maintained local setup; the Angular client is
-configured for `http://127.0.0.1:8001/api`.
-
-### Start the frontend
-
-In a second PowerShell window:
+In a second terminal:
 
 ```powershell
-Set-Location D:\SupplyShieldAI\frontend
+cd frontend
 npm install
 npm start
 ```
@@ -191,18 +183,59 @@ Available roles:
 Never commit `.env`, passwords, JWT keys, access tokens, or a real user
 database. For a hosted demo, provision a new secret and new demo account.
 
+## Research Copilot and model configuration
+
+Research Copilot is an optional, evidence-grounded assistant at
+`/research-copilot`. It is not the authority for risk severity, recovery
+feasibility, routing, or approvals. Those remain deterministic backend
+workflows and role-authorized human decisions.
+
+The request flow is:
+
+```text
+Angular chat
+  → authenticated /api/research/chat
+  → saved provider configuration (or one-request key)
+  → indexed-document retrieval and/or GDELT public metadata
+  → selected model
+  → answer with [I#] internal and [P#] public source references
+```
+
+Supported providers and model rules are:
+
+| Provider | Credential source | Model behavior | Current boundary |
+| --- | --- | --- | --- |
+| Workspace | Backend `OPENROUTER_API_KEY` | `OPENROUTER_MODEL`, default `openai/gpt-4o-mini` | Shared workspace configuration; never sent to Angular |
+| OpenRouter | Saved encrypted user key or one-request key | User-supplied model, otherwise the workspace default | External provider; usage limits/charges apply |
+| OpenAI | Saved encrypted user key or one-request key | Defaults to `gpt-4o-mini` unless overridden | External provider; usage limits/charges apply |
+| Anthropic | Saved encrypted user key or one-request key | Model is required | External provider; usage limits/charges apply |
+
+Use **Settings → API Configuration** to save a provider. Saved personal
+credentials are encrypted in the backend authentication database and are never
+returned to the browser; the encryption key is
+`PLATFORM_CONFIG_ENCRYPTION_KEY` and must remain stable for the deployment.
+The chat page never writes a personal key to browser storage. A key entered
+directly in the chat is sent for that request only.
+
+Uploaded-document evidence is limited to documents that are `INDEXED` and
+retrievable. Public research uses the GDELT DOC API for article metadata; it
+does not claim to have fetched or read the full article. If no evidence is
+available, the assistant must say so. Research Copilot currently calls the
+selected external provider; it does not silently fall back to Ollama or make
+autonomous business/logistics changes. See the dedicated
+[Research Copilot feature record](docs/features/RESEARCH-COPILOT.md) and the
+[API guide](docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md) for request
+examples and failure behavior.
+
 ## Demonstration sequence
 
 Use this order when presenting or manually testing the application:
 
 1. Sign in and open the Executive Dashboard to establish the current data
    summary.
-2. In Global Intelligence, refresh the pipeline summary. For a current public
-   signal, click **Sync live export** first; otherwise use the reproducible
-   local snapshot. Then run the stages in order: **Classify → Assess relevance
-   → Fetch content → Analyze context → Extract incidents**. The live sync is
-   bounded to one GDELT 2.0 export slot and records its URL, timestamp,
-   checksum, and ingestion result.
+2. In Global Intelligence, refresh the pipeline summary. If the local GDELT
+   database has no events, run the stages in order: **Ingest → Classify →
+   Assess relevance → Fetch content → Analyze context → Extract incidents**.
 3. Inspect an extracted incident. Review its source article, evidence, and
    the link into Risk Management.
 4. In Risk Management, run the incident-to-operations assessment and inspect
@@ -214,11 +247,16 @@ Use this order when presenting or manually testing the application:
 6. Upload and index supplier-policy documents in Knowledge & Documents, then
    evaluate the recovery scenario. Inspect source document, chunk, field,
    value, constraint, and missing-confirmation details.
-7. Open the proposal in Agentic Control Centre. Confirm the upstream incident
-   and assessment identifiers, evidence trace, recommendations, and
-   `WAITING_FOR_APPROVAL` status.
-8. Approve or reject only with a reason. The current action records the human
-   decision; it does not execute an order, shipment, or supplier action.
+7. Open the proposal in Agentic Control Centre. Confirm the combined decision
+   case shows the GDELT incident evidence, operational assessment, indexed
+   supplier-document coverage, recommendations, and `WAITING_FOR_APPROVAL`.
+   If the local database has no extracted incidents or assessments, the case
+   must say `UNLINKED`; that is an honest data state, not a successful
+   combined demo.
+8. Approve or reject only with a reason. Approval is accepted only for a
+   `READY_FOR_HUMAN_REVIEW` combined case; rejection remains available for an
+   authorized reviewer. The action records the human decision and does not
+   execute an order, shipment, or supplier action.
 
 For GDELT article fetching, external websites may be unavailable or return
 unusable content. The correct result is a persisted failure/quality state,
@@ -226,9 +264,9 @@ not an artificial success. Use small fetch/analyze limits during a demo.
 
 ## API workflow
 
-The backend currently exposes 65 documented application routes. The complete
-route table, request parameters, examples, auth roles, persistence behavior,
-and cross-module boundaries are maintained in the
+The backend exposes the documented application routes registered in
+`backend/app/main.py`. The complete route table, request parameters, examples,
+auth roles, persistence behavior, and cross-module boundaries are maintained in the
 [API Reference and Workflow Guide](docs/production/API-REFERENCE-AND-WORKFLOW-GUIDE.md).
 Use `/docs` as the executable OpenAPI contract.
 
@@ -243,13 +281,15 @@ The most important route groups are:
   deterministic recovery evaluation, and evidence.
 - `/api/agentic/*` — trace creation, run inspection, and role-authorized human
   approval/rejection.
+- `/api/research/chat` — evidence-grounded Research Copilot using indexed
+  documents and optional GDELT public metadata.
+- `/api/ai/provider-config*` — authenticated provider/model configuration,
+  encrypted credential storage, and connection testing.
 - `/api/health/*` — liveness and readiness checks.
 
 The GDELT processing order is explicit and each stage is separately exposed:
 
 ```text
-GET live source status
-POST sync live GDELT export (optional)
 GET pipeline summary
 POST ingest
 POST classify
@@ -269,16 +309,16 @@ instead of leaving it unexplained.
 
 - `data/interim/operational-sample.json` is local synthetic/demo data and is
   intentionally labelled `LOCAL_SAMPLE` and `STALE` where appropriate.
-- The current GDELT database is a stored local snapshot. The operator can
-  create a fresh snapshot with the live GDELT 2.0 sync; the app does not run a
-  background crawler and does not execute article URLs during ingestion.
+- The checked-in GDELT database is a stored local snapshot. A bounded,
+  operator-triggered live sync can refresh a local snapshot, but it is not a
+  background live feed.
 - `data/external/gdelt/gdelt_intelligence.db` is managed with Git LFS; do not
   treat a local database mutation as a source-code change.
 - Only indexed supplier documents count as current RAG evidence.
 - Similarity/retrieval is not feasibility. Deterministic recovery constraints
   decide outcomes.
 - Supplier-dependent conditions require explicit confirmation and human review.
-- A live operations/ERP source, approved scoring/routing policy, and a
+- External live-source adapters, approved scoring/routing policy, and a
   five/ten-day business decision layer remain planned work.
 
 ## Verification
@@ -299,10 +339,11 @@ npm test -- --watch=false
 npm run build
 ```
 
-The latest recorded verification is 505 backend tests passed, 4 frontend tests
-passed, and the Angular production build passed with component-style budget
-warnings. Dependency warnings and style-budget warnings should be recorded,
-not silently ignored.
+The latest recorded verification is tracked in the project handover and
+requirements register. The co-pilot-specific unit tests must pass alongside
+the full backend suite, the 4 frontend tests, and the Angular production
+build. Dependency warnings and style-budget warnings should be recorded, not
+silently ignored.
 
 ## Documentation and maintenance contract
 

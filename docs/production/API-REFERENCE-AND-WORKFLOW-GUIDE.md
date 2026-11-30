@@ -2,7 +2,7 @@
 
 **Last reviewed:** 2026-11-29
 **API version:** application version `1.0.0`  
-**Scope:** 65 application routes currently registered in `backend/app/main.py`.
+**Scope:** 66 application routes currently registered in `backend/app/main.py`.
 
 This guide describes the current FastAPI implementation. It is intended for
 frontend developers, API consumers, testers, and teammates maintaining the
@@ -26,12 +26,13 @@ The Angular client uses `http://127.0.0.1:8001/api` in
 
 ### Start or restart the API with authentication configured
 
-The project now has a root `.env` file, ignored by Git, with a newly generated
-local signing key. The repository settings load that file by absolute project
-root path, independent of the API process's working directory. The startup
-script reads the persisted value, overrides any stale value inherited from a
-different shell, and starts the backend. If the key is absent or too short, it
-creates and persists a new random key before starting.
+The project has a root `.env` file, ignored by Git, with a local JWT signing
+key and a persistent Fernet key for encrypted AI provider credentials. The
+repository settings load backend configuration by absolute project path, and
+the startup script overrides stale values inherited from another shell. If
+either key is absent or invalid, it creates and persists a new random value
+before starting. The script also accepts `-InitializeOnly` when the keys need
+to be created without starting Uvicorn.
 
 Stop the existing API with **Ctrl+C** in its terminal, open PowerShell, and
 run:
@@ -147,6 +148,7 @@ flowchart TD
   I --> J[Chunk and index]
   J --> K[Search source evidence]
   K --> L[Deterministic recovery evaluation]
+  H --> L
   L --> M[Agentic trace and recommendation]
   M --> N[Human approval or rejection]
   B --> O[Dashboard summaries]
@@ -162,12 +164,13 @@ There are two related evidence paths and one controlled handoff today:
 2. **Supplier document to recovery decision:** supplier documents are uploaded,
    chunked and indexed; recovery evaluation reads indexed supplier evidence
    against a structured scenario and deterministic policy rules.
-3. **Risk context handoff:** a persisted incident-risk assessment can now be
-   carried into Recovery Planning and Agentic Control Centre. It supplies the
-   incident, matched asset, matching rule, explanation, and evidence count; it
+3. **Joined decision case:** a persisted incident-risk assessment can now be
+   carried into Recovery Planning and resolved by Agentic Control Centre. The
+   Agentic service loads the GDELT incident and the operational assessment by
+   ID, then adds the indexed supplier-policy evaluation to the same trace. It
    does not fill recovery quantities, dates, routes, feasibility, or a severity
-   score. The shared governed decision case and approved business scoring
-   policy remain open.
+   score. Missing or inconsistent upstream records are visible and approval is
+   blocked until the combined case is ready for human review.
 
 The Agentic API stores a trace around the recovery evaluator, prepares
 recommendations, and pauses for human approval. It does not execute supplier,
@@ -311,6 +314,29 @@ Filter values are applied to stored assessment fields. Use values returned by
 the API for `entity_type`, `risk_severity`, and `assessment_status`; this route
 does not currently publish a fixed enumeration for them.
 
+### Research Copilot and AI provider configuration
+
+| Method and path | Access | Parameters | Purpose and example request |
+| --- | --- | --- | --- |
+| `GET /api/ai/provider-config` | Bearer | None | Read the authenticated user's provider/model and masked-key state. The credential itself is never returned. `GET /api/ai/provider-config` |
+| `PUT /api/ai/provider-config` | Bearer | JSON `provider` (`workspace`, `openrouter`, `openai`, or `anthropic`), required `model`, optional `api_key` | Save the provider/model. A personal key is encrypted with the persistent `PLATFORM_CONFIG_ENCRYPTION_KEY`; workspace configuration uses the backend OpenRouter environment. `PUT /api/ai/provider-config` with `{"provider":"openrouter","model":"openai/gpt-4o-mini","api_key":"<private-key>"}` |
+| `POST /api/ai/provider-config/test` | Bearer | Same provider/model/key body as the save route | Test provider access without saving the configuration. `POST /api/ai/provider-config/test` with the Section 5 body |
+| `POST /api/research/chat` | Bearer | JSON `message` (2–8000), optional `history` (max 20), booleans `use_uploaded_data` and `use_public_research`, `provider`, optional `model`, optional `api_key` | Retrieve up to six indexed document chunks and/or bounded GDELT public metadata, then ask the selected model for an evidence-grounded answer. `POST /api/research/chat` with the Section 5 body |
+
+`workspace` resolves to the saved user's workspace setting or the process
+environment `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (default
+`openai/gpt-4o-mini`). `openrouter`, `openai`, and `anthropic` use a saved
+encrypted user key or an explicitly supplied one-request key. Personal keys
+are never returned to the frontend. A missing/invalid provider-encryption key
+returns `503`; an upstream provider/network/model failure also returns `503`.
+
+Research responses contain `answer`, `model`, `sources`, and
+`research_status`. Uploaded-document sources are internal `[I#]` evidence and
+public GDELT metadata sources are `[P#]` evidence. GDELT results do not prove
+that the full article was read. Research Copilot is explanatory only: it does
+not write risk/recovery/operations records or bypass deterministic business
+rules and human approval.
+
 ### Recovery planning and Agentic review
 
 | Method and path | Access | Parameters | Purpose and example request |
@@ -318,10 +344,10 @@ does not currently publish a fixed enumeration for them.
 | `GET /api/recovery/strategies` | Bearer | None | List the existing recovery strategies. `GET /api/recovery/strategies` |
 | `POST /api/recovery/simulate` | Bearer | JSON `scenario_id`; currently only `SCN-004` | Run the existing synthetic demo simulator. It is separate from evidence-backed recovery evaluation. `POST /api/recovery/simulate` with `{"scenario_id":"SCN-004"}` |
 | `POST /api/recovery/evaluate` | Bearer | JSON `RecoveryScenario` (Section 5) | Evaluate indexed supplier evidence with deterministic constraints; returns separate standard and expedited outcomes, evidence coverage and references. `POST /api/recovery/evaluate` with the Section 5 scenario body. |
-| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted incident/assessment/correlation IDs, matched entity name/rule/strength/explanation/evidence count, assessment status, exposure level, and risk severity | Persist an Agentic run, trace evidence analysis/evaluation/recommendation preparation, and wait for human approval. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
+| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted incident/assessment/correlation IDs, matched entity name/rule/strength/explanation/evidence count, assessment status, exposure level, and risk severity | Resolve the persisted GDELT incident and operational assessment, combine them with indexed supplier-policy evidence, persist the Agentic trace, and wait for human review. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
 | `GET /api/agentic/runs` | Bearer | None | List stored run traces. `GET /api/agentic/runs` |
 | `GET /api/agentic/runs/{run_id}` | Bearer | Path `run_id` | Read one trace and evaluation. `GET /api/agentic/runs/<run-id>` |
-| `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. Approval completes the trace; rejection cancels it. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
+| `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. `APPROVE` is accepted only when the returned `decision_case.status` is `READY_FOR_HUMAN_REVIEW`; `REJECT` remains available for an authorized reviewer. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
 
 ## 5. JSON request examples
 
@@ -398,7 +424,7 @@ ambiguous evidence remains visible in the outcome.
     "correlation_strength": "MODERATE",
     "correlation_explanation": "The incident commodity matches an operational product linked to a supplier in the incident country.",
     "correlation_evidence_count": 3,
-    "assessment_status": "REVIEW_REQUIRED",
+    "assessment_status": "EVIDENCE_COLLECTED",
     "exposure_level": "UNASSESSED",
     "risk_severity": "UNASSESSED"
   }
@@ -407,10 +433,15 @@ ambiguous evidence remains visible in the outcome.
 
 The response contains a generated `run_id`. Use it with `GET
 /api/agentic/runs/{run_id}` to inspect the saved trace and later with the
-approval route. A run can only be decided while its status is
-`WAITING_FOR_APPROVAL`. `decision_context` is optional and should contain only
-IDs/status values already returned by the incident-risk workflow; it does not
-fill in recovery quantity, dates, feasibility, or route values.
+approval route. The response also includes `decision_case`, with the linked
+source systems, incident snapshot, operational assessment snapshot, supplier
+document counts, and review reasons/actions. A run can only be decided while
+its status is `WAITING_FOR_APPROVAL`; approval additionally requires the
+combined case to be `READY_FOR_HUMAN_REVIEW`. `decision_context` is optional
+for compatibility, but a production approval flow should provide only
+IDs/status values already returned by the incident-risk workflow. It does not
+fill in recovery quantity, dates, feasibility, or route values. In particular,
+`UNASSESSED` is preserved when no approved exposure/severity policy exists.
 
 ### Run an incident-to-operations correlation pass
 
@@ -439,6 +470,26 @@ contains chunk ID, document ID, filename, optional page number, source text,
 distance and similarity; preserve the source identifiers when displaying or
 using retrieved evidence.
 
+### Ask Research Copilot using the workspace configuration
+
+```json
+{
+  "message": "Compare the supplier policy evidence with current public signals for industrial steel.",
+  "history": [],
+  "use_uploaded_data": true,
+  "use_public_research": true,
+  "provider": "workspace",
+  "model": null,
+  "api_key": null
+}
+```
+
+The answer should include citations such as `[I1]` for an indexed supplier
+document and `[P1]` for public GDELT metadata. If either source cannot be
+retrieved, the response includes a `research_status` value such as
+`no_indexed_matches`, `no_results`, or `unavailable`; it must not imply that
+the missing source was searched successfully.
+
 ## 6. Data and side-effect boundaries
 
 | API area | Primary store/source | What a write/action does | What it does not do |
@@ -450,6 +501,7 @@ using retrieved evidence.
 | Incident risk | GDELT incidents plus operational model and GDELT SQLite persistence | Saves incident/entity correlation assessment records. | Does not yet provide a validated probabilistic risk/exposure model. |
 | Recovery | Indexed supplier evidence and deterministic recovery policy | Compares scenario constraints with explicit supplier evidence. | Similarity does not decide feasibility; missing facts are not inferred. |
 | Agentic | Dedicated local AgentRun SQLite repository | Persists the workflow trace and human decision. | Does not execute external supplier, purchasing, stock, dispatch, or routing actions. |
+| Research Copilot | Indexed document repository, GDELT DOC metadata, selected model provider | Produces a cited explanation/research response with source status. | Does not decide risk/recovery, write business records, or execute external actions. |
 
 ## 7. Route-to-UI mapping
 
@@ -465,6 +517,7 @@ using retrieved evidence.
 | Recovery Planning | `/api/recovery/strategies`, `/api/recovery/evaluate`, plus `/api/operations/*` context |
 | Operational Supply Chain | `/api/operations/*` |
 | Agentic Control Centre | `/api/agentic/runs*`, backed by `/api/recovery/evaluate` |
+| Research Copilot | `/api/research/chat`, with `/api/ai/provider-config*` for saved provider settings |
 
 The route-to-UI table describes current API relationships. Global Intelligence
 now has visible controls for the live sync and each processing action; extraction

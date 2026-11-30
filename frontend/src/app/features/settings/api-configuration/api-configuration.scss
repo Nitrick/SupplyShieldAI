@@ -1,0 +1,249 @@
+
+.configuration-page {
+  display: grid;
+  gap: 22px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-heading h1 {
+  margin: 7px 0;
+  color: var(--text-primary);
+  font-size: 28px;
+}
+
+.page-heading p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.eyebrow {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.configuration-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, .8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.configuration-panel,
+.information-panel {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-heading h2,
+.information-panel h2 {
+  margin: 7px 0 0;
+  color: var(--text-primary);
+  font-size: 17px;
+}
+
+.configuration-badge {
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+
+.field-group {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.field-group label {
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.field-group input,
+.field-group select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.field-group input:focus,
+.field-group select:focus {
+  border-color: var(--primary);
+}
+
+.field-group small {
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.workspace-note,
+.security-note {
+  padding: 14px;
+  border-radius: 9px;
+  background: var(--surface-secondary);
+}
+
+.workspace-note strong,
+.security-note strong {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.workspace-note p,
+.security-note p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.configuration-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.configuration-actions button {
+  min-height: 39px;
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.secondary-button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+}
+
+.primary-button {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: white;
+}
+
+.configuration-actions button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.message {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.success-message,
+.connection-message {
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+}
+
+.error-message {
+  border: 1px solid #efb8b8;
+  background: #fff1f1;
+  color: #a52828;
+}
+
+.information-panel h2 {
+  margin-bottom: 24px;
+}
+
+.information-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 11px;
+  margin-bottom: 21px;
+}
+
+.information-number {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.information-item strong {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.information-item p {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.loading-state {
+  padding: 30px 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+@media (max-width: 850px) {
+  .configuration-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 550px) {
+  .configuration-panel,
+  .information-panel {
+    padding: 16px;
+  }
+
+  .panel-heading {
+    align-items: flex-start;
+  }
+
+  .configuration-actions {
+    flex-direction: column;
+  }
+
+  .configuration-actions button {
+    width: 100%;
+  }
+}
