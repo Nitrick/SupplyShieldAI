@@ -537,12 +537,14 @@ Current API:
 - `GET /api/agentic/runs/{run_id}` — inspect one trace.
 - `POST /api/agentic/runs/{run_id}/approval` — record approval/rejection.
 
-Next controlled increments, not yet implemented:
+Next controlled increments after the combined decision-case slice:
 
-1. Complete the shared governed decision case that joins incident impact,
-   asset correlation, supplier evidence, recovery options, and decision dates.
+1. Run the populated manual flow and verify that the Agentic drawer shows the
+   GDELT incident, operational assessment, and supplier-policy evidence in one
+   persisted trace.
 2. Add explicit human-review task records and assignment metadata.
-3. Add approved exposure/severity/routing and five/ten-day recovery rules.
+3. Add approved exposure/severity/routing and five/ten-day recovery rules;
+   current `UNASSESSED` values must remain visible until those rules exist.
 4. Add optional local explanation generation only after deterministic results
    exist; broader monitoring/task/tool capabilities remain later work.
 
@@ -583,10 +585,11 @@ Next controlled increments, not yet implemented:
   deterministic standard/expedited outcome cards with constraints,
   confirmations, and missing information.
 - **Agentic Control Centre:** proposal preparation, trace history, evidence
-  coverage, persisted incident/asset context, recommendations,
-  approval/rejection with a human comment, and no external action. It repeats
-  the deterministic recovery evaluation to save a governed trace; the shared
-  decision case, post-approval consequences, and LLM assistance are not yet
+  coverage, persisted GDELT incident and operational assessment context,
+  combined decision-case status, recommendations, approval/rejection with a
+  human comment, and no external action. It repeats the deterministic recovery
+  evaluation and blocks approval when the joined case is not ready; approved
+  scoring, post-approval consequences, and LLM assistance are not yet
   implemented.
 - **Operational Supply Chain:** read-only operational model view for suppliers,
   inventory, shipments, source validation, freshness, dataset hash, and open
@@ -944,10 +947,10 @@ The teammate AI must:
 | Article fetch and content quality | IMPLEMENTED | Fetch source content, inspect fetch status/quality, and block low-quality content from extraction | External sites can fail; retry/failure UX needs manual acceptance |
 | Context and incident effect | IMPLEMENTED | Analyze context, extract incidents, and inspect the impact outcome, confidence, categories, reason codes, excerpts, and limitations in the incident drawer | Broader corroboration and richer provider-independent impact sources remain future work |
 | Incident-to-supplier/product/location/shipment link | IMPLEMENTED — manual verification pending | Risk detail shows exact match type, strength, rule version, matched attributes, explanation, and operational evidence | Approved exposure/severity scoring is not yet defined; a match is not proof of damage |
-| Risk → Recovery scenario | IMPLEMENTED as context bridge | Carry incident, assessment, matched asset, explanation, and evidence count into Recovery Planning while entering quantity, destination, and required-by days explicitly | Complete shared decision-case model and route/date recovery recommendation remain open |
+| Risk → Recovery scenario | IMPLEMENTED as context bridge | Carry incident, assessment, matched asset, explanation, and evidence count into Recovery Planning while entering quantity, destination, and required-by days explicitly | Approved route/date recovery recommendation remains open |
 | Knowledge & Documents RAG | IMPLEMENTED | Upload → validate → chunk → inspect → index → reconcile/status → retrieve supplier-policy evidence | Live supplier document feed, richer document review, and user manual acceptance remain |
 | Recovery evaluation | IMPLEMENTED | Compare standard/expedited options against indexed supplier facts and show missing/ambiguous evidence | Full risk-aware routing, date-window, and five/ten-day decision outputs remain |
-| Agentic Control Centre | IMPLEMENTED as governed wrapper | Persist trace, evidence, recommendations, upstream risk context, and stop at role-authorized human approval | Shared risk/recovery decision case, human decision consequences, and post-approval plan remain |
+| Agentic Control Centre | IMPLEMENTED as governed joined case | Persist trace, GDELT incident, operational assessment, supplier evidence, recommendations, and stop at role-authorized human approval; block approval when the case is not ready | Approved scoring, human decision consequences, and post-approval plan remain |
 | Human approval | IMPLEMENTED as a gate | ADMIN/DOMAIN_EXPERT approve or reject with a required comment | Approval records a decision only; it deliberately executes no external action |
 
 ### Exact current manual test sequence
@@ -972,11 +975,12 @@ The teammate AI must:
    enter the recovery scenario explicitly and evaluate it.
 7. Upload/chunk/index a supplier policy document, inspect its reconciliation,
    run the recovery evaluation, and open Agentic Control Centre. Confirm the
-   trace contains the upstream context and supplier evidence, then verify the
-   run stops at `WAITING_FOR_APPROVAL`.
-8. Decide only as ADMIN or DOMAIN_EXPERT with a reason. Confirm the result is a
-   persisted approval/rejection record and no external order, dispatch,
-   supplier, or routing action occurs.
+   trace contains the GDELT incident, operational assessment, supplier
+   evidence coverage, and combined decision-case status. The local empty
+   database must report `UNLINKED` rather than pretending the case is complete.
+8. Decide only as ADMIN or DOMAIN_EXPERT with a reason. Confirm that approval
+   is accepted only for `READY_FOR_HUMAN_REVIEW`; rejection remains available
+   for an authorized reviewer, and neither result executes an external action.
 
 ### Verification record
 
@@ -1053,10 +1057,11 @@ provider boundary are manually accepted.
 ### Verification after the merge repair
 
 - Backend baseline before the co-pilot tests: `505 passed`.
-- Current backend suite after the co-pilot route/provider tests: `511 passed`.
+- Current backend suite after the co-pilot route/provider and combined-case
+  tests: `515 passed`.
 - Frontend unit tests: `4 passed`.
-- Angular production build: passed; existing component-style budget warnings
-  remain warnings only.
+- Angular production build: passed without component-style budget warnings
+  after the Agentic evidence surface was included in the 14kB/16kB budget.
 - The GDELT LFS database was hydrated from the already-present local LFS
   object and passed SQLite integrity checks. The managed shell could not run
   the Git LFS filter-process, so the database is recorded as a working-tree
@@ -1078,7 +1083,7 @@ The operational TypeScript model now declares the route, transport, date,
 transit, schedule-variance, and route-coverage fields expected by the restored
 template. The Agentic trace drawer is 1120px wide on desktop so evidence
 coverage and supplier decisions remain usable. The Angular component-style
-budget was raised to 13kB warning / 15kB error to accommodate the approved
+budget is 14kB warning / 16kB error to accommodate the approved
 dark design without deleting its surfaces.
 
 The recovery simulator's legacy `pipelines` import is lazy. This prevents a
@@ -1098,9 +1103,9 @@ raw operation JSON, and live-source provenance as unrelated page fragments.
 After an action completes, the page shows a compact latest-operation status and
 opens a closable wide drawer. The drawer explains what the stage did, presents
 useful scalar counters first, and keeps the raw response behind a technical
-disclosure. When the Intelligence route opens with a persisted live snapshot,
-that same drawer presents the snapshot and ingestion outcome so the source
-window is understandable before downstream work begins.
+disclosure. A persisted live snapshot remains available from the status bar or
+after a pipeline action; it does not open automatically on every Intelligence
+route load.
 
 Agentic supplier results remain backed by the same deterministic evidence and
 JSON contract, but each supplier and each standard/expedited delivery mode is
@@ -1108,7 +1113,28 @@ now collapsed by default. Reviewers expand only the result they need, with
 source references and required follow-up still available inside the same dark
 design system.
 
-Verification after this refinement: Angular production build passed without
-component-style budget warnings. Manual acceptance must run one pipeline
-action, close and reopen the result drawer, and expand every supplier/mode on a
-populated Agentic trace.
+Verification after this refinement: Angular production build passed, 515
+backend tests and 4 frontend tests passed. Manual acceptance must run one
+pipeline action, close and reopen the result drawer, and expand every
+supplier/mode plus the combined source panels on a populated Agentic trace.
+
+### Combined GDELT, operations, and supplier decision case — 29 November 2026
+
+The previous wrapper-only boundary is now extended by
+`backend/app/services/agentic_decision_case_service.py`. When a request carries
+persisted incident/assessment context, the service:
+
+1. loads the incident from the GDELT SQLite register;
+2. loads the incident-to-operations assessment and validates the IDs match;
+3. enriches the Agentic trace with incident evidence, operational evidence,
+   correlation, exposure, and persisted severity;
+4. runs the deterministic supplier-policy evaluator and adds document/supplier
+   coverage; and
+5. exposes `decision_case` to the UI and approval API.
+
+The Agentic service does not fetch GDELT again, invent a risk score, or infer a
+route. If the local database has no extracted incidents/assessments, a direct
+run is `UNLINKED`; this is why the current demo may show zero Risk Management
+records even though the GDELT event/article tables are populated. A reviewer
+may reject an unready proposal, but `APPROVE` is rejected until the combined
+case is `READY_FOR_HUMAN_REVIEW`.

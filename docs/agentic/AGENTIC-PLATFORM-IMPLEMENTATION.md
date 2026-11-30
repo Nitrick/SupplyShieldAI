@@ -1,10 +1,12 @@
 # Agentic AI Platform — Initial Implementation
 
-Status: VERIFIED (initial recovery-preparation plus governed risk-context scope)
+Status: VERIFIED (combined persisted decision-case handoff; populated-case manual verification pending)
 
-Product boundary: this verified slice is a governed wrapper around the
-deterministic recovery evaluator. It does not yet constitute a multi-agent
-reasoning system or an end-to-end incident-to-recovery business workflow.
+Product boundary: this verified slice is a governed decision-case wrapper
+around the deterministic recovery evaluator. It now joins a persisted GDELT
+incident, its persisted operational assessment, and indexed supplier evidence
+when the request is opened from Risk Management. It is still not a
+multi-agent reasoning system and it does not execute external actions.
 
 ## Objective and benefit
 
@@ -16,7 +18,13 @@ without introducing autonomous supplier commitments.
 ## Requirements
 
 - Reuse the existing `RecoveryEvaluationService` as the only feasibility
-  authority.
+  authority and never treat GDELT relevance as recovery feasibility.
+- Resolve the persisted `incident_id`, `assessment_id`, and correlation IDs
+  before the run is saved; retain the resolved incident and assessment
+  snapshots in the trace for an auditable combined case.
+- Keep a missing or inconsistent upstream case visible as `UNLINKED`,
+  `REVIEW_REQUIRED`, or `BLOCKED`; never silently fall back to a supplier-only
+  approval path when the production decision-case service is enabled.
 - Persist run status, ordered steps, evidence references, recommendations,
   and approval decisions.
 - Keep facts and deterministic evaluation separate from recommendations.
@@ -29,9 +37,10 @@ without introducing autonomous supplier commitments.
 
 ## Scope and exclusions
 
-In scope: recovery-preparation orchestration, SQLite-backed run traces,
-read/list/approval APIs, deterministic recommendation preparation, the
-approval-gated Angular control surface, and tests.
+In scope: persisted GDELT-to-operations context resolution, recovery-
+preparation orchestration, SQLite-backed run traces, read/list/approval APIs,
+deterministic recommendation preparation, the approval-gated Angular control
+surface, and tests.
 
 Out of scope: autonomous actions, LLM-based feasibility decisions, replacing
 Human Review, new external data connectors, and broader agent capabilities
@@ -40,21 +49,23 @@ such as monitoring, task assignment, and external tool execution.
 ## Architecture
 
 ```text
-AgentRunRequest
+AgentRunRequest (scenario + persisted decision context)
        |
-       v
-AgenticWorkflowService
+       +--> AgenticDecisionCaseService
+       |       +--> GDELT incident repository
+       |       +--> operational assessment repository
+       |       +--> joined decision-case status/evidence
        |
        +--> EvidenceService / RecoveryEvaluationService
-       |          |
-       |          +--> deterministic outcome + source references
+       |       +--> indexed supplier-policy evidence
+       |       +--> deterministic outcome + source references
        |
-       +--> recommendation preparation (no external action)
+       +--> recommendations (no external action)
        |
        +--> WAITING_FOR_APPROVAL
                   |
-                  +--> human APPROVE => COMPLETED
-                  +--> human REJECT  => CANCELLED
+                  +--> APPROVE only when the combined case is ready
+                  +--> human REJECT => CANCELLED
 ```
 
 ## What the user gets today
@@ -66,17 +77,24 @@ AgenticWorkflowService
   recommendations, and a human approval or rejection comment.
 - The free-text goal is retained as trace context. It is not interpreted by an
   LLM, and the current implementation does not use multiple agents.
-- The run can now receive persisted Risk Management context from the handoff:
+- The run resolves persisted Risk Management context from the handoff:
   incident, assessment, correlation, matched entity, matching rule, explanation,
-  and evidence count. It does not calculate a new exposure/severity score,
-  choose transport routes, or execute supplier/purchasing/logistics actions.
+  and evidence count. The trace now displays the GDELT incident evidence and
+  operational assessment alongside the supplier-policy evidence coverage and
+  supplier/mode decisions.
+- Approval is blocked when the combined case is unlinked, inconsistent, or
+  missing supplier evidence. Risk severity remains the persisted value (often
+  `UNASSESSED` because no approved scoring policy exists); the service does not
+  invent a score, choose transport routes, or execute supplier/purchasing/
+  logistics actions.
 
 This boundary explains the current connection: Risk Management correlates
-external incidents with operational records and passes that evidence context;
-RAG still supports the supplier-policy recovery evaluation and remains the
-feasibility authority. A shared decision-case model and approved scoring,
-mitigation, and routing rules are still required before Agentic can recommend
-an end-to-end business action.
+external incidents with operational records, and the Agentic decision-case
+service resolves those persisted records together with the RAG evaluation.
+GDELT is not fetched or re-extracted inside Agentic; it must first pass the
+Global Intelligence pipeline and be persisted as an incident. Approved
+exposure/severity, mitigation, route/date, and post-approval action rules are
+still required before the product can recommend an end-to-end business action.
 
 ## Implementation log
 
@@ -88,6 +106,7 @@ an end-to-end business action.
 | 2026-11-26 | Added Angular Agentic Control Centre with run preparation, trace history, evidence coverage, recommendations, and approval/rejection controls. | `frontend/src/app/features/agentic-control-centre/`, `frontend/src/app/core/services/agentic.ts`, route/sidebar integration | Gives operators a usable review surface while preserving the backend approval boundary and no-action guarantee. | Angular production build and frontend tests passed. |
 | 2026-11-28 | Clarified the current role of Agentic and accepted scenario handoff from Recovery Planning using router state. | Agentic and Recovery Planning Angular pages; workflow roadmap | The operator sees that Agentic adds a persisted trace and human decision around the deterministic recovery evaluation, and understands that risk assessment, LLM reasoning, and external actions are not part of this implementation. Scenario values are not added to the URL. | Angular production build passed with existing component-style warnings; manual route/handoff review pending. |
 | 2026-11-29 | Added persisted incident-risk context to the Agentic request and trace. | `backend/app/schemas/agentic.py`, `frontend/src/app/core/models/agentic.models.ts`, Risk/Recovery/Agentic pages | The reviewer can see which incident-to-asset match led into the recovery scenario without allowing the trace to invent severity, feasibility, or an external action. | 505 backend tests; 4 frontend tests; Angular production build passed; populated manual handoff pending. |
+| 2026-11-29 | Joined persisted GDELT incident, operational assessment, and supplier RAG evidence into an explicit decision case; blocked approval until the case is ready. | `backend/app/services/agentic_decision_case_service.py`, Agentic schemas/workflow/dependencies, Agentic and Risk UI | The Agentic trace now shows exactly which external incident, operational match, supplier documents, and supplier evaluations support the proposal. A direct/unlinked run is visible but cannot be approved by the production workflow. | 4 focused decision-case tests; 511 existing backend tests; 4 frontend tests; Angular production build passed. |
 
 ## Acceptance criteria
 
@@ -101,17 +120,16 @@ an end-to-end business action.
 
 ## Next controlled increments
 
-1. Complete the operational model's manual validation and the live/free-data
-   stage before expanding the workflow beyond the current read-only risk
-   context.
-2. Define and verify the business-decision layer that connects an incident,
-   operational impact, supplier evidence, and recovery scenario.
-3. Add read-only risk-monitoring inputs while preserving source provenance.
-4. Add explicit human-review task records and assignment metadata.
-5. Add optional explanation generation only after deterministic results exist.
-6. Add broader Agentic capabilities only after the initial trace and approval
-   workflow is used and evaluated: read-only monitoring, review-task records,
-   and optional explanation generation.
+1. Run the populated manual flow: extract an incident, run Risk Management,
+   carry the assessment through Recovery Planning, index supplier evidence,
+   and confirm the Agentic drawer shows all three source groups.
+2. Approve the exposure/severity and route/date business rules; the current
+   system deliberately surfaces `UNASSESSED` instead of inventing a score.
+3. Add explicit human-review task records and assignment metadata.
+4. Add optional explanation generation only after deterministic results exist.
+5. Add broader Agentic capabilities only after the joined trace and approval
+   workflow is used and evaluated: read-only monitoring, review tasks, and
+   optional explanation generation.
 
 ## Change log
 
@@ -133,3 +151,16 @@ an end-to-end business action.
 - The Agentic run remains a deterministic recovery trace and human approval
   gate. No LLM, multi-agent execution, severity score, route selection, or
   external action was introduced.
+
+### 2026-11-29 — Combined decision case implemented
+
+- Added `AgenticDecisionCaseService` to resolve the persisted GDELT incident
+  and incident-to-operations assessment from the request context.
+- Added incident and risk snapshots plus a combined readiness summary to the
+  Agentic response. The RAG evaluator then adds indexed-document coverage and
+  supplier evaluation counts to the same case.
+- Added an approval guard: `APPROVE` is rejected unless the combined case is
+  `READY_FOR_HUMAN_REVIEW`; `REJECT` remains available to authorized reviewers.
+- The current local database has zero persisted incidents and assessments, so
+  direct runs are intentionally shown as `UNLINKED` until the GDELT extraction
+  and Risk Management stages produce a validated case.

@@ -49,16 +49,20 @@ GDELT event/article
   → Recovery Planning receives persisted risk context while the user enters
     explicit recovery scenario values
   → supplier-document RAG and deterministic recovery evaluation
-  → Agentic trace with evidence and upstream identifiers
-  → human approval or rejection record
+  → Agentic combined decision case: persisted GDELT incident + operational
+    assessment + supplier-policy evidence
+  → human approval or rejection record (approval is blocked if the case is
+    unlinked, inconsistent, or missing required evidence)
 ```
 
 The connection is intentionally controlled. Risk Management currently stores
 correlation/evidence and leaves exposure and severity as `UNASSESSED` until an
-approved scoring policy exists. Recovery Planning does not infer quantities,
-dates, routes, or feasibility from an incident. A shared governed decision
-case, approved business impact/routing policy, live-source adapters, and
-post-approval action plan are the next product-closure areas.
+approved scoring policy exists. Agentic resolves the persisted incident and
+assessment by ID and displays them alongside the RAG evidence; it does not
+re-fetch GDELT or invent a score. Recovery Planning does not infer quantities,
+dates, routes, or feasibility from an incident. Approved business
+impact/routing policy, live operational adapters, and a post-approval action
+plan remain the next product-closure areas.
 
 ## What the screens mean
 
@@ -243,11 +247,16 @@ Use this order when presenting or manually testing the application:
 6. Upload and index supplier-policy documents in Knowledge & Documents, then
    evaluate the recovery scenario. Inspect source document, chunk, field,
    value, constraint, and missing-confirmation details.
-7. Open the proposal in Agentic Control Centre. Confirm the upstream incident
-   and assessment identifiers, evidence trace, recommendations, and
-   `WAITING_FOR_APPROVAL` status.
-8. Approve or reject only with a reason. The current action records the human
-   decision; it does not execute an order, shipment, or supplier action.
+7. Open the proposal in Agentic Control Centre. Confirm the combined decision
+   case shows the GDELT incident evidence, operational assessment, indexed
+   supplier-document coverage, recommendations, and `WAITING_FOR_APPROVAL`.
+   If the local database has no extracted incidents or assessments, the case
+   must say `UNLINKED`; that is an honest data state, not a successful
+   combined demo.
+8. Approve or reject only with a reason. Approval is accepted only for a
+   `READY_FOR_HUMAN_REVIEW` combined case; rejection remains available for an
+   authorized reviewer. The action records the human decision and does not
+   execute an order, shipment, or supplier action.
 
 For GDELT article fetching, external websites may be unavailable or return
 unusable content. The correct result is a persisted failure/quality state,

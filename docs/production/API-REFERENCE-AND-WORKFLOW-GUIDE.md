@@ -148,6 +148,7 @@ flowchart TD
   I --> J[Chunk and index]
   J --> K[Search source evidence]
   K --> L[Deterministic recovery evaluation]
+  H --> L
   L --> M[Agentic trace and recommendation]
   M --> N[Human approval or rejection]
   B --> O[Dashboard summaries]
@@ -163,12 +164,13 @@ There are two related evidence paths and one controlled handoff today:
 2. **Supplier document to recovery decision:** supplier documents are uploaded,
    chunked and indexed; recovery evaluation reads indexed supplier evidence
    against a structured scenario and deterministic policy rules.
-3. **Risk context handoff:** a persisted incident-risk assessment can now be
-   carried into Recovery Planning and Agentic Control Centre. It supplies the
-   incident, matched asset, matching rule, explanation, and evidence count; it
+3. **Joined decision case:** a persisted incident-risk assessment can now be
+   carried into Recovery Planning and resolved by Agentic Control Centre. The
+   Agentic service loads the GDELT incident and the operational assessment by
+   ID, then adds the indexed supplier-policy evaluation to the same trace. It
    does not fill recovery quantities, dates, routes, feasibility, or a severity
-   score. The shared governed decision case and approved business scoring
-   policy remain open.
+   score. Missing or inconsistent upstream records are visible and approval is
+   blocked until the combined case is ready for human review.
 
 The Agentic API stores a trace around the recovery evaluator, prepares
 recommendations, and pauses for human approval. It does not execute supplier,
@@ -342,10 +344,10 @@ rules and human approval.
 | `GET /api/recovery/strategies` | Bearer | None | List the existing recovery strategies. `GET /api/recovery/strategies` |
 | `POST /api/recovery/simulate` | Bearer | JSON `scenario_id`; currently only `SCN-004` | Run the existing synthetic demo simulator. It is separate from evidence-backed recovery evaluation. `POST /api/recovery/simulate` with `{"scenario_id":"SCN-004"}` |
 | `POST /api/recovery/evaluate` | Bearer | JSON `RecoveryScenario` (Section 5) | Evaluate indexed supplier evidence with deterministic constraints; returns separate standard and expedited outcomes, evidence coverage and references. `POST /api/recovery/evaluate` with the Section 5 scenario body. |
-| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted incident/assessment/correlation IDs, matched entity name/rule/strength/explanation/evidence count, assessment status, exposure level, and risk severity | Persist an Agentic run, trace evidence analysis/evaluation/recommendation preparation, and wait for human approval. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
+| `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted incident/assessment/correlation IDs, matched entity name/rule/strength/explanation/evidence count, assessment status, exposure level, and risk severity | Resolve the persisted GDELT incident and operational assessment, combine them with indexed supplier-policy evidence, persist the Agentic trace, and wait for human review. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
 | `GET /api/agentic/runs` | Bearer | None | List stored run traces. `GET /api/agentic/runs` |
 | `GET /api/agentic/runs/{run_id}` | Bearer | Path `run_id` | Read one trace and evaluation. `GET /api/agentic/runs/<run-id>` |
-| `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. Approval completes the trace; rejection cancels it. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
+| `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. `APPROVE` is accepted only when the returned `decision_case.status` is `READY_FOR_HUMAN_REVIEW`; `REJECT` remains available for an authorized reviewer. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
 
 ## 5. JSON request examples
 
@@ -422,7 +424,7 @@ ambiguous evidence remains visible in the outcome.
     "correlation_strength": "MODERATE",
     "correlation_explanation": "The incident commodity matches an operational product linked to a supplier in the incident country.",
     "correlation_evidence_count": 3,
-    "assessment_status": "REVIEW_REQUIRED",
+    "assessment_status": "EVIDENCE_COLLECTED",
     "exposure_level": "UNASSESSED",
     "risk_severity": "UNASSESSED"
   }
@@ -431,10 +433,15 @@ ambiguous evidence remains visible in the outcome.
 
 The response contains a generated `run_id`. Use it with `GET
 /api/agentic/runs/{run_id}` to inspect the saved trace and later with the
-approval route. A run can only be decided while its status is
-`WAITING_FOR_APPROVAL`. `decision_context` is optional and should contain only
-IDs/status values already returned by the incident-risk workflow; it does not
-fill in recovery quantity, dates, feasibility, or route values.
+approval route. The response also includes `decision_case`, with the linked
+source systems, incident snapshot, operational assessment snapshot, supplier
+document counts, and review reasons/actions. A run can only be decided while
+its status is `WAITING_FOR_APPROVAL`; approval additionally requires the
+combined case to be `READY_FOR_HUMAN_REVIEW`. `decision_context` is optional
+for compatibility, but a production approval flow should provide only
+IDs/status values already returned by the incident-risk workflow. It does not
+fill in recovery quantity, dates, feasibility, or route values. In particular,
+`UNASSESSED` is preserved when no approved exposure/severity policy exists.
 
 ### Run an incident-to-operations correlation pass
 

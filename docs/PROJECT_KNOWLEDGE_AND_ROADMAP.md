@@ -1068,9 +1068,9 @@ when repeatable evidence exists.
     presentation with a consistent operation status bar and a closable wide
     result drawer. The drawer explains the completed stage, surfaces useful
     counters, and keeps technical JSON behind an explicit disclosure.
--   The latest persisted live GDELT snapshot is opened in that same drawer on
-    the first Intelligence load, while the status bar remains available for
-    reopening it without re-running the pipeline.
+-   The latest persisted live GDELT snapshot remains available from that same
+    drawer via the status bar or after a pipeline action; it is not opened
+    automatically on every Intelligence load.
 -   Supplier and delivery-mode decisions in Agentic Control Centre now use
     closed-by-default disclosure panels. This preserves the existing evidence
     and JSON data while making review intentional and keeping the trace layout
@@ -1090,12 +1090,14 @@ when repeatable evidence exists.
     correlations/evidence but does not assign exposure or severity scores.
 -   Confirmed Agentic Control Centre repeats the deterministic recovery
     evaluation, saves trace/recommendations, and waits for a human decision;
-    it does not currently use risk assessments or multiple LLM agents.
+    at this dated review it did not yet use risk assessments or multiple LLM
+    agents.
 -   Added incident list/detail binding and an explicit Recovery Planning
     scenario handoff to Agentic Control Centre.
 -   Step 2 remains pending manual user acceptance. The GDELT processing
-    controls and cross-track context handoff are now being implemented as a
-    vertical slice; the governed shared business-decision case remains open.
+    controls and cross-track context handoff were being implemented as a
+    vertical slice; the persisted joined decision case is now recorded in the
+    29 November follow-up entry.
 
 ### 2026-11-28 --- Connected workflow vertical slice
 
@@ -1115,10 +1117,11 @@ when repeatable evidence exists.
 -   Added operational shipment route, transport mode, planned/actual dates,
     transit days, schedule variance, and route-coverage status to make a
     recovery recommendation explainable.
--   Remaining gaps are tracked rather than hidden: a shared governed
-    decision-case model, approved exposure/severity/routing rules, live
-    source adapters, and post-approval action-plan execution are not yet
-    claimed complete.
+-   Remaining gaps are tracked rather than hidden: approved
+    exposure/severity/routing rules, live source adapters, and post-approval
+    action-plan execution are not yet claimed complete. The persisted
+    incident + operational assessment + supplier-evidence decision case is
+    covered by the 29 November implementation entry.
 
 ### 2026-11-28 --- GitHub README and teammate entry point refreshed
 
@@ -1239,6 +1242,26 @@ See `docs/features/RESEARCH-COPILOT.md` for the feature contract and
 Automated verification after the merge repair is `511` backend tests, `4`
 frontend tests, and a successful Angular production build; provider/network
 and populated-browser checks remain manual.
+
+### 2026-11-29 --- Combined GDELT, operations, and supplier decision case
+
+-   Added `AgenticDecisionCaseService` to resolve the persisted GDELT incident
+    and incident-to-operations assessment referenced by an Agentic request.
+-   The Agentic response now carries the resolved incident evidence,
+    operational assessment/correlation evidence, supplier-document coverage,
+    supplier count, review reasons, and required actions in `decision_case`.
+-   Approval is now guarded at the backend: an authorized reviewer may reject
+    a waiting run, but `APPROVE` is accepted only when the combined case is
+    `READY_FOR_HUMAN_REVIEW`. A direct run without upstream context is shown as
+    `UNLINKED` instead of being presented as a combined decision.
+-   The current local database has populated GDELT event/article tables but
+    zero persisted extracted incidents and zero operational assessments. The
+    zero Risk Management cards therefore reflect the current extraction/risk
+    state, not a missing UI binding; the populated manual path must first
+    produce a validated incident and assessment.
+-   Verification for this slice: `515` backend tests, `4` frontend tests, and
+    Angular production build passed. The full three-source browser walkthrough
+    remains a manual acceptance gate.
 
 **Source-of-truth note:** This document captures the project facts and
 verification evidence available as of 29 November 2026. It is a living

@@ -31,8 +31,9 @@ SUPPLIER POLICY / RECOVERY TRACK
 Knowledge & Documents: upload → chunk → index → inspect
   → Supplier Intelligence: check source registration/index consistency
   → Recovery Planning: compare supplier policy evidence with a scenario
-  → Agentic Control Centre: repeat that deterministic evaluation, save a trace,
-     and record a human approval/rejection
+  → Agentic Control Centre: join the persisted GDELT incident and operational
+     assessment with supplier evidence, repeat the deterministic evaluation,
+     save a trace, and record a governed human approval/rejection
 
 OPERATIONAL FOUNDATION
 Operational Supply Chain: local sample entities, inventory, orders, shipments,
@@ -49,11 +50,12 @@ and creates a local auditable snapshot rather than a background crawler.
 Content Quality is a separate workbench for persisted article-text quality;
 it does not classify event relevance or assess operational risk.
 
-The intended Step 4 product flow is to connect a validated incident to
-operational impact, evidence-backed mitigation and recovery options, and a
-governed review record. The rules and mappings for that connection are not yet
-approved or implemented, so the UI must not imply that this end-to-end decision
-flow already exists.
+The Step 4 product flow now has a persisted joined-case handoff: the Agentic
+trace resolves the same incident and operational assessment that the user
+opened in Risk Management, then adds the indexed supplier-policy evaluation.
+This is a source/evidence connection, not a risk score or an autonomous
+action. Approved exposure/severity, mitigation, route/date, and post-approval
+rules are still required before the UI can imply an end-to-end business action.
 
 ## Implemented in this improvement pass
 
@@ -64,20 +66,20 @@ flow already exists.
 | Knowledge & Documents | Added live register state and lifecycle-oriented status copy. | Operators can see whether the knowledge base is empty, pending indexing, or retrieval-ready before inspecting records. |
 | Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Content Quality | Added persisted-assessment state and review attention state. | Quality is clearly positioned as extraction integrity, separate from relevance and risk. |
-| Risk Management | Added assessment-register state and execution state. | Operators can distinguish no saved assessments, a running assessment, review-required records, and an API outage. |
+| Risk Management | Added assessment-register state, execution state, and the count of persisted GDELT incidents available for assessment. | Operators can distinguish no saved incidents, no saved assessments, a running assessment, review-required records, and an API outage. |
 | Supplier Intelligence | Added evidence-readiness state. | Recovery readiness is tied to indexed, consistent sources rather than document count alone. |
 | Recovery Planning | Added scenario/evaluation state. | The user sees whether the scenario is ready, being evaluated, blocked, or has evidence-coverage warnings. |
-| Agentic Control Centre | Added governance state and refresh timestamp. | Pending human review is treated as the primary action, while guardrails remain visible. |
-| Cross-page handoff | Added a Recovery Planning → Agentic scenario handoff, and an incident register → Risk Management link. | Scenario values carry forward and the operator can open the next actual stage without pretending it is already a unified case. |
+| Agentic Control Centre | Added governance state, refresh timestamp, and a combined decision-case panel with GDELT, operational, and supplier-evidence status. | Pending human review is treated as the primary action; missing upstream evidence or supplier coverage is visible and approval is blocked. |
+| Cross-page handoff | Added a Recovery Planning → Agentic scenario handoff, an incident register → Risk Management link, and backend resolution of persisted incident/assessment IDs inside the Agentic run. | Scenario values carry forward without inference, and the trace can show the same external incident, operational match, and supplier-policy evidence as one review case. |
 
 ## Flow corrections in progress
 
 | Area | Current boundary | User-facing correction |
 | --- | --- | --- |
 | Global Intelligence incidents | Incident list/detail and GDELT stage controls are now bound; the incident drawer also shows content-quality/impact validation. | Manually verify the live populated flow and article-source failure states. |
-| Risk Management | Correlates extracted incidents to operational entities and stores rule/evidence/status. Exposure/severity scoring is explicitly deferred; RAG is not part of this service. | Show exact match rule, matched attributes, and limitation before handoff. |
+| Risk Management | Correlates extracted incidents to operational entities and stores rule/evidence/status. Exposure/severity scoring is explicitly deferred; RAG is not part of this service. | Show exact match rule, matched attributes, and limitation before handoff; the persisted assessment is now resolved by Agentic when linked. |
 | Recovery Planning | Deterministically compares indexed supplier document facts with an operator-entered scenario and can display carried incident-risk context. | Complete the shared decision case and approved route/date business rules. |
-| Agentic Control Centre | Reuses the Recovery Planning evaluator, carries upstream context, stores the run trace/recommendations, and pauses for a human decision. | Complete business consequences after approval without exposing autonomous actions. |
+| Agentic Control Centre | Resolves the persisted GDELT incident and risk assessment, combines them with the Recovery Planning evaluator, stores the joined trace/recommendations, and pauses for a human decision. | Approve a business-impact/scoring policy and define post-approval consequences without exposing autonomous actions. |
 
 ## Live-data contract
 

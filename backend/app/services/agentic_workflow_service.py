@@ -5,6 +5,7 @@ from app.schemas.agentic import (
     AgentApproval,
     AgentApprovalDecision,
     AgentApprovalRequest,
+    AgentDecisionCase,
     AgentRunRequest,
     AgentRunResponse,
     AgentRunStatus,
@@ -15,6 +16,10 @@ from app.schemas.recovery_evidence import RecoveryOutcome
 from app.services.recovery.evaluation_service import (
     RecoveryEvaluationService,
 )
+from app.services.agentic_decision_case_service import (
+    AgenticDecisionCaseService,
+    ResolvedAgentContext,
+)
 
 
 class AgenticWorkflowService:
@@ -24,9 +29,11 @@ class AgenticWorkflowService:
         self,
         evaluation_service: RecoveryEvaluationService,
         repository: AgentRunRepository,
+        decision_case_service: AgenticDecisionCaseService | None = None,
     ):
         self.evaluation_service = evaluation_service
         self.repository = repository
+        self.decision_case_service = decision_case_service
 
     @staticmethod
     def _now():
@@ -54,8 +61,23 @@ class AgenticWorkflowService:
         return references
 
     @staticmethod
-    def _recommendations(evaluation) -> list[str]:
+    def _recommendations(
+        evaluation,
+        decision_case: AgentDecisionCase | None = None,
+    ) -> list[str]:
         recommendations = []
+
+        if decision_case is not None:
+            if decision_case.status == "BLOCKED":
+                recommendations.append(
+                    "Do not approve this proposal until the combined evidence "
+                    "case is unblocked."
+                )
+            elif decision_case.status != "READY_FOR_HUMAN_REVIEW":
+                recommendations.append(
+                    "Keep the proposal in human review until the linked GDELT "
+                    "incident and operational assessment are confirmed."
+                )
 
         for result in evaluation.results:
             for mode in (result.standard, result.expedited):
@@ -110,9 +132,17 @@ class AgenticWorkflowService:
         self.repository.save(run)
 
     def start_run(self, request: AgentRunRequest) -> AgentRunResponse:
+        resolution: ResolvedAgentContext | None = None
+        if self.decision_case_service is not None:
+            resolution = self.decision_case_service.resolve(
+                request.decision_context
+            )
+
         run = AgentRunResponse(
             goal=request.goal.strip(),
             scenario=request.scenario,
+            decision_context=resolution.context if resolution else request.decision_context,
+            decision_case=resolution.decision_case if resolution else None,
             status=AgentRunStatus.RUNNING,
             approval_required=True,
         )
@@ -123,7 +153,13 @@ class AgenticWorkflowService:
                 run,
                 AgentStepKind.EVIDENCE_ANALYSIS,
                 AgentRunStatus.RUNNING,
-                "Inspecting current indexed supplier evidence.",
+                (
+                    "Inspecting the linked GDELT incident, operational "
+                    "assessment, and current indexed supplier evidence."
+                    if resolution and resolution.decision_case.intelligence_linked
+                    else "Inspecting current indexed supplier evidence; no "
+                    "validated GDELT/risk case is linked."
+                ),
             )
 
             evaluation = self.evaluation_service.evaluate(
@@ -141,7 +177,15 @@ class AgenticWorkflowService:
             )
 
             run.recovery_evaluation = evaluation
-            run.recommendations = self._recommendations(evaluation)
+            if resolution and self.decision_case_service is not None:
+                run.decision_case = self.decision_case_service.merge_evaluation(
+                    resolution,
+                    evaluation,
+                )
+            run.recommendations = self._recommendations(
+                evaluation,
+                run.decision_case,
+            )
             run.status = AgentRunStatus.WAITING_FOR_APPROVAL
             run.updated_at = self._now()
             self.repository.save(run)
@@ -190,6 +234,16 @@ class AgenticWorkflowService:
         if run.status != AgentRunStatus.WAITING_FOR_APPROVAL:
             raise ValueError(
                 "Only agent runs waiting for approval can be decided."
+            )
+
+        if (
+            request.decision == AgentApprovalDecision.APPROVE
+            and run.decision_case is not None
+            and run.decision_case.status != "READY_FOR_HUMAN_REVIEW"
+        ):
+            raise ValueError(
+                "Approval is blocked until the combined decision case is "
+                "READY_FOR_HUMAN_REVIEW."
             )
 
         run.approval = AgentApproval(

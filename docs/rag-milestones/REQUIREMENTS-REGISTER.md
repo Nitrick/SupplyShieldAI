@@ -66,6 +66,7 @@ additional failure-policy decision.
 | AG-002 | Agent runs must persist ordered steps, source references, recommendations, and approval decisions. | VERIFIED | SQLite trace repository; Agentic tests |
 | AG-003 | Agentic runs must stop at human approval and never execute autonomous supplier/recovery actions. | VERIFIED | `WAITING_FOR_APPROVAL` contract and reject/approve tests |
 | AG-004 | Frontend agent controls must be built only after the API contract is stable. | VERIFIED | Agentic Control Centre; Angular build and tests |
+| AG-005 | A production Agentic run must join persisted GDELT incident context, the incident-to-operations assessment, and indexed supplier-policy evidence; approval must be blocked when the combined case is not ready. | IN VERIFICATION | `AgenticDecisionCaseService`, combined trace panel, approval guard, and focused decision-case tests; populated browser flow pending |
 
 ## Frontend integration requirements
 
@@ -87,9 +88,9 @@ additional failure-policy decision.
 | --- | --- | --- | --- |
 | FLOW-001 | Explain the current boundary between incident-to-operations correlation, supplier-policy RAG recovery evaluation, and the Agentic audit/approval wrapper. | IN VERIFICATION | Updated risk, recovery, and Agentic UI copy; manual user review pending |
 | FLOW-002 | Expose the existing GDELT ingest, classification, relevance, article-fetch/context-analysis, and incident-extraction stages in Global Intelligence with progress and results. | IN VERIFICATION | Pipeline workbench actions, stage counts, notices, and last-operation results implemented; populated/empty-state review pending |
-| FLOW-003 | Connect a validated incident and its operational impact to supplier evidence, recovery options, and a governed review case using approved rules. | IN PROGRESS | Incident context now hands off through Risk Management, Recovery Planning, and Agentic Control Centre; shared governed case and approved mappings remain open |
+| FLOW-003 | Connect a validated incident and its operational impact to supplier evidence, recovery options, and a governed review case using approved rules. | IN VERIFICATION | Agentic now resolves persisted GDELT incident + operational assessment and merges supplier RAG coverage into `decision_case`; approved scoring/routing mappings remain open |
 | FLOW-004 | Make the GDELT event -> article -> relevance/context -> incident path visible and attributable to its source record, status, and latest operation. | IN VERIFICATION | Global Intelligence pipeline workbench and typed GDELT service actions; frontend build and manual review pending |
-| FLOW-005 | Carry validated incident/risk context into recovery and Agentic review without inventing recovery quantities, dates, or feasibility values. | IN VERIFICATION | Router-state handoff plus persisted Agentic `decision_context`; end-to-end manual trace pending |
+| FLOW-005 | Carry validated incident/risk context into recovery and Agentic review without inventing recovery quantities, dates, or feasibility values. | IN VERIFICATION | Router-state handoff plus backend resolution/persistence of Agentic `decision_context`; end-to-end populated manual trace pending |
 | FLOW-006 | Show RAG evidence coverage and supplier decision reasoning at document, chunk, field, value, and missing-confirmation level. | IN VERIFICATION | Agentic evidence coverage and supplier-decision detail UI; focused workflow verification pending |
 | FLOW-007 | Show operational route, transport mode, planned/actual dates, transit time, schedule variance, and route-data gaps for shipment decisions. | IN VERIFICATION | Operational API enrichment, typed frontend model, and shipment table; sample-data acceptance pending |
 | FLOW-008 | Map every workflow API to a user-visible purpose or explicitly document it as an internal orchestration boundary. | IN PROGRESS | GDELT pipeline methods and API guide expanded; remaining route-to-screen audit is open |
@@ -113,7 +114,7 @@ not mistaken for complete production authorization.
 | DATA-001 | Define a validated operational supply-chain model for suppliers, products/materials, locations, inventory, orders, shipments, and freshness metadata. | IN VERIFICATION | [Step 2 operational model record](../production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md); 6 focused tests and 505-test regression |
 | LIVE-001 | Ingest approved open/free external sources through repeatable adapters with provenance, freshness, validation, and failure state. | IN VERIFICATION | Bounded GDELT 2.0 live-export adapter, 61-column normalization, manifest checksum, provenance table, failure state, API/UI controls, and live-ingestion tests |
 | LIVE-002 | Keep live-source ingestion bounded and auditable: no background crawler, no article execution during event ingest, safe archive limits, and provider attribution. | VERIFIED | `GdeltLiveIngestionService`; safety/provenance tests; GDELT manifest and export metadata stored per run |
-| DEC-001 | Produce explainable business outputs for exposure, impact, mitigation, routing, and five/ten-day recovery scenarios from authoritative data. | IN PROGRESS — correlation bridge only | Incident impact validation and incident-to-asset evidence are visible; approved exposure/severity/routing policy and complete decision case remain open |
+| DEC-001 | Produce explainable business outputs for exposure, impact, mitigation, routing, and five/ten-day recovery scenarios from authoritative data. | IN PROGRESS — joined evidence case | Incident impact validation, incident-to-asset evidence, supplier-policy constraints, and combined Agentic trace are visible; approved exposure/severity/routing policy and post-approval plan remain open |
 | AI-001 | Add advanced local AI assistance only after deterministic operational and decision layers are verified; AI must not replace business-rule authority. | DEFERRED | LangChain/LangGraph intentionally paused by user |
 | AI-002 | Provide an authenticated, evidence-grounded Research Copilot that can cite indexed supplier documents and optional GDELT public metadata while keeping provider credentials protected and deterministic decisions authoritative. | IMPLEMENTED — provider/manual verification pending | `docs/features/RESEARCH-COPILOT.md`; `/api/research/chat`; encrypted provider configuration routes; focused unit coverage |
 | DEMO-001 | Prepare a reproducible IIT Roorkee demonstration on Streamlit using the existing business/API logic, no new paid service, clear sample/historical data labels, and the appropriate login boundary. | IN VERIFICATION | [Demo deployment assessment](../production/DEMO-DEPLOYMENT-OPTIONS.md); Streamlit target confirmed; UI/API integration and data hosting pending |
@@ -139,9 +140,26 @@ not mistaken for complete production authorization.
 - Verification: 505 backend tests, 4 frontend tests, and Angular production
   build passed. Existing Intelligence and Agentic style-budget warnings remain.
 - Still open: live operational/ERP data, approved exposure/severity/routing
-  policy, shared governed decision-case model, complete recovery route/date
-  recommendations, post-approval action plan, and manual populated-flow
-  acceptance.
+  policy, complete recovery route/date recommendations, post-approval action
+  plan, and manual populated-flow acceptance. The persisted combined
+  decision-case handoff is recorded in the follow-up entry below.
+
+### 2026-11-29 — Combined GDELT, operations, and supplier decision case
+
+- Added an Agentic decision-case resolver that loads the persisted incident and
+  operational assessment referenced by the Risk Management handoff.
+- Added the resolved incident/assessment snapshots and supplier RAG coverage
+  to the Agentic trace so a reviewer can inspect the three source groups in
+  one drawer.
+- Added an approval guard: an authorized reviewer may reject a waiting run,
+  but approval is accepted only when the combined case is
+  `READY_FOR_HUMAN_REVIEW`.
+- Added focused tests for resolution, persistence, and the approval boundary.
+- Verified: 515 backend tests, 4 frontend tests, and Angular production build;
+  populated three-source manual verification remains open. The current local
+  database still has zero persisted extracted incidents and assessments, so a
+  direct Agentic run correctly reports `UNLINKED` until upstream stages create
+  a case.
 
 ### 2026-11-26 — Documentation traceability added
 

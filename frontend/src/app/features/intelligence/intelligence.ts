@@ -55,7 +55,6 @@ export class Intelligence implements OnInit, OnDestroy {
   private readonly pipelineOverlayOwner = 'intelligence-pipeline-result';
   private listRequestSequence = 0;
   private detailRequestSequence = 0;
-  private initialPipelineRevealDone = false;
 
   protected readonly activeTab = signal<IntelligenceTab>('events');
   protected readonly loading = signal(false);
@@ -194,12 +193,6 @@ export class Intelligence implements OnInit, OnDestroy {
         this.pipelineSummary.set(result);
         this.liveStatus.set(result.live ?? null);
         this.pipelineLoading.set(false);
-        if (!this.initialPipelineRevealDone) {
-          this.initialPipelineRevealDone = true;
-          if (result.live?.latest_run) {
-            this.openLiveSnapshot();
-          }
-        }
       },
       error: () => {
         this.pipelineSummary.set(null);

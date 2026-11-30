@@ -19,12 +19,14 @@ import {
   RunIncidentRiskAssessmentRequest,
   RunIncidentRiskAssessmentResponse
 } from '../../core/models/incident-risk-assessment.models';
+import { IncidentSummary } from '../../core/models/intelligence.models';
 
 import {
   IncidentRiskAssessmentService
 } from '../../core/services/incident-risk-assessments';
 
 import { IncidentRiskService } from '../../core/services/incident-risks';
+import { IntelligenceService } from '../../core/services/intelligence';
 import { OverlayStateService } from '../../core/services/overlay-state';
 import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 
@@ -38,6 +40,7 @@ import { OperatorBrief } from '../../shared/operator-brief/operator-brief';
 export class RiskManagement implements OnInit, OnDestroy {
   private readonly service = inject(IncidentRiskAssessmentService);
   private readonly summaryService = inject(IncidentRiskService);
+  private readonly intelligenceService = inject(IntelligenceService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly overlayState = inject(OverlayStateService);
@@ -63,6 +66,7 @@ export class RiskManagement implements OnInit, OnDestroy {
   protected readonly incidentFilter = signal<string | null>(null);
 
   protected readonly totalReturned = signal(0);
+  protected readonly gdeltIncidentSummary = signal<IncidentSummary | null>(null);
 
   protected readonly reviewRequiredCount = computed(
     () => this.assessments().filter(
@@ -102,12 +106,17 @@ export class RiskManagement implements OnInit, OnDestroy {
     }
 
     if (this.totalReturned() === 0) {
+      const incidentCount = this.gdeltIncidentSummary()?.total_incidents ?? 0;
       return {
         state: 'ready' as const,
-        label: 'No saved assessments',
-        detail: 'The register is available, but no persisted assessment records match the current filter.',
-        nextAction: 'Run an assessment',
-        hint: 'Check that incidents have been extracted in Global Intelligence, then run correlation against the operational model.'
+        label: incidentCount ? 'Ready for assessment' : 'No GDELT incidents',
+        detail: incidentCount
+          ? `${incidentCount.toLocaleString('en-IN')} validated GDELT incident${incidentCount === 1 ? '' : 's'} await operational correlation.`
+          : 'Global Intelligence has not persisted a validated incident, so there is nothing for Risk Management to correlate yet.',
+        nextAction: incidentCount ? 'Run an assessment' : 'Extract incidents in Global Intelligence',
+        hint: incidentCount
+          ? 'Run the assessment, inspect the operational evidence, then carry the linked case into Recovery Planning and Agentic Control Centre.'
+          : 'A classified event or relevant article is not automatically a risk record; it must pass content/context and incident-impact gates first.'
       };
     }
 
@@ -144,6 +153,14 @@ export class RiskManagement implements OnInit, OnDestroy {
       this.incidentFilter.set(state.incidentId.trim());
     }
     this.loadAssessments();
+    this.loadGdeltIncidentSummary();
+  }
+
+  private loadGdeltIncidentSummary(): void {
+    this.intelligenceService.getIncidentSummary().subscribe({
+      next: summary => this.gdeltIncidentSummary.set(summary),
+      error: () => this.gdeltIncidentSummary.set(null)
+    });
   }
 
   protected loadAssessments(): void {
