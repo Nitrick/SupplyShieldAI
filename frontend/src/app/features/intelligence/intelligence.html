@@ -15,166 +15,14 @@
 
   <app-operator-brief
     eyebrow="INTELLIGENCE STREAM STATUS"
-    purpose="Review stored external signals, then inspect extracted incident evidence."
+    purpose="Move from external signal collection to evidence-backed investigation."
     [state]="operatorState().state"
     [stateLabel]="operatorState().label"
     [stateDetail]="operatorState().detail"
     [nextAction]="operatorState().nextAction"
     [nextActionHint]="operatorState().hint"
-    sourceLabel="GDELT 2.0 live source + local audit snapshot"
     [updatedAt]="lastUpdated()">
   </app-operator-brief>
-
-  <section class="pipeline-workbench" aria-label="GDELT processing pipeline">
-    <div class="pipeline-workbench__heading">
-      <div>
-        <span class="section-eyebrow">PIPELINE CONTROL</span>
-        <h2>Move evidence from event to incident</h2>
-        <p>{{ pipelineSourceLabel() }}</p>
-      </div>
-      <button class="clear-button" type="button"
-        [disabled]="pipelineLoading() || pipelineAction() !== null"
-        (click)="loadPipelineSummary()">
-        {{ pipelineLoading() ? 'Refreshing…' : 'Refresh pipeline' }}
-      </button>
-    </div>
-
-    <div class="pipeline-stage-grid">
-      <article>
-        <span>Events loaded</span>
-        <strong>{{ pipelineCount('database', 'total_events').toLocaleString('en-IN') }}</strong>
-        <small>Raw GDELT records available for classification.</small>
-      </article>
-      <article>
-        <span>Events classified</span>
-        <strong>{{ pipelineCount('classification', 'total_classified_events').toLocaleString('en-IN') }}</strong>
-        <small>Potential signal, needs review, or irrelevant.</small>
-      </article>
-      <article>
-        <span>Articles assessed</span>
-        <strong>{{ pipelineCount('relevance', 'total_assessed_articles').toLocaleString('en-IN') }}</strong>
-        <small>Article-level screening based on event evidence.</small>
-      </article>
-      <article>
-        <span>Content analyzed</span>
-        <strong>{{ pipelineCount('context', 'total_assessed').toLocaleString('en-IN') }}</strong>
-        <small>Fetched article text evaluated for context.</small>
-      </article>
-      <article>
-        <span>Incidents extracted</span>
-        <strong>{{ pipelineCount('incidents', 'total_incidents').toLocaleString('en-IN') }}</strong>
-        <small>Persisted incidents ready for Risk Management.</small>
-      </article>
-    </div>
-
-    <div class="pipeline-action-grid">
-      <article class="pipeline-action-card pipeline-action-card--live">
-        <div>
-          <strong>0. Sync the live open-source feed</strong>
-          <span>Download one current GDELT 2.0 fifteen-minute export, verify it, and persist the snapshot before any downstream rule runs.</span>
-        </div>
-        <button class="filter-button" type="button"
-          [disabled]="pipelineAction() !== null"
-          (click)="runPipelineAction('live')">
-          {{ pipelineAction() === 'live' ? 'Syncing…' : 'Sync live export' }}
-        </button>
-      </article>
-
-      <article class="pipeline-action-card">
-        <div><strong>1. Load the stored snapshot</strong><span>Use the configured local CSV when reproducing a known demo run or working offline.</span></div>
-        <button class="filter-button" type="button"
-          [disabled]="pipelineAction() !== null"
-          (click)="runPipelineAction('ingest')">
-          {{ pipelineAction() === 'ingest' ? 'Loading…' : 'Ingest dataset' }}
-        </button>
-      </article>
-
-      <article class="pipeline-action-card">
-        <div><strong>2. Classify and assess</strong><span>Apply deterministic event rules, then create article relevance assessments.</span></div>
-        <div class="pipeline-action-card__buttons">
-          <button class="filter-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('classify')">
-            {{ pipelineAction() === 'classify' ? 'Classifying…' : 'Classify events' }}
-          </button>
-          <button class="filter-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('assess')">
-            {{ pipelineAction() === 'assess' ? 'Assessing…' : 'Assess relevance' }}
-          </button>
-        </div>
-      </article>
-
-      <article class="pipeline-action-card">
-        <div><strong>3. Fetch and analyze content</strong><span>Retrieve article text, then inspect context using the current quality and context rules.</span></div>
-        <div class="pipeline-inline-controls">
-          <label>Limit<input type="number" min="1" max="100" [value]="fetchLimit()" (input)="fetchLimit.set(+$any($event.target).value)"></label>
-          <label class="checkbox-control"><input type="checkbox" [checked]="retryFailedFetches()" (change)="retryFailedFetches.set($any($event.target).checked)"> Retry failed</label>
-          <button class="filter-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('fetch')">
-            {{ pipelineAction() === 'fetch' ? 'Fetching…' : 'Fetch content' }}
-          </button>
-          <button class="filter-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('analyze')">
-            {{ pipelineAction() === 'analyze' ? 'Analyzing…' : 'Analyze context' }}
-          </button>
-        </div>
-        <label class="pipeline-limit">Analysis limit<input type="number" min="1" max="500" [value]="analysisLimit()" (input)="analysisLimit.set(+$any($event.target).value)"></label>
-      </article>
-
-      <article class="pipeline-action-card">
-        <div><strong>4. Extract incidents</strong><span>Convert eligible, analyzed article context into persisted incident records for Risk Management.</span></div>
-        <div class="pipeline-inline-controls">
-          <label>Batch limit<input type="number" min="1" max="100" [value]="extractionLimit()" (input)="extractionLimit.set(+$any($event.target).value)"></label>
-          <button class="filter-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('extract-batch')">
-            {{ pipelineAction() === 'extract-batch' ? 'Extracting…' : 'Extract incident batch' }}
-          </button>
-        </div>
-        <div class="pipeline-targeted-controls">
-          <label>Targeted article IDs<input type="text" placeholder="e.g. 42, 43" [value]="targetedArticleIds()" (input)="targetedArticleIds.set($any($event.target).value)"></label>
-          <button class="clear-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('analyze-targeted')">
-            Analyze selected
-          </button>
-          <label>Extract one article ID<input type="number" min="1" [value]="extractionArticleId()" (input)="extractionArticleId.set($any($event.target).value)"></label>
-          <button class="clear-button" type="button"
-            [disabled]="pipelineAction() !== null"
-            (click)="runPipelineAction('extract')">
-            Extract one
-          </button>
-        </div>
-      </article>
-    </div>
-
-    @if (pipelineError()) {
-      <div class="pipeline-message error-state" role="alert">{{ pipelineError() }}</div>
-    }
-    @if (pipelineResult()) {
-      <div class="pipeline-operation-bar" role="status">
-        <div class="pipeline-operation-copy">
-          <span class="section-eyebrow">LATEST OPERATION</span>
-          <strong>{{ pipelineDrawerTitle() }}</strong>
-          <span>{{ pipelineOperationSummary() }}</span>
-        </div>
-        <button class="clear-button" type="button" (click)="openPipelineResult()">View operation details</button>
-      </div>
-    }
-    @if (!pipelineResult() && liveStatus()?.latest_run) {
-      <div class="pipeline-operation-bar pipeline-operation-bar--snapshot" role="status">
-        <div class="pipeline-operation-copy">
-          <span class="section-eyebrow">AUDITABLE SOURCE SNAPSHOT</span>
-          <strong>Live GDELT snapshot available</strong>
-          <span>{{ liveStatus()?.latest_run?.export_timestamp || 'Export slot unavailable' }} · {{ liveStatus()?.latest_run?.status || 'Status unavailable' }}</span>
-        </div>
-        <button class="clear-button" type="button" (click)="openLiveSnapshot()">View source details</button>
-      </div>
-    }
-  </section>
 
   <section class="intelligence-tabs">
     <button [class.active]="activeTab() === 'events'"
@@ -191,7 +39,7 @@
     <article class="overview-context">
       <span class="section-eyebrow">WHY THIS MODULE EXISTS</span>
       <h2>Early external signals</h2>
-      <p>This page turns a live open-source GDELT snapshot into an auditable chain: events → source articles → content validation → relevance → incident evidence. Only extracted incidents can enter Risk Management, and those still need operational evidence review.</p>
+      <p>Global Intelligence collects and classifies outside events and articles. It helps identify signals for investigation; it does not by itself confirm a disruption, risk, or supplier impact.</p>
     </article>
 
     <article class="geo-coverage">
@@ -453,60 +301,11 @@
           </div>
         </div>
 
-        <div class="incident-flow-note">
-          <div>
-            <span class="section-eyebrow">WHAT THIS REGISTER CONTAINS</span>
-            <p>Incidents extracted from analyzed article content, with source evidence. Article relevance alone does not create an incident or prove supplier impact.</p>
-          </div>
-          <a routerLink="/risk-management">Open Risk Management <span aria-hidden="true">→</span></a>
+        <div class="empty-state">
+          <div class="empty-icon">◎</div>
+          <strong>No incidents extracted yet</strong>
+          <p>Potentially relevant articles must pass through article-content investigation and incident extraction before appearing here.</p>
         </div>
-
-        @if (incidents().length) {
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Incident</th>
-                  <th>Location</th>
-                  <th>Event dates</th>
-                  <th>Commodities</th>
-                  <th>Evidence status</th>
-                  <th>Updated</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (incident of incidents(); track incident.incident_id) {
-                  <tr>
-                    <td>
-                      <strong class="primary-cell">{{ incident.title }}</strong>
-                      <small>{{ incident.incident_type.replaceAll('_', ' ') }} · {{ incident.incident_id }}</small>
-                    </td>
-                    <td>{{ incident.event_location || 'Unknown location' }}<small>{{ incident.event_country || 'Country not recorded' }}</small></td>
-                    <td>{{ incident.event_start_date || 'Date not recorded' }}<small *ngIf="incident.event_end_date">Through {{ incident.event_end_date }}</small></td>
-                    <td>{{ incident.commodities.length ? incident.commodities.join(', ') : 'Not identified' }}</td>
-                    <td><span class="status-badge review">{{ incident.evidence_status.replaceAll('_', ' ') }}</span></td>
-                    <td>{{ incident.updated_at | date:'dd MMM yyyy, HH:mm' }}</td>
-                    <td><button type="button" class="inspect-button" (click)="inspectIncident(incident)">Inspect</button></td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="7" class="empty-cell">No incidents match this page.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else if (total() === 0) {
-          <div class="empty-state">
-            <div class="empty-icon">◎</div>
-            <strong>No extracted incidents are stored</strong>
-            <p>No incident has been saved. Use the pipeline controls above in order: sync or ingest → classify → assess relevance → fetch content → analyze context → extract incidents.</p>
-          </div>
-        } @else {
-          <div class="empty-state">
-            <strong>No incidents on this page</strong>
-            <p>{{ total().toLocaleString('en-IN') }} incidents exist in the register. Move to another page to inspect them.</p>
-          </div>
-        }
       }
 
       <div class="pagination">
@@ -514,7 +313,7 @@
           Showing {{ total() === 0 ? 0 : offset() + 1 }}–{{ offset() + (
             activeTab() === 'events' ? events().length :
             activeTab() === 'articles' ? articles().length :
-            activeTab() === 'relevance' ? relevanceArticles().length : incidents().length
+            activeTab() === 'relevance' ? relevanceArticles().length : 0
           ) }} of {{ total().toLocaleString('en-IN') }}
         </span>
 
@@ -528,194 +327,6 @@
       </div>
     }
   </section>
-
-  <div class="ss-detail-overlay" *ngIf="pipelineDrawerOpen()" role="presentation"
-       (click)="closePipelineResult()" (keydown.escape)="closePipelineResult()">
-    <section class="ss-detail-drawer ss-detail-drawer--wide pipeline-result-drawer"
-             role="dialog" aria-modal="true" aria-label="GDELT pipeline result"
-             (click)="$event.stopPropagation()">
-      <header class="ss-detail-drawer__header">
-        <div>
-          <span class="eyebrow">{{ pipelineDrawerMode() === 'operation' ? 'PIPELINE OPERATION RESULT' : 'LIVE SOURCE SNAPSHOT' }}</span>
-          <h2>{{ pipelineDrawerTitle() }}</h2>
-          <p>{{ pipelineDrawerSubtitle() }}</p>
-        </div>
-        <button class="ss-detail-close" type="button" (click)="closePipelineResult()">Close ×</button>
-      </header>
-
-      <div class="ss-detail-drawer__body pipeline-result-drawer__body">
-        @if (pipelineDrawerMode() === 'operation') {
-          @if (pipelineResult(); as result) {
-            <div class="pipeline-result-facts">
-              @for (fact of pipelineResultFacts(); track fact.label) {
-                <div>
-                  <span>{{ fact.label }}</span>
-                  <strong>{{ fact.value }}</strong>
-                </div>
-              }
-            </div>
-
-            <section class="pipeline-result-explanation">
-              <span class="section-eyebrow">WHAT THIS STAGE DID</span>
-              <p>{{ pipelineResultExplanation() }}</p>
-            </section>
-
-            <details class="pipeline-technical-details">
-              <summary>Technical response</summary>
-              <pre>{{ result | json }}</pre>
-            </details>
-          } @else {
-            <div class="empty-state"><strong>No operation response is available.</strong><p>Run a pipeline action to create an auditable result.</p></div>
-          }
-        } @else {
-          @if (liveStatus()?.latest_run; as liveRun) {
-            <div class="pipeline-result-facts">
-              <div><span>Export slot</span><strong>{{ liveRun.export_timestamp || 'Not recorded' }}</strong></div>
-              <div><span>Run status</span><strong>{{ liveRun.status || 'Not recorded' }}</strong></div>
-              <div><span>Fetched at</span><strong>{{ liveRun.fetched_at | date:'dd MMM yyyy, HH:mm:ss' }}</strong></div>
-              <div><span>Record format</span><strong>{{ liveRun.record_format || 'GDELT export' }}</strong></div>
-            </div>
-
-            <section class="pipeline-result-explanation">
-              <span class="section-eyebrow">WHY THIS SNAPSHOT MATTERS</span>
-              <p>This local snapshot is the common source for the pipeline. It lets the team reproduce a demo run and trace which events were classified, which articles were assessed, and which incidents were extracted from the same source window.</p>
-            </section>
-
-            @if (liveRun.ingestion; as ingestion) {
-              <section class="pipeline-ingestion-detail">
-                <div class="pipeline-detail-heading">
-                  <div>
-                    <span class="section-eyebrow">INGESTION OUTCOME</span>
-                    <h3>Records persisted from this export</h3>
-                  </div>
-                  <span class="pipeline-status-chip">{{ liveRun.status }}</span>
-                </div>
-                <div class="pipeline-result-facts pipeline-result-facts--compact">
-                  <div><span>New events</span><strong>{{ ingestion.inserted_events || 0 }}</strong></div>
-                  <div><span>Duplicates</span><strong>{{ ingestion.duplicate_events || 0 }}</strong></div>
-                  <div><span>Rejected rows</span><strong>{{ ingestion.malformed_rows || 0 }}</strong></div>
-                </div>
-              </section>
-            }
-
-            @if (liveRun.error_message) {
-              <div class="pipeline-message error-state" role="alert">{{ liveRun.error_message }}</div>
-            }
-
-            <details class="pipeline-technical-details">
-              <summary>Technical snapshot response</summary>
-              <pre>{{ liveRun | json }}</pre>
-            </details>
-          } @else {
-            <div class="empty-state"><strong>No live snapshot is available.</strong><p>Use Sync live export to create the first auditable source snapshot.</p></div>
-          }
-        }
-      </div>
-    </section>
-  </div>
-
-  <div class="ss-detail-overlay" *ngIf="incidentDrawerOpen()" role="presentation"
-       (click)="closeIncident()" (keydown.escape)="closeIncident()">
-    <section class="ss-detail-drawer ss-detail-drawer--wide incident-detail-drawer"
-             role="dialog" aria-modal="true" aria-label="Extracted incident details"
-             (click)="$event.stopPropagation()">
-      <header class="ss-detail-drawer__header">
-        <div>
-          <span class="eyebrow">EXTRACTED INCIDENT DETAIL</span>
-          <h2>{{ selectedIncident()?.title || 'Loading incident' }}</h2>
-          <p>{{ selectedIncident()?.incident_id || 'Loading saved incident and evidence' }}</p>
-        </div>
-        <button class="ss-detail-close" type="button" (click)="closeIncident()">Close ×</button>
-      </header>
-      <div class="ss-detail-drawer__body incident-detail-body">
-        @if (incidentDetailLoading()) {
-          <div class="loading-state">Loading incident details and source evidence…</div>
-        } @else if (incidentDetailError()) {
-          <div class="error-state" role="alert">{{ incidentDetailError() }}</div>
-        } @else if (selectedIncident(); as incident) {
-          <div class="incident-detail-summary">
-            <div><span>Type</span><strong>{{ incident.incident_type.replaceAll('_', ' ') }}</strong></div>
-            <div><span>Evidence status</span><strong>{{ incident.evidence_status.replaceAll('_', ' ') }}</strong></div>
-            <div><span>Location</span><strong>{{ incident.event_location || 'Not recorded' }}{{ incident.event_country ? ', ' + incident.event_country : '' }}</strong></div>
-            <div><span>Extraction</span><strong>{{ incident.extraction_method }} · {{ incident.extraction_version }}</strong></div>
-          </div>
-
-          <section class="incident-detail-section">
-            <h3>What was extracted</h3>
-            <p>{{ incident.description || 'No description was stored.' }}</p>
-            <p><strong>Operational impact stated in source:</strong> {{ incident.operational_impact || 'Not stated in the extracted record.' }}</p>
-          </section>
-
-          <section class="incident-detail-section">
-            <h3>Affected entities and commodities</h3>
-            <div class="incident-chip-list">
-              <span *ngFor="let entity of incident.affected_entities">{{ entity }}</span>
-              <span *ngFor="let commodity of incident.commodities">{{ commodity }}</span>
-              <span *ngIf="!incident.affected_entities.length && !incident.commodities.length">None identified in the extracted record</span>
-            </div>
-          </section>
-
-          <section class="incident-detail-section">
-            <h3>Source articles <span>{{ incident.source_articles.length }}</span></h3>
-            <div class="incident-source-row" *ngFor="let source of incident.source_articles">
-              <strong>Article #{{ source.article_id }}</strong>
-              <span>{{ source.relationship_type.replaceAll('_', ' ') }}</span>
-              <small>{{ source.linked_at | date:'medium' }}</small>
-            </div>
-            <p *ngIf="!incident.source_articles.length">No source article is linked to this incident.</p>
-          </section>
-
-          <section class="incident-detail-section">
-            <h3>Extracted evidence <span>{{ incident.evidence.length }}</span></h3>
-            <article class="incident-evidence-item" *ngFor="let evidence of incident.evidence">
-              <strong>{{ evidence.evidence_type.replaceAll('_', ' ') }} · Article #{{ evidence.article_id }}</strong>
-              <blockquote>{{ evidence.evidence_text }}</blockquote>
-            </article>
-            <p *ngIf="!incident.evidence.length">No evidence excerpts are stored for this incident.</p>
-          </section>
-
-          <section class="incident-detail-section">
-            <h3>Content validation and supply-chain impact <span>{{ incident.impact_assessments.length }}</span></h3>
-            <p>This is the deterministic gate that explains why the extracted record was allowed into the incident register. It is evidence of the article's stated impact, not an operational severity score.</p>
-            <div class="incident-impact-card" *ngFor="let impact of incident.impact_assessments">
-              <div class="incident-impact-heading">
-                <div>
-                  <strong>{{ impact.overall_outcome || 'IMPACT NOT CLASSIFIED' }}</strong>
-                  <small>Article #{{ impact.article_id }} · {{ impact.quality_status || 'Quality status unavailable' }} · {{ impact.completed_at | date:'medium' }}</small>
-                </div>
-                <span class="status-badge"
-                  [class.potential]="impact.qualifies_as_incident"
-                  [class.review]="impact.review_required || !impact.qualifies_as_incident">
-                  {{ impact.qualifies_as_incident ? 'SAVED AS INCIDENT' : 'REVIEW / NOT SAVED' }}
-                </span>
-              </div>
-              <div class="incident-impact-grid">
-                <div><span>Confidence</span><strong>{{ impact.confidence || 'Not assigned' }}</strong></div>
-                <div><span>Impact category</span><strong>{{ impact.impact_categories.length ? impact.impact_categories.join(', ') : 'Not identified' }}</strong></div>
-                <div><span>Reason codes</span><strong>{{ impact.reason_codes.length ? impact.reason_codes.join(', ') : 'None recorded' }}</strong></div>
-                <div><span>Rule version</span><strong>{{ impact.assessment_version || 'Not recorded' }}</strong></div>
-              </div>
-              <div class="incident-impact-evidence" *ngFor="let item of impact.evidence">
-                <span>{{ item.evidence_type.replaceAll('_', ' ') }}</span>
-                <blockquote>{{ item.text }}</blockquote>
-              </div>
-              <p class="incident-impact-limitations" *ngIf="impact.limitations.length">
-                <strong>Limitations:</strong> {{ impact.limitations.join(' · ') }}
-              </p>
-            </div>
-            <div class="empty-evidence" *ngIf="!incident.impact_assessments.length">
-              No persisted impact assessment is attached to this incident. Review the extraction run before treating it as an operational signal.
-            </div>
-          </section>
-
-          <div class="incident-risk-handoff">
-            <p>Risk Management now compares this validated incident with suppliers, products, locations, and shipments using explainable matching rules. It still does not invent a severity score or prove operational damage without supporting data.</p>
-            <a href="/risk-management" (click)="$event.preventDefault(); openRiskManagement(incident.incident_id)">Open Risk Management <span aria-hidden="true">→</span></a>
-          </div>
-        }
-      </div>
-    </section>
-  </div>
 
   <div class="intelligence-disclaimer">
     <strong>Evidence note:</strong>

@@ -1,4 +1,6 @@
 
+import os
+
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from pydantic import SecretStr
@@ -19,57 +21,36 @@ class ProviderConfigService:
         "openrouter",
     }
 
-    @staticmethod
-    def _workspace_model() -> str:
-        return (
-            settings.openrouter_model.strip()
-            or "openai/gpt-4o-mini"
-        )
-
     def __init__(self, repository: ProviderConfigRepository):
         self.repository = repository
 
         encryption_key = settings.platform_config_encryption_key
-        self.cipher: Fernet | None = None
-        self.encryption_error: str | None = None
 
         if not isinstance(encryption_key, SecretStr):
-            self.encryption_error = (
-                "PLATFORM_CONFIG_ENCRYPTION_KEY is not configured. "
-                "Start the API with run_local_api.ps1 or configure a "
-                "persistent Fernet key."
+            raise RuntimeError(
+                "PLATFORM_CONFIG_ENCRYPTION_KEY is not configured."
             )
-        else:
-            try:
-                self.cipher = Fernet(
-                    encryption_key.get_secret_value().encode("utf-8")
-                )
-            except (ValueError, TypeError):
-                self.encryption_error = (
-                    "PLATFORM_CONFIG_ENCRYPTION_KEY is invalid."
-                )
 
-    def _require_cipher(self) -> Fernet:
-        if self.cipher is None:
-            raise RuntimeError(self.encryption_error or (
-                "Provider credential encryption is unavailable."
-            ))
-
-        return self.cipher
+        try:
+            self.cipher = Fernet(
+                encryption_key.get_secret_value().encode("utf-8")
+            )
+        except (ValueError, TypeError) as exc:
+            raise RuntimeError(
+                "PLATFORM_CONFIG_ENCRYPTION_KEY is invalid."
+            ) from exc
 
     def _encrypt(self, api_key: str) -> str:
-        return self._require_cipher().encrypt(
+        return self.cipher.encrypt(
             api_key.encode("utf-8")
         ).decode("utf-8")
 
     def _decrypt(self, encrypted_api_key: str) -> str:
         try:
-            return self._require_cipher().decrypt(
+            return self.cipher.decrypt(
                 encrypted_api_key.encode("utf-8")
             ).decode("utf-8")
-        except (InvalidToken, ValueError, RuntimeError) as exc:
-            if isinstance(exc, RuntimeError):
-                raise
+        except (InvalidToken, ValueError) as exc:
             raise RuntimeError(
                 "Stored provider credentials could not be decrypted."
             ) from exc
@@ -81,6 +62,27 @@ class ProviderConfigService:
             raise ValueError("The API key is empty.")
 
         if not api_key.isascii():
+            unicode_positions = [
+                index
+                for index, char in enumerate(api_key)
+                if ord(char) > 127
+            ][:10]
+
+            print(
+                "API KEY DIAGNOSTICS:",
+                {
+                    "length": len(api_key),
+                    "ascii": False,
+                    "leading_whitespace": (
+                        api_key != api_key.lstrip()
+                    ),
+                    "trailing_whitespace": (
+                        api_key != api_key.rstrip()
+                    ),
+                    "unicode_positions": unicode_positions,
+                },
+            )
+
             raise ValueError(
                 "The saved API key contains non-ASCII characters. "
                 "Please enter a fresh API key copied directly "
@@ -100,7 +102,7 @@ class ProviderConfigService:
         if not config:
             return {
                 "provider": "workspace",
-                "model": self._workspace_model(),
+                "model": "openai/gpt-4o-mini",
                 "has_api_key": False,
                 "masked_api_key": None,
                 "updated_at": None,
@@ -129,7 +131,10 @@ class ProviderConfigService:
         if not config:
             return {
                 "provider": "workspace",
-                "model": self._workspace_model(),
+                "model": os.getenv(
+                    "OPENROUTER_MODEL",
+                    "openai/gpt-4o-mini",
+                ).strip(),
                 "api_key": None,
             }
 
@@ -164,7 +169,13 @@ class ProviderConfigService:
         existing = self.repository.get_config(user_id)
 
         if provider == "workspace":
-            model = model or self._workspace_model()
+            model = (
+                model
+                or os.getenv(
+                    "OPENROUTER_MODEL",
+                    "openai/gpt-4o-mini",
+                ).strip()
+            )
             encrypted_key = ""
 
         elif api_key and api_key.strip():
@@ -172,7 +183,6 @@ class ProviderConfigService:
             encrypted_key = self._encrypt(clean_key)
 
         else:
-            self._require_cipher()
             if (
                 not existing
                 or existing["provider"] != provider
@@ -212,16 +222,17 @@ class ProviderConfigService:
             raise ValueError("A model must be provided.")
 
         if provider == "workspace":
-            workspace_key = settings.openrouter_api_key
-            api_key = (
-                workspace_key.get_secret_value().strip()
-                if isinstance(workspace_key, SecretStr)
-                else ""
-            )
+            api_key = os.getenv(
+                "OPENROUTER_API_KEY",
+                "",
+            ).strip()
 
             model = (
                 model
-                or self._workspace_model()
+                or os.getenv(
+                    "OPENROUTER_MODEL",
+                    "openai/gpt-4o-mini",
+                ).strip()
             )
 
             if not api_key:

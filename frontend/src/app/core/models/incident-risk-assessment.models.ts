@@ -33,30 +33,8 @@ export interface RiskAssessmentEvidence {
   created_at: string;
 }
 
-export interface IncidentRiskCorrelation {
-  correlation_id: string;
-  incident_id: string;
-  entity_type: string;
-  entity_id: string;
-  match_type: string;
-  match_strength: string;
-  matching_rule_version: string;
-  matched_attributes: {
-    entity_name?: string;
-    incident_status?: string;
-    correlation_status?: string;
-    effective_assessment_correlation_status?: string;
-    ambiguous?: boolean;
-    matching_rule_version?: string;
-    explanation?: string;
-    evidence?: Array<Record<string, unknown>>;
-  };
-  created_at: string;
-}
-
 export interface IncidentRiskAssessmentDetail
   extends IncidentRiskAssessment {
-  correlation: IncidentRiskCorrelation | null;
   evidence: RiskAssessmentEvidence[];
 }
 

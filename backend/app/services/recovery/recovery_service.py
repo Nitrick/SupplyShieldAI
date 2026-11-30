@@ -1,5 +1,16 @@
 from copy import deepcopy
 
+from pipelines.recovery_simulator import (
+    load_policy,
+    load_risk_scenario,
+    strategy_inventory_transfer,
+    strategy_alternate_supplier,
+    strategy_expedited_shipment,
+    strategy_production_rescheduling,
+    delivery_risk_score,
+)
+
+
 class RecoveryService:
 
     STRATEGIES = [
@@ -47,20 +58,6 @@ class RecoveryService:
             raise ValueError(
                 f"Unsupported recovery scenario: {scenario_id}"
             )
-
-        # Keep the legacy simulation pipeline lazy.  The API's current
-        # recovery workflow does not need this module just to import the
-        # router, and deployment/test entry points may not expose the
-        # repository-root ``pipelines`` package on ``sys.path`` yet.
-        from pipelines.recovery_simulator import (
-            load_policy,
-            load_risk_scenario,
-            strategy_inventory_transfer,
-            strategy_alternate_supplier,
-            strategy_expedited_shipment,
-            strategy_production_rescheduling,
-            delivery_risk_score,
-        )
 
         policy = load_policy()
         base_data = load_risk_scenario()

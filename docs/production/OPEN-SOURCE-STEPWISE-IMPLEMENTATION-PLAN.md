@@ -1,6 +1,6 @@
 # SupplyShieldAI — Open-Source Stepwise Implementation Plan
 
-Last reviewed: 2026-11-29
+Last reviewed: 2026-11-27
 
 ## Purpose
 
@@ -23,8 +23,8 @@ steps below. Deployment and merge remain approval-gated.
 | 1A | Identity foundation: local login, session, route guard, logout, role-aware UI | VERIFIED | User manual validation reported complete; automated frontend/auth checks pass |
 | 1B | API authorization and administrator lifecycle | VERIFIED — user manual test reported complete | Business API routes return 401/403 correctly; admin can manage local users; audit record exists |
 | 2 | Production closure and operational supply-chain model | IMPLEMENTED — manual check next | Canonical suppliers, products, locations, inventory, orders, shipments, and freshness metadata are validated and visible |
-| 3 | Live/free data adapters and freshness pipeline | IN VERIFICATION — GDELT adapter implemented | One bounded GDELT 2.0 export can be synchronized, checksum-verified, normalized, persisted with provenance, and processed through the visible pipeline; additional open sources and manual acceptance remain |
-| 4 | Business decision layer | IN PROGRESS — correlation bridge | Incident impact validation and incident-to-asset evidence are connected to Recovery/Agentic context; approved exposure/severity/routing rules and complete time-to-recovery outputs remain |
+| 3 | Live/free data adapters and freshness pipeline | PLANNED | Source adapters ingest approved open data into raw/normalized tables with provenance, freshness, and failure state |
+| 4 | Business decision layer | PLANNED | The application produces explainable exposure, impact, mitigation, routing, and five/ten-day recovery outputs from operational and external signals |
 | 5 | Advanced local AI assistance | DEFERRED | Only starts after Steps 1–4 are verified; deterministic services remain the authority |
 | 6 | Deployment and observability hardening | APPROVAL-GATED | Environment, secret, storage, CORS, backup, monitoring, and deployment target are explicitly approved |
 
@@ -136,79 +136,12 @@ manual checks are recorded as passed.
 
 1. Complete the Step 2 manual operational-data checklist in
    `docs/production/STEP-2-OPERATIONAL-SUPPLY-CHAIN-MODEL.md`.
-2. Manually run and accept the GDELT live adapter. Then add open/free source
-   adapters one at a time, with licensing, rate limits, freshness, and failure
-   behavior recorded before each source is called live.
-3. Complete Step 4: turn validated incidents, operational entities, supplier
-   evidence, and explicit recovery inputs into explainable impact, mitigation,
-   routing, and time-to-recovery scenarios.
+2. Step 3: add open/free source adapters one at a time, beginning with the
+   source whose licensing, rate limits, and reliability are documented.
+3. Step 4: turn those facts into explainable business decisions, route options,
+   and time-to-recovery scenarios.
 4. Step 5: only then evaluate local multi-step AI assistance. LangChain and
    LangGraph remain paused until there is a verified need for orchestration.
-
-## Product-flow review — 2026-11-29
-
-The page sequence previously shown in the frontend roadmap overstated the
-current integration. There are two separate tracks:
-
-1. Live or stored GDELT events/articles → local auditable snapshot → GDELT
-   classification, article relevance, article fetch/content quality/context
-   analysis, impact validation, incident extraction → incident-to-operations
-   correlation in Risk Management.
-2. Supplier documents → chunk/index/retrieval → deterministic recovery
-   evaluation → optional Agentic trace and human decision.
-
-The first track's live sync, ingestion, classification, relevance, article
-fetch/content-quality, context, impact validation, and extraction stages now
-have visible controls and persisted status. The second track remains the
-supplier-document RAG/recovery path. Risk Management output is now carried as
-explicit context into Recovery Planning and Agentic review, but the Step 4
-business-decision layer is not complete: no approved exposure score,
-mitigation, route selection, or five/ten-day output should be described as
-implemented until those rules and tests exist.
-
-The current UI binds incident detail, content-impact validation, persisted
-incident-to-asset match evidence, and Recovery/Agentic context. Step 2 and the
-populated live-flow manual acceptance remain open. Post-approval actions remain
-intentionally out of scope; the human gate still records a decision without
-executing an order, shipment, or supplier action.
-
-## Implementation record — 2026-11-29
-
-- Added `GET /api/gdelt/live/status` and `POST /api/gdelt/live/ingest`.
-- The live adapter reads the official GDELT 2.0 manifest, verifies the archive
-  MD5, enforces bounded archive/member sizes, accepts the 61-column export,
-  stores the export URL/timestamp/checksums/result in SQLite, and records safe
-  failure states.
-- Global Intelligence now labels live versus local data and exposes the live
-  sync before the existing classify → relevance → fetch → context → extract
-  sequence.
-- Incident detail now shows the persisted content-quality/impact decision and
-  its evidence, outcome, reason codes, confidence, and limitations.
-- Risk Management, Recovery Planning, and Agentic Control Centre now carry the
-  persisted asset-match explanation and identifiers forward.
-- Verification: 505 backend tests, 4 frontend tests, and production build
-  passed; existing SCSS budget warnings remain. Actual network live sync and
-  populated UI acceptance still require the user's manual run.
-
-## Research Copilot implementation boundary — 2026-11-29
-
-The merged co-pilot is an optional explanation/research layer, not the next
-deterministic decision layer. It can use indexed supplier-policy chunks and
-bounded GDELT public metadata, cite `[I#]`/`[P#]` sources, and suggest a
-focused follow-up. It cannot set risk severity, approve recovery, choose a
-route, or execute a supply-chain action.
-
-The supported provider paths are workspace OpenRouter, personal OpenRouter,
-OpenAI, and Anthropic. The workspace key/model remain backend environment
-settings. Personal provider settings are saved per user with a persistent
-Fernet encryption key; one-request keys are not persisted in the browser. This
-is not yet a local-only or zero-cost model path. LangChain, LangGraph, and
-multi-agent orchestration remain deferred until the core deterministic
-workflow and manual acceptance are complete.
-
-See `docs/features/RESEARCH-COPILOT.md` for the full route contract and
-manual checks. A provider/network failure must produce a visible error and
-must never be rendered as a grounded answer.
 
 ## Change-log rule
 

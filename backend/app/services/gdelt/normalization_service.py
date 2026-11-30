@@ -97,36 +97,15 @@ class GdeltNormalizationService:
 
     @classmethod
     def normalize_record(cls, row: list[str]):
-        if len(row) not in {58, 61}:
+        if len(row) != 58:
             raise ValueError(
-                f"Expected a 58-column daily or 61-column GDELT 2.0 "
-                f"record, received {len(row)}"
+                f"Expected 58 columns, received {len(row)}"
             )
-
-        # The local/daily export uses the older 58-column layout. The live
-        # GDELT 2.0 fifteen-minute export inserts ADM2 fields into each
-        # geography block and therefore has 61 columns. Keep one canonical
-        # event shape for the rest of the pipeline while preserving the raw
-        # source row for auditability.
-        if len(row) == 61:
-            action_location_index = 52
-            action_country_index = 53
-            latitude_index = 56
-            longitude_index = 57
-            date_added_index = 59
-            source_url_index = 60
-        else:
-            action_location_index = 50
-            action_country_index = 51
-            latitude_index = 53
-            longitude_index = 54
-            date_added_index = 56
-            source_url_index = 57
 
         return {
             "event_id": row[0],
             "event_date": row[1],
-            "date_added": row[date_added_index],
+            "date_added": row[56],
             "event_code": row[26],
             "base_code": row[27],
             "root_code": row[28],
@@ -137,13 +116,13 @@ class GdeltNormalizationService:
             "actor1_country": row[7] or None,
             "actor2_name": row[16] or None,
             "actor2_country": row[17] or None,
-            "action_location": row[action_location_index] or None,
-            "action_country": row[action_country_index] or None,
-            "latitude": cls.parse_number(row[latitude_index]),
-            "longitude": cls.parse_number(row[longitude_index]),
+            "action_location": row[50] or None,
+            "action_country": row[51] or None,
+            "latitude": cls.parse_number(row[53]),
+            "longitude": cls.parse_number(row[54]),
             "num_mentions": cls.parse_integer(row[31]),
             "num_sources": cls.parse_integer(row[32]),
             "num_articles": cls.parse_integer(row[33]),
-            "source_url": row[source_url_index] or None,
+            "source_url": row[57] or None,
             "raw_record": row
         }

@@ -18,44 +18,19 @@ system failure.
 ## Current end-user flow
 
 ```text
-EXTERNAL SIGNAL / OPERATIONS TRACK
-Live or stored GDELT snapshot
-  → Global Intelligence: sync/browse events, articles, relevance, quality,
-     context, impact validation, and incident results
-  → GDELT classification/relevance, article fetch/context analysis,
-     and incident extraction
-  → Extracted Incident Register
-  → Risk Management: correlate saved incidents with operational records
-
-SUPPLIER POLICY / RECOVERY TRACK
-Knowledge & Documents: upload → chunk → index → inspect
-  → Supplier Intelligence: check source registration/index consistency
-  → Recovery Planning: compare supplier policy evidence with a scenario
-  → Agentic Control Centre: join the persisted GDELT incident and operational
-     assessment with supplier evidence, repeat the deterministic evaluation,
-     save a trace, and record a governed human approval/rejection
-
-OPERATIONAL FOUNDATION
-Operational Supply Chain: local sample entities, inventory, orders, shipments,
-and freshness metadata used by current incident correlation
+Dashboard
+  → Global Intelligence: collect and investigate external signals
+  → Content Quality: verify article extraction quality
+  → Risk Management: correlate incidents with operational exposure
+  → Knowledge & Documents: upload → chunk → index → inspect evidence
+  → Supplier Intelligence: confirm evidence sources are decision-ready
+  → Recovery Planning: evaluate explicit recovery constraints
+  → Agentic Control Centre: prepare a proposal → human review → decision record
 ```
 
-These remain distinct evidence tracks, but the handoff is now explicit. Risk
-Management correlates a validated incident with operational entities and
-persists the exact matching rule/evidence. Recovery Planning and Agentic
-receive that context while structured scenario fields still drive the
-deterministic recovery evaluator. Global Intelligence exposes controls for
-live sync and each GDELT processing stage; the live sync is operator-triggered
-and creates a local auditable snapshot rather than a background crawler.
-Content Quality is a separate workbench for persisted article-text quality;
-it does not classify event relevance or assess operational risk.
-
-The Step 4 product flow now has a persisted joined-case handoff: the Agentic
-trace resolves the same incident and operational assessment that the user
-opened in Risk Management, then adds the indexed supplier-policy evaluation.
-This is a source/evidence connection, not a risk score or an autonomous
-action. Approved exposure/severity, mitigation, route/date, and post-approval
-rules are still required before the UI can imply an end-to-end business action.
+The arrows describe the intended operator journey. They are not autonomous
+transitions: the operator remains responsible for choosing when to move to
+the next stage.
 
 ## Implemented in this improvement pass
 
@@ -66,20 +41,10 @@ rules are still required before the UI can imply an end-to-end business action.
 | Knowledge & Documents | Added live register state and lifecycle-oriented status copy. | Operators can see whether the knowledge base is empty, pending indexing, or retrieval-ready before inspecting records. |
 | Global Intelligence | Added active-stream state and refresh timestamp. | A blank table is explained as no matches, loading, or API failure instead of being ambiguous. |
 | Content Quality | Added persisted-assessment state and review attention state. | Quality is clearly positioned as extraction integrity, separate from relevance and risk. |
-| Risk Management | Added assessment-register state, execution state, and the count of persisted GDELT incidents available for assessment. | Operators can distinguish no saved incidents, no saved assessments, a running assessment, review-required records, and an API outage. |
+| Risk Management | Added assessment-register state and execution state. | Operators can distinguish no saved assessments, a running assessment, review-required records, and an API outage. |
 | Supplier Intelligence | Added evidence-readiness state. | Recovery readiness is tied to indexed, consistent sources rather than document count alone. |
 | Recovery Planning | Added scenario/evaluation state. | The user sees whether the scenario is ready, being evaluated, blocked, or has evidence-coverage warnings. |
-| Agentic Control Centre | Added governance state, refresh timestamp, and a combined decision-case panel with GDELT, operational, and supplier-evidence status. | Pending human review is treated as the primary action; missing upstream evidence or supplier coverage is visible and approval is blocked. |
-| Cross-page handoff | Added a Recovery Planning → Agentic scenario handoff, an incident register → Risk Management link, and backend resolution of persisted incident/assessment IDs inside the Agentic run. | Scenario values carry forward without inference, and the trace can show the same external incident, operational match, and supplier-policy evidence as one review case. |
-
-## Flow corrections in progress
-
-| Area | Current boundary | User-facing correction |
-| --- | --- | --- |
-| Global Intelligence incidents | Incident list/detail and GDELT stage controls are now bound; the incident drawer also shows content-quality/impact validation. | Manually verify the live populated flow and article-source failure states. |
-| Risk Management | Correlates extracted incidents to operational entities and stores rule/evidence/status. Exposure/severity scoring is explicitly deferred; RAG is not part of this service. | Show exact match rule, matched attributes, and limitation before handoff; the persisted assessment is now resolved by Agentic when linked. |
-| Recovery Planning | Deterministically compares indexed supplier document facts with an operator-entered scenario and can display carried incident-risk context. | Complete the shared decision case and approved route/date business rules. |
-| Agentic Control Centre | Resolves the persisted GDELT incident and risk assessment, combines them with the Recovery Planning evaluator, stores the joined trace/recommendations, and pauses for a human decision. | Approve a business-impact/scoring policy and define post-approval consequences without exposing autonomous actions. |
+| Agentic Control Centre | Added governance state and refresh timestamp. | Pending human review is treated as the primary action, while guardrails remain visible. |
 
 ## Live-data contract
 
@@ -121,13 +86,9 @@ request rather than wondering whether the page is frozen.
 
 ### P0 — Make the product feel like one guided system
 
-- [ ] Add remaining explicit route handoff actions where the next step is
-  known, including Dashboard → Risk Management, Documents → Supplier
-  Intelligence, and Supplier Intelligence → Recovery Planning. Incident
-  Register → Risk Management and Recovery Planning → Agentic are implemented.
-- [x] Add UI controls for the existing GDELT live sync, local ingest,
-  classification/relevance/fetch/context/extraction stages, with per-stage
-  progress/results and clear source/freshness labels.
+- [ ] Add explicit route handoff actions where the next step is known, for
+  example Dashboard → Risk Management, Documents → Supplier Intelligence,
+  and Supplier Intelligence → Recovery Planning.
 - [ ] Add a shared action-result notification service so all pages use one
   accessible toast pattern, rather than each page owning a different notice
   implementation.
@@ -187,92 +148,12 @@ request rather than wondering whether the page is frozen.
 - No page presents a white control, white table header, or light modal surface
   against the dark enterprise shell.
 
-## Change log
-
-### 2026-11-29 — Live GDELT controls and evidence handoff made visible
-
-- Added the live-source status/sync control before the existing GDELT stages;
-  the page now distinguishes a fresh live snapshot from the local stored
-  snapshot.
-- Added incident-detail content-impact assessment display so users can see the
-  quality gate, outcome, confidence, categories, reason codes, excerpts, and
-  limitations behind an extracted incident.
-- Added the Risk Management → Recovery Planning → Agentic context bridge for
-  matched asset, rule, explanation, strength, and evidence count.
-- Manual populated-flow review remains open; no live crawler or autonomous
-  action was added.
-
-### 2026-11-29 — Research Copilot route and provider settings
-
-- Added the Research Copilot workbench with separate uploaded-document and
-  public-research toggles, source cards, model display, and explicit loading/
-  error states.
-- Added the authenticated Settings → API Configuration path for workspace,
-  OpenRouter, OpenAI, and Anthropic provider/model selection. Personal keys
-  are sent only for the current request from the chat page and are not stored
-  in browser storage.
-- The page must show `[I#]` internal and `[P#]` public evidence separately and
-  explain that public GDELT results may be metadata only. It must not imply
-  that the assistant replaced deterministic risk/recovery decisions.
-- Route-level interaction and real provider/network checks remain in the
-  manual verification queue.
-
-### 2026-11-29 — ResearchCopilot merge visual and contract repair
-
-- Restored the main-branch visual contracts that had been replaced by older
-  merge versions: Global Intelligence pipeline controls and stage cards,
-  Agentic evidence/decision detail, Risk Management handoff context, the
-  Recovery Planning handoff, and the Operational Supply Chain route/metric
-  layout.
-- Kept the co-pilot and provider changes; this was a targeted repair of the
-  overlapping workflow files, not a removal of the new feature.
-- Added the missing typed shipment fields and raised the per-component style
-  budget only enough for the approved multi-surface dark design to build.
-- Expanded the Agentic trace drawer to `1120px` on desktop so evidence
-  coverage and supplier decision modes remain readable without collapsing into
-  a narrow side panel.
-- Browser-level verification still requires the supported API launcher on
-  `http://127.0.0.1:8001` and a populated local session. Automated status:
-  511 backend tests, 4 frontend tests, and a successful production build.
-
-### 2026-11-29 — Pipeline result drawer and decision disclosure pass
-
-- Replaced the inline success banner, raw JSON block, and plain live-snapshot
-  footer in Global Intelligence with a compact status bar and a closable wide
-  detail drawer. The drawer opens after a pipeline action and on the first
-  Intelligence load when a persisted live snapshot exists.
-- The drawer leads with business meaning and useful counters; technical JSON
-  is still available behind an explicit technical-response disclosure for
-  developers and support staff.
-- Changed Agentic Control Centre supplier results and standard/expedited
-  delivery-mode results to collapsed disclosure panels. Reviewers now open one
-  supplier and one delivery mode at a time, so evidence does not create an
-  uncontrolled wall of cards or shift the surrounding layout.
-- Automated Angular build passed without component-style budget warnings.
-  Manual confirmation remains: run a pipeline action, close/reopen both
-  drawers, and expand each supplier/mode on a populated Agentic trace.
-
-### 2026-11-28 — Actual risk, RAG, and Agentic boundaries clarified
-
-- Corrected the roadmap from one misleading linear chain into the two current
-  tracks: external incidents/operations and supplier-policy RAG/recovery.
-- Recorded the missing GDELT import/classification/relevance/article-processing
-  controls and the not-yet-built
-  business-case bridge as product gaps, rather than implying the pages already
-  share a risk case.
-- Added incident list/detail binding and the Recovery Planning → Agentic
-  scenario handoff through Angular navigation state to the current
-  implementation scope. Scenario values do not appear in the URL.
-- Angular production build passed with existing component style-budget
-  warnings. Manual review with populated and empty incident data remains
-  outstanding; the frontend unit suite now passes with 4 tests.
-
 ## Verification baseline
 
 - Angular production build: passed after the shared operator-status pass.
 - Frontend tests: 4 passed after adding two shared operator-brief contract
   tests; route-level interaction coverage is still pending.
-- Backend full suite for the current connected slice: `505 passed`.
+- Backend full suite from the previous lifecycle correction: `490 passed`.
 - Live document reconciliation from the previous correction: `INDEXED`,
   `CONSISTENT`, 100 SQLite chunks, 100 vector chunks, zero missing and zero
   orphan vectors.

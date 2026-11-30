@@ -22,8 +22,7 @@ export class IncidentRiskAssessmentService {
   getAssessments(
     status: AssessmentStatus | null = null,
     limit = 100,
-    offset = 0,
-    incidentId: string | null = null
+    offset = 0
   ): Observable<IncidentRiskAssessmentListResponse> {
     let params = new HttpParams()
       .set('limit', limit)
@@ -31,10 +30,6 @@ export class IncidentRiskAssessmentService {
 
     if (status) {
       params = params.set('assessment_status', status);
-    }
-
-    if (incidentId) {
-      params = params.set('incident_id', incidentId);
     }
 
     return this.http.get<IncidentRiskAssessmentListResponse>(

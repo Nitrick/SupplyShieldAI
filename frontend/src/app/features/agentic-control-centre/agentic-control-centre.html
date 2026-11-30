@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">CONTROLLED AUTONOMY</span>
       <h1>Agentic Control Centre</h1>
-      <p>Combine external disruption intelligence with operational and supplier evidence before human approval.</p>
+      <p>Prepare evidence-backed recovery proposals. Every run pauses for human approval.</p>
     </div>
     <div class="safety-chip"><span></span> No external actions enabled</div>
   </div>
@@ -19,27 +19,8 @@
     [updatedAt]="lastUpdated">
   </app-operator-brief>
 
-  <section class="workflow-context" aria-label="Agentic workflow purpose">
-    <div>
-      <span class="eyebrow">WHAT THIS PAGE ADDS TODAY</span>
-      <p>This page builds a governed decision case from three sources: a validated GDELT incident, its incident-to-operations assessment, and indexed supplier-policy evidence for the recovery scenario.</p>
-      <p class="workflow-boundary">The free-text goal is saved for the audit trail; it does not control an LLM or multiple agents. Open this page from a linked Risk Management case when the proposal must use both external intelligence and recovery evidence. Approval records a decision but does not execute an external action.</p>
-    </div>
-    <a routerLink="/recovery-planning">Open Recovery Planning →</a>
-  </section>
-
   <div class="notice success" *ngIf="noticeMessage">{{ noticeMessage }}</div>
   <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
-  <div class="notice scenario-prefill" *ngIf="scenarioPrefilled">Scenario values were carried over from Recovery Planning. Review them before preparing the governed run.</div>
-  <div class="notice scenario-prefill" *ngIf="decisionContext">
-    This run carries upstream operational context:
-    <strong>incident {{ decisionContext.incident_id || 'not linked' }}</strong> ·
-    <strong>assessment {{ decisionContext.assessment_id || 'not linked' }}</strong> ·
-    <strong>{{ decisionContext.entity_type || 'entity' }}/{{ decisionContext.entity_id || 'not linked' }}</strong>.
-    <strong *ngIf="decisionContext.entity_name"> · asset {{ decisionContext.entity_name }}</strong>
-    <strong *ngIf="decisionContext.correlation_match_type"> · matched by {{ decisionContext.correlation_match_type.replaceAll('_', ' ') }}</strong>.
-    The trace resolves the persisted incident and risk assessment before combining them with the indexed supplier evidence.
-  </div>
 
   <div class="workspace-grid">
     <article class="panel request-panel">
@@ -54,7 +35,6 @@
       <label>
         Agent goal
         <textarea [(ngModel)]="goal" rows="3"></textarea>
-        <small class="goal-help">Stored with the trace for context. The deterministic evaluator uses the material, quantity, unit, destination, and required-by fields below.</small>
       </label>
 
       <div class="form-grid">
@@ -120,81 +100,6 @@
             <span class="trace-updated">Updated {{ activeRun.updated_at | date:'dd MMM yyyy, HH:mm:ss' }}</span>
           </div>
 
-          <div class="trace-context" *ngIf="activeRun.decision_context as context">
-            <span class="eyebrow">UPSTREAM DECISION CONTEXT</span>
-            <p>Incident <strong>{{ context.incident_id || 'not linked' }}</strong> · Assessment <strong>{{ context.assessment_id || 'not linked' }}</strong> · {{ context.entity_name || context.entity_type || 'entity' }}/{{ context.entity_id || 'not linked' }}</p>
-            <p *ngIf="context.correlation_explanation"><strong>Link explanation:</strong> {{ context.correlation_explanation }}</p>
-            <p *ngIf="context.correlation_evidence_count !== undefined"><strong>Correlation evidence:</strong> {{ context.correlation_evidence_count }} attribute(s) persisted with the assessment.</p>
-          </div>
-
-          <section class="decision-case-panel" *ngIf="activeRun.decision_case as decisionCase">
-            <div class="decision-case-heading">
-              <div>
-                <span class="eyebrow">COMBINED DECISION CASE</span>
-                <h3>GDELT + operations + supplier evidence</h3>
-              </div>
-              <span class="status-badge large" [class]="statusClass(decisionCase.status)">{{ decisionCase.status.replaceAll('_', ' ') }}</span>
-            </div>
-            <p class="decision-case-summary">{{ decisionCase.summary }}</p>
-            <div class="decision-case-facts">
-              <div><span>Sources linked</span><strong>{{ decisionCase.source_systems.join(' · ') }}</strong></div>
-              <div><span>Documents scanned</span><strong>{{ decisionCase.indexed_documents_scanned }}</strong></div>
-              <div><span>Supplier documents</span><strong>{{ decisionCase.supplier_documents_identified }}</strong></div>
-              <div><span>Suppliers evaluated</span><strong>{{ decisionCase.suppliers_evaluated }}</strong></div>
-            </div>
-            <div class="decision-case-columns" *ngIf="decisionCase.review_reasons.length || decisionCase.required_actions.length">
-              <div *ngIf="decisionCase.review_reasons.length">
-                <strong>Review reasons</strong>
-                <ul><li *ngFor="let reason of decisionCase.review_reasons">{{ reason }}</li></ul>
-              </div>
-              <div *ngIf="decisionCase.required_actions.length">
-                <strong>Required before approval</strong>
-                <ul><li *ngFor="let action of decisionCase.required_actions">{{ action }}</li></ul>
-              </div>
-            </div>
-          </section>
-
-          <ng-container *ngIf="activeRun.decision_context as context">
-            <details class="source-context-panel" *ngIf="context.incident as incident">
-              <summary>GDELT incident evidence · {{ incident.title }}</summary>
-              <div class="source-context-content">
-                <div class="source-context-grid">
-                  <div><span>Incident type</span><strong>{{ incident.incident_type.replaceAll('_', ' ') }}</strong></div>
-                  <div><span>Evidence status</span><strong>{{ incident.evidence_status }}</strong></div>
-                  <div><span>Location</span><strong>{{ incident.event_location || 'Not recorded' }}{{ incident.event_country ? ', ' + incident.event_country : '' }}</strong></div>
-                  <div><span>Extraction rule</span><strong>{{ incident.extraction_version }}</strong></div>
-                </div>
-                <p *ngIf="incident.description">{{ incident.description }}</p>
-                <p *ngIf="incident.operational_impact"><strong>Operational impact:</strong> {{ incident.operational_impact }}</p>
-                <div class="source-evidence-list" *ngIf="incident.evidence.length">
-                  <strong>Persisted GDELT evidence</strong>
-                  <blockquote *ngFor="let item of incident.evidence">{{ formatContextValue(item['evidence_text']) }}</blockquote>
-                </div>
-                <div class="source-impact-list" *ngIf="incident.impact_assessments.length">
-                  <strong>Content/impact gate</strong>
-                  <span *ngFor="let item of incident.impact_assessments">{{ formatContextValue(item['overall_outcome']) }} · {{ formatContextValue(item['assessment_status']) }}</span>
-                </div>
-              </div>
-            </details>
-
-            <details class="source-context-panel" *ngIf="context.risk_assessment as assessment">
-              <summary>Operational risk assessment · {{ assessment.entity_type }}/{{ assessment.entity_id }}</summary>
-              <div class="source-context-content">
-                <div class="source-context-grid">
-                  <div><span>Correlation</span><strong>{{ assessment.correlation_status }}</strong></div>
-                  <div><span>Assessment</span><strong>{{ assessment.assessment_status }}</strong></div>
-                  <div><span>Exposure</span><strong>{{ assessment.exposure_level }}</strong></div>
-                  <div><span>Severity</span><strong>{{ assessment.risk_severity }}</strong></div>
-                </div>
-                <p>{{ assessment.assessment_reason }}</p>
-                <div class="source-evidence-list" *ngIf="assessment.evidence.length">
-                  <strong>Operational evidence collected</strong>
-                  <span *ngFor="let item of assessment.evidence">{{ formatContextValue(item['evidence_source']) }} · {{ formatContextValue(item['evidence_type']) }} · {{ formatContextValue(item['source_reference_id']) }}</span>
-                </div>
-              </div>
-            </details>
-          </ng-container>
-
           <div class="trace-layout">
             <div class="timeline">
               <div class="timeline-item" *ngFor="let step of activeRun.steps; trackBy: trackStep">
@@ -210,93 +115,10 @@
                 <div><span>Unreadable</span><strong>{{ coverage.unreadable_documents.length }}</strong></div>
               </div>
 
-              <section class="evidence-coverage-detail" *ngIf="activeRun.recovery_evaluation?.evidence_coverage as coverage">
-                <div class="detail-section-heading">
-                  <div>
-                    <span class="eyebrow">EVIDENCE COVERAGE</span>
-                    <h3>What the evaluator actually scanned</h3>
-                  </div>
-                  <span class="coverage-state">{{ coverage.all_indexed_documents_scanned ? 'Complete indexed scan' : 'Partial indexed scan' }}</span>
-                </div>
-                <p>“Indexed scanned” means every document currently marked INDEXED was inspected. “Supplier docs” means supplier evidence was identified in those documents; it is not a similarity score or a confirmed supplier commitment.</p>
-                <ul class="evidence-warning-list" *ngIf="coverage.warnings.length || coverage.invalid_supplier_documents.length || coverage.unreadable_documents.length">
-                  <li *ngFor="let warning of coverage.warnings">{{ warning }}</li>
-                  <li *ngFor="let item of coverage.invalid_supplier_documents">Document {{ item.document_id }}: {{ item.reason }}</li>
-                  <li *ngFor="let item of coverage.unreadable_documents">Document {{ item.document_id }}: {{ item.reason }}</li>
-                </ul>
-                <div class="evidence-coverage-empty" *ngIf="!coverage.warnings.length && !coverage.invalid_supplier_documents.length && !coverage.unreadable_documents.length">No coverage warnings were returned.</div>
-              </section>
-
-              <section class="supplier-decision-detail" *ngIf="activeRun.recovery_evaluation as evaluation">
-                <div class="detail-section-heading">
-                  <div>
-                    <span class="eyebrow">DETERMINISTIC DECISION</span>
-                    <h3>Supplier and delivery-mode results</h3>
-                  </div>
-                  <span class="coverage-state">Policy {{ evaluation.policy_version || 'not recorded' }}</span>
-                </div>
-
-                <details class="supplier-decision-card" *ngFor="let supplier of evaluation.results; trackBy: trackSupplierResult">
-                  <summary class="supplier-decision-heading">
-                    <div><strong>{{ supplier.supplier_name }}</strong><small>{{ supplier.supplier_id }}</small></div>
-                    <span><small class="decision-expand-hint">Open supplier decision</small>{{ evaluation.scenario.material_name }} · {{ evaluation.scenario.requested_quantity }} {{ evaluation.scenario.unit }} · {{ evaluation.scenario.required_by_days }} days</span>
-                  </summary>
-
-                  <div class="decision-mode-grid">
-                    <details class="decision-mode" *ngFor="let mode of [supplier.standard, supplier.expedited]">
-                      <summary class="decision-mode-heading">
-                        <strong>{{ mode.mode }}</strong>
-                        <span class="status-badge" [class]="statusClass(mode.outcome)">{{ mode.outcome.replaceAll('_', ' ') }}</span>
-                      </summary>
-                      <div class="decision-mode-content">
-                        <p>{{ mode.summary }}</p>
-                        <div class="decision-mode-meta"><span>Lead time</span><strong>{{ mode.lead_time_days ?? 'Not evidenced' }}</strong></div>
-                        <div class="constraint-detail" *ngFor="let constraint of mode.constraints">
-                          <div class="constraint-detail-heading">
-                            <span class="status-badge" [class]="statusClass(constraint.status)">{{ constraint.status.replaceAll('_', ' ') }}</span>
-                            <strong>{{ constraint.constraint_name }}</strong>
-                          </div>
-                          <div class="constraint-values"><span>Actual: <strong>{{ formatEvidenceValue(constraint.actual_value) }}</strong></span><span>Required: <strong>{{ formatEvidenceValue(constraint.required_value) }}</strong></span></div>
-                          <p>{{ constraint.explanation }}</p>
-                          <p class="required-action" *ngIf="constraint.required_action"><strong>Required action:</strong> {{ constraint.required_action }}</p>
-                          <details *ngIf="constraint.references.length" class="constraint-references">
-                            <summary>{{ constraint.references.length }} source reference(s)</summary>
-                            <div class="source-reference" *ngFor="let reference of constraint.references">
-                              <strong>{{ reference.filename }}</strong>
-                              <small>{{ reference.field_name }} · {{ reference.chunk_id }}<span *ngIf="reference.page_number !== null"> · page {{ reference.page_number }}</span></small>
-                              <blockquote>{{ reference.source_text }}</blockquote>
-                            </div>
-                          </details>
-                        </div>
-                        <div class="mode-follow-up" *ngIf="mode.required_confirmations.length || mode.missing_information.length">
-                          <strong>Follow-up before approval</strong>
-                          <ul><li *ngFor="let item of mode.required_confirmations">{{ item }}</li><li *ngFor="let item of mode.missing_information">Missing: {{ item }}</li></ul>
-                        </div>
-                      </div>
-                    </details>
-                  </div>
-                </details>
-                <div class="evidence-coverage-empty" *ngIf="!evaluation.results.length">No supplier recovery result was produced from the indexed evidence.</div>
-              </section>
-
               <h3>Recommendations</h3>
               <ul class="recommendation-list"><li *ngFor="let recommendation of activeRun.recommendations">{{ recommendation }}</li></ul>
 
-              <div class="approval-card recorded" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && activeRun.decision_case?.status === 'BLOCKED'">
-                <span class="eyebrow">COMBINED CASE BLOCKED</span>
-                <p>Resolve the missing supplier evidence or coverage warning before this proposal can be approved.</p>
-                <div class="approval-actions" *ngIf="canDecide">
-                  <button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject proposal</button>
-                </div>
-              </div>
-
-              <div class="approval-card recorded" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide && activeRun.decision_case && activeRun.decision_case.status !== 'READY_FOR_HUMAN_REVIEW' && activeRun.decision_case.status !== 'BLOCKED'">
-                <span class="eyebrow">UPSTREAM REVIEW REQUIRED</span>
-                <p>Review the linked GDELT incident and operational assessment before approval is available.</p>
-                <div class="approval-actions"><button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject proposal</button></div>
-              </div>
-
-              <div class="approval-card" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide && (!activeRun.decision_case || activeRun.decision_case.status === 'READY_FOR_HUMAN_REVIEW')">
+              <div class="approval-card" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide">
                 <span class="eyebrow">HUMAN REVIEW REQUIRED</span>
                 <textarea [(ngModel)]="approvalComment" rows="3" placeholder="Record why this proposal is approved or rejected"></textarea>
                 <div class="approval-actions"><button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject</button><button class="primary-button" type="button" (click)="decide('APPROVE')" [disabled]="deciding">Approve proposal</button></div>

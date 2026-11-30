@@ -31,7 +31,7 @@
 
   <app-operator-brief
     eyebrow="RISK DECISION STATUS"
-    purpose="Correlate extracted incidents with operational records and preserve evidence for review."
+    purpose="Connect incidents to operational exposure with persisted evidence and explicit policy checks."
     [state]="operatorState().state"
     [stateLabel]="operatorState().label"
     [stateDetail]="operatorState().detail"
@@ -200,18 +200,12 @@
     </section>
   }
   <div class="workbench-notice">
-    <strong>What Risk Management assesses today</strong>
+    <strong>Assessment policy</strong>
     <span>
-      It correlates saved GDELT incidents with the operational supply-chain model and stores supporting evidence. It does not evaluate supplier-document RAG itself or invent exposure/severity scores. Recovery Planning and Agentic Control Centre then combine this operational assessment with indexed supplier-policy evidence for a governed decision case.
+      Exposure and risk severity are not inferred from missing evidence.
+      Values marked UNASSESSED require validated evidence and approved
+      scoring criteria.
     </span>
-    <div class="workbench-flow-links">
-      <a routerLink="/intelligence">Review extracted incidents →</a>
-      <a routerLink="/operations">Review operational data →</a>
-      <a routerLink="/recovery-planning">Compare supplier recovery evidence →</a>
-    </div>
-    <div class="active-context" *ngIf="incidentFilter()">
-      Showing assessments linked to incident <code>{{ incidentFilter() }}</code>.
-    </div>
   </div>
 
   <section class="workbench-stats">
@@ -219,12 +213,6 @@
       <span>Records returned</span>
       <strong>{{ formatNumber(totalReturned()) }}</strong>
       <small>Current API page</small>
-    </article>
-
-    <article class="stat-card">
-      <span>GDELT incidents available</span>
-      <strong>{{ formatNumber(gdeltIncidentSummary()?.total_incidents ?? 0) }}</strong>
-      <small>Validated incident inputs</small>
     </article>
 
     <article class="stat-card review-stat">
@@ -415,53 +403,9 @@
           </div>
         </section>
 
-        <section class="detail-section correlation-section">
-          <h3>Why this asset is linked to the incident</h3>
-          @if (detail.correlation; as correlation) {
-            <div class="correlation-summary">
-              <p>{{ correlation.matched_attributes.explanation || 'The deterministic correlation rule produced this operational link.' }}</p>
-              <div class="detail-grid">
-                <div class="detail-field">
-                  <span>Matched asset</span>
-                  <strong>{{ correlation.matched_attributes.entity_name || detail.entity_id }}</strong>
-                </div>
-                <div class="detail-field">
-                  <span>Match rule</span>
-                  <strong>{{ correlation.match_type.replaceAll('_', ' ') }}</strong>
-                </div>
-                <div class="detail-field">
-                  <span>Evidence strength</span>
-                  <strong>{{ correlation.match_strength }}</strong>
-                </div>
-                <div class="detail-field">
-                  <span>Rule version</span>
-                  <strong>{{ correlation.matching_rule_version }}</strong>
-                </div>
-              </div>
-              <div class="correlation-boundary">
-                <strong>Decision boundary:</strong>
-                A correlation is an explainable link for investigation. It is not, by itself, proof that the supplier, product, shipment, or location is operationally damaged. The assessment status and operational evidence below still govern the next action.
-              </div>
-            </div>
-
-            <div class="match-evidence-list" *ngIf="correlation.matched_attributes.evidence?.length">
-              <strong>Matching attributes used</strong>
-              <article *ngFor="let match of correlation.matched_attributes.evidence; let index = index">
-                <span>{{ match['field'] || match['evidence_type'] || 'Correlation evidence' }}</span>
-                <p>{{ match['value'] | json }}<span *ngIf="match['matched_field']"> · matched {{ match['matched_field'] }}</span></p>
-              </article>
-            </div>
-          } @else {
-            <p class="empty-evidence">No persisted correlation record is attached to this assessment, so no incident-to-asset link should be inferred.</p>
-          }
-        </section>
-
         <section class="detail-section">
           <h3>Assessment explanation</h3>
           <p class="assessment-reason">{{ detail.assessment_reason }}</p>
-          <button type="button" class="handoff-button" (click)="openRecoveryPlanning()">
-            Carry this assessment into Recovery Planning →
-          </button>
         </section>
 
         <section class="detail-section">

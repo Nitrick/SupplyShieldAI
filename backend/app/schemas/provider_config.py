@@ -4,18 +4,13 @@ from typing import Literal
 from pydantic import BaseModel, Field, SecretStr
 
 
-AIProvider = Literal[
-    "workspace",
-    "openai",
-    "anthropic",
-    "openrouter",
-]
+AIProvider = Literal["workspace", "openai", "anthropic", "openrouter"]
 
 
 class ProviderConfigRequest(BaseModel):
     provider: AIProvider
     model: str = Field(min_length=1, max_length=160)
-    api_key: SecretStr | None = None
+    api_key: SecretStr | None = Field(default=None, max_length=4096)
 
 
 class ProviderConfigResponse(BaseModel):
@@ -29,7 +24,7 @@ class ProviderConfigResponse(BaseModel):
 class ProviderConnectionTestRequest(BaseModel):
     provider: AIProvider
     model: str = Field(min_length=1, max_length=160)
-    api_key: SecretStr | None = None
+    api_key: SecretStr | None = Field(default=None, max_length=4096)
 
 
 class ProviderConnectionTestResponse(BaseModel):

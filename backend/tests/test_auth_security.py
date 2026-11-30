@@ -11,7 +11,6 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.core.config import settings
 
 
 TEST_SECRET = "supplyshield-test-secret-for-unit-tests-2026"
@@ -70,11 +69,7 @@ def test_create_and_decode_access_token():
     assert payload["jti"]
 
 
-def test_token_creation_requires_signing_secret(monkeypatch):
-    # The local project .env is intentionally loaded by runtime settings, so
-    # isolate this contract test from a developer's configured secret.
-    monkeypatch.setattr(settings, "auth_jwt_secret", None)
-
+def test_token_creation_requires_signing_secret():
     with pytest.raises(RuntimeError):
         create_access_token("user-123")
 

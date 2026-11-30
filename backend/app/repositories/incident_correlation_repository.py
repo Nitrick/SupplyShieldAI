@@ -566,33 +566,6 @@ class IncidentCorrelationRepository:
 
             result = dict(row)
 
-            correlation_id = result.get("correlation_id")
-            if correlation_id:
-                correlation_row = connection.execute("""
-                    SELECT correlation_id,
-                           incident_id,
-                           entity_type,
-                           entity_id,
-                           match_type,
-                           match_strength,
-                           matching_rule_version,
-                           matched_attributes_json,
-                           created_at
-                    FROM incident_entity_correlations
-                    WHERE correlation_id = ?
-                """, (correlation_id,)).fetchone()
-
-                if correlation_row is not None:
-                    correlation = dict(correlation_row)
-                    correlation["matched_attributes"] = json.loads(
-                        correlation.pop("matched_attributes_json")
-                    )
-                    result["correlation"] = correlation
-                else:
-                    result["correlation"] = None
-            else:
-                result["correlation"] = None
-
             evidence_rows = connection.execute("""
                 SELECT *
                 FROM risk_assessment_evidence

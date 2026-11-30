@@ -2,15 +2,11 @@
 from functools import lru_cache
 from pathlib import Path
 
-from app.core.config import PROJECT_ROOT, settings
+from app.core.config import PROJECT_ROOT
 
 from app.repositories.rag.document_repository import DocumentRepository
 from app.repositories.rag.vector_repository import VectorRepository
 from app.repositories.agentic_run_repository import AgentRunRepository
-from app.repositories.gdelt.incident_repository import GdeltIncidentRepository
-from app.repositories.incident_correlation_repository import (
-    IncidentCorrelationRepository,
-)
 
 from app.services.rag.chunking_service import ChunkingService
 from app.services.rag.document_service import DocumentService
@@ -25,9 +21,6 @@ from app.services.recovery.evaluation_service import (
     RecoveryEvaluationService,
 )
 from app.services.agentic_workflow_service import AgenticWorkflowService
-from app.services.agentic_decision_case_service import (
-    AgenticDecisionCaseService,
-)
 
 
 RAG_STORAGE = PROJECT_ROOT / "data" / "rag"
@@ -99,19 +92,6 @@ def get_recovery_evaluation_service() -> RecoveryEvaluationService:
 
 
 @lru_cache(maxsize=1)
-def get_agentic_decision_case_service() -> AgenticDecisionCaseService:
-    incident_repository = GdeltIncidentRepository(
-        settings.gdelt_database_path
-    )
-    return AgenticDecisionCaseService(
-        incident_repository=incident_repository,
-        risk_repository=IncidentCorrelationRepository(
-            settings.gdelt_database_path
-        ),
-    )
-
-
-@lru_cache(maxsize=1)
 def get_agentic_workflow_service() -> AgenticWorkflowService:
     return AgenticWorkflowService(
         evaluation_service=get_recovery_evaluation_service(),
@@ -121,5 +101,4 @@ def get_agentic_workflow_service() -> AgenticWorkflowService:
             / "application"
             / "agentic_runs.db"
         ),
-        decision_case_service=get_agentic_decision_case_service(),
     )
