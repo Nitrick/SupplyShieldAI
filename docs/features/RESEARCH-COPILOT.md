@@ -46,29 +46,32 @@ is actually present in the supplied evidence.
 | Request provider | Credential | Default/required model | Stored where |
 | --- | --- | --- | --- |
 | `workspace` | `OPENROUTER_API_KEY` in the API environment | `OPENROUTER_MODEL`, default `openai/gpt-4o-mini` | Process environment; never returned to the browser |
-| `openrouter` | User key | Requested model or workspace default | Encrypted per-user record, or one request only |
-| `openai` | User key | Requested model or `gpt-4o-mini` | Encrypted per-user record, or one request only |
-| `anthropic` | User key | Required model name | Encrypted per-user record, or one request only |
+| `openrouter` | User key | Requested model or workspace default | Encrypted per-user record |
+| `openai` | User key | Requested model or `gpt-4o-mini` | Encrypted per-user record |
+| `anthropic` | User key | Required model name | Encrypted per-user record |
+| `gemini` | User key | Requested Gemini model | Encrypted per-user record |
+| `ollama` or a custom provider | Optional or provider-specific key | User-supplied model | Encrypted per-user record |
 
-The chat UI loads the saved provider/model from `GET /api/ai/provider-config`.
+The chat UI loads the saved provider, protocol, endpoint and model from
+`GET /api/ai/provider-config`. Custom providers can use the OpenAI-compatible,
+Anthropic Messages, or Gemini Generate Content protocol.
 Personal credentials saved through the Settings page are encrypted with
 Fernet. The key is configured as `PLATFORM_CONFIG_ENCRYPTION_KEY`; changing it
 after saving provider credentials makes those credentials unreadable. The
 local PowerShell launcher creates a valid persistent key in the ignored root
 `.env` when one is absent. Never commit or paste that value.
 
-The chat UI may accept a personal key for a single request, but it does not
-persist that key in `sessionStorage` or local storage. The backend receives it
-over the authenticated request and does not save it unless the user explicitly
-uses the provider settings endpoint.
+The chat UI does not accept or persist a personal key. Provider credentials are
+entered through the authenticated provider settings endpoint only.
 
 ## API contracts
 
 ### `POST /api/research/chat`
 
 Requires a bearer token when API enforcement is enabled. The request contains
-`message`, optional conversation `history`, `use_uploaded_data`,
-`use_public_research`, `provider`, optional `model`, and optional `api_key`.
+`message`, optional conversation `history`, `use_uploaded_data`, and
+`use_public_research`. The provider profile is resolved server-side from the
+authenticated user's saved configuration.
 The response contains `answer`, `model`, `sources`, and `research_status`.
 
 `research_status.uploaded_data` is one of `not_requested`, `searched`,
@@ -80,10 +83,7 @@ one of `not_requested`, `searched`, `no_results`, or `unavailable`.
   "message": "What evidence supports expedited delivery for industrial steel?",
   "history": [],
   "use_uploaded_data": true,
-  "use_public_research": true,
-  "provider": "workspace",
-  "model": null,
-  "api_key": null
+  "use_public_research": true
 }
 ```
 
@@ -92,12 +92,13 @@ provider error must not be represented as a successful answer.
 
 ### Provider configuration routes
 
-- `GET /api/ai/provider-config` returns the current provider/model and only a
-  boolean/masked-key indicator; it never returns the credential.
-- `PUT /api/ai/provider-config` saves a provider/model and optionally encrypts
-  a new key for the authenticated user.
-- `POST /api/ai/provider-config/test` checks the selected provider without
-  saving it.
+- `GET /api/ai/provider-config` returns the current user-scoped provider,
+  protocol, endpoint, model and only a boolean/masked-key indicator; it never
+  returns the credential.
+- `PUT /api/ai/provider-config` saves a built-in or custom provider profile and
+  optionally encrypts a new key for the authenticated user.
+- `POST /api/ai/provider-config/test` checks the selected provider protocol
+  without saving it.
 
 Missing `PLATFORM_CONFIG_ENCRYPTION_KEY` returns `503` for operations that
 need credential encryption/decryption. This is an API configuration issue,

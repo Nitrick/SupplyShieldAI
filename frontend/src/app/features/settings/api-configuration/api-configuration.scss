@@ -81,6 +81,13 @@
   font-weight: 700;
 }
 
+.optional-label {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
 .field-group input,
 .field-group select {
   box-sizing: border-box;
@@ -105,6 +112,15 @@
   color: var(--text-muted);
   font-size: 10px;
   line-height: 1.5;
+}
+
+.field-group code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-secondary);
+  color: var(--primary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 10px;
 }
 
 .workspace-note,

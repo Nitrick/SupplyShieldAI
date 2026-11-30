@@ -12,6 +12,7 @@
 .main-container {
   flex: 1;
   min-width: 0;
+  overflow-x: hidden;
   margin-left: var(--sidebar-width);
   transition: margin-left var(--ss-transition-normal) ease;
 }
@@ -22,6 +23,7 @@
 
 .page-content {
   min-height: calc(100vh - var(--header-height));
+  min-width: 0;
   padding: 30px 34px;
 }
 

@@ -39,7 +39,6 @@ def get_document_repository() -> DocumentRepository:
         RAG_STORAGE / "database" / "documents.db"
     )
 
-
 @lru_cache(maxsize=1)
 def get_vector_repository() -> VectorRepository:
     return VectorRepository()

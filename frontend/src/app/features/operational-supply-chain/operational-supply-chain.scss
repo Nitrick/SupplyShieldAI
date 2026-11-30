@@ -72,7 +72,15 @@ td small {
 }
 
 .panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
   margin-bottom: 14px;
+}
+
+.panel-heading > div:first-child {
+  min-width: 0;
 }
 
 .panel-heading h2 {
@@ -92,6 +100,9 @@ td small {
   background: var(--ss-bg-elevated);
   font-size: 11px;
   font-weight: 800;
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .table-wrap {
@@ -245,4 +256,21 @@ td strong {
   .source-strip,
   .metric-grid,
   .validation-counts { grid-template-columns: 1fr; }
+
+  .page-heading,
+  .panel-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .page-heading > button,
+  .panel-heading > .status-badge,
+  .panel-heading > .count-chip {
+    align-self: flex-start;
+    margin-left: 0;
+  }
+
+  .data-panel,
+  .validation-panel,
+  .source-strip { padding: 15px; }
 }

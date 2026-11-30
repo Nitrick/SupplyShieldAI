@@ -28,6 +28,12 @@ export class AgenticService {
     return this.http.get<AgentRun>(`${this.baseUrl}/runs/${runId}`);
   }
 
+  deleteRun(runId: string): Observable<{ deleted: boolean; run_id: string }> {
+    return this.http.delete<{ deleted: boolean; run_id: string }>(
+      `${this.baseUrl}/runs/${runId}`
+    );
+  }
+
   decideRun(
     runId: string,
     decision: AgentApprovalDecision,

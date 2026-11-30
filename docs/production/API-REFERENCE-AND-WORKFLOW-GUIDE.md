@@ -1,8 +1,8 @@
 # SupplyShield AI API Reference and Workflow Guide
 
-**Last reviewed:** 2026-11-29
+**Last reviewed:** 2026-11-30
 **API version:** application version `1.0.0`  
-**Scope:** 66 application routes currently registered in `backend/app/main.py`.
+**Scope:** 67 application routes currently registered in `backend/app/main.py`.
 
 This guide describes the current FastAPI implementation. It is intended for
 frontend developers, API consumers, testers, and teammates maintaining the
@@ -21,8 +21,9 @@ update this guide whenever a route, schema, role rule, or workflow changes.
 | OpenAPI JSON | `http://127.0.0.1:8001/openapi.json` |
 | Angular frontend | `http://localhost:4200` |
 
-The Angular client uses `http://127.0.0.1:8001/api` in
-`frontend/src/app/core/config/api-config.ts`.
+The Angular client uses relative `/api` requests in
+`frontend/src/app/core/config/api-config.ts`; the development proxy in
+`frontend/proxy.conf.json` forwards them to `http://127.0.0.1:8001`.
 
 ### Start or restart the API with authentication configured
 
@@ -110,7 +111,8 @@ require a token.
 
 `GET/POST /api/auth/users`, the user role/active PATCH routes, and
 `GET /api/auth/audit` require `ADMIN`. Agentic approval/decline requires
-`ADMIN` or `DOMAIN_EXPERT`. All other protected routes currently require an
+`ADMIN` or `DOMAIN_EXPERT`; deleting an Agentic trace requires `ADMIN`.
+All other protected routes currently require an
 active authenticated user, with no additional route-level role restriction.
 
 Common response meanings:
@@ -262,6 +264,9 @@ events export, verifies its checksum, persists provenance, and then leaves the
 existing explicit processing stages unchanged. `POST /api/gdelt/ingest`
 imports the configured local CSV. Article fetching is a separate network
 action against article URLs already in the local data and may fail per source.
+Local ingestion writes in 1,000-row SQLite batches and is idempotent by event
+ID. If another ingestion is already running, the API returns `409 Conflict`;
+the operator should wait for the existing run rather than click again.
 
 | Method and path | Access | Parameters | Purpose and example request |
 | --- | --- | --- | --- |
@@ -272,7 +277,7 @@ action against article URLs already in the local data and may fail per source.
 | `GET /api/gdelt/events` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `event_code`, two-letter `action_country`, `classification`, `from_date`, `to_date` | Page/filter raw classified GDELT events. Dates use `YYYYMMDD`; parent event codes also match child codes. Classification: `POTENTIAL_SIGNAL`, `NEEDS_REVIEW`, `IRRELEVANT`. `GET /api/gdelt/events?limit=20&action_country=IN&from_date=20261101` |
 | `GET /api/gdelt/articles` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `classification` | Browse aggregated articles. `GET /api/gdelt/articles?limit=25&classification=POTENTIAL_SIGNAL` |
 | `GET /api/gdelt/relevance` | Bearer | `limit` 1–500 default 100; `offset` ≥0 default 0; optional `status` | Read persisted article relevance; status is `POTENTIAL_RELEVANCE`, `INSUFFICIENT_EVIDENCE`, or `NOT_SUPPLY_CHAIN_RELEVANT`. `GET /api/gdelt/relevance?status=INSUFFICIENT_EVIDENCE` |
-| `POST /api/gdelt/ingest` | Bearer | None | Import the configured GDELT CSV into SQLite; event ID makes repeated imports idempotent. `POST /api/gdelt/ingest` |
+| `POST /api/gdelt/ingest` | Bearer | None | Import the configured GDELT CSV into SQLite in batched, idempotent writes. Returns `409` when another ingestion is already active. `POST /api/gdelt/ingest` |
 | `POST /api/gdelt/classify` | Bearer | None | Run deterministic event classification for stored events. `POST /api/gdelt/classify` |
 | `POST /api/gdelt/assess` | Bearer | None | Assess article relevance using current event classifications. `POST /api/gdelt/assess` |
 | `POST /api/gdelt/articles/fetch` | Bearer | `limit` 1–100 default 25; boolean `retry_failed` default `false` | Fetch/extract article pages for stored article URLs. `POST /api/gdelt/articles/fetch?limit=10&retry_failed=true` |
@@ -318,15 +323,15 @@ does not currently publish a fixed enumeration for them.
 
 | Method and path | Access | Parameters | Purpose and example request |
 | --- | --- | --- | --- |
-| `GET /api/ai/provider-config` | Bearer | None | Read the authenticated user's provider/model and masked-key state. The credential itself is never returned. `GET /api/ai/provider-config` |
-| `PUT /api/ai/provider-config` | Bearer | JSON `provider` (`workspace`, `openrouter`, `openai`, or `anthropic`), required `model`, optional `api_key` | Save the provider/model. A personal key is encrypted with the persistent `PLATFORM_CONFIG_ENCRYPTION_KEY`; workspace configuration uses the backend OpenRouter environment. `PUT /api/ai/provider-config` with `{"provider":"openrouter","model":"openai/gpt-4o-mini","api_key":"<private-key>"}` |
-| `POST /api/ai/provider-config/test` | Bearer | Same provider/model/key body as the save route | Test provider access without saving the configuration. `POST /api/ai/provider-config/test` with the Section 5 body |
-| `POST /api/research/chat` | Bearer | JSON `message` (2–8000), optional `history` (max 20), booleans `use_uploaded_data` and `use_public_research`, `provider`, optional `model`, optional `api_key` | Retrieve up to six indexed document chunks and/or bounded GDELT public metadata, then ask the selected model for an evidence-grounded answer. `POST /api/research/chat` with the Section 5 body |
+| `GET /api/ai/provider-config` | Bearer | None | Read the authenticated user's provider, protocol, endpoint, model and masked-key state. The credential itself is never returned. `GET /api/ai/provider-config` |
+| `PUT /api/ai/provider-config` | Bearer | JSON `provider` (built-in or custom), `protocol` (`openai_compatible`, `anthropic_messages`, or `gemini_generate_content`), required `model`, optional `provider_name`, `endpoint_url`, and `api_key` | Save a user-scoped provider profile. A personal key is encrypted with the persistent `PLATFORM_CONFIG_ENCRYPTION_KEY`; workspace configuration uses the backend OpenRouter environment. `PUT /api/ai/provider-config` with `{"provider":"gemini","protocol":"gemini_generate_content","model":"gemini-2.0-flash","api_key":"<private-key>"}` |
+| `POST /api/ai/provider-config/test` | Bearer | Same provider/protocol/model/endpoint/key body as the save route | Test provider access and response parsing without saving the configuration. `POST /api/ai/provider-config/test` with the provider guide body |
+| `POST /api/research/chat` | Bearer | JSON `message` (2–8000), optional `history` (max 20), and booleans `use_uploaded_data` and `use_public_research` | Resolve the authenticated user's saved provider profile, retrieve up to six indexed document chunks and/or bounded GDELT public metadata, then ask the selected model for an evidence-grounded answer. `POST /api/research/chat` with the Section 5 body |
 
-`workspace` resolves to the saved user's workspace setting or the process
-environment `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (default
-`openai/gpt-4o-mini`). `openrouter`, `openai`, and `anthropic` use a saved
-encrypted user key or an explicitly supplied one-request key. Personal keys
+`workspace` resolves to the process environment `OPENROUTER_API_KEY` and
+`OPENROUTER_MODEL` (default `openai/gpt-4o-mini`). Built-in Gemini and
+personal-provider profiles use the saved encrypted user key. Ollama and custom
+profiles can omit a key when the endpoint does not require one. Personal keys
 are never returned to the frontend. A missing/invalid provider-encryption key
 returns `503`; an upstream provider/network/model failure also returns `503`.
 
@@ -347,6 +352,7 @@ rules and human approval.
 | `POST /api/agentic/runs` | Bearer | JSON `goal` plus nested `scenario`; optional `decision_context` with persisted incident/assessment/correlation IDs, matched entity name/rule/strength/explanation/evidence count, assessment status, exposure level, and risk severity | Resolve the persisted GDELT incident and operational assessment, combine them with indexed supplier-policy evidence, persist the Agentic trace, and wait for human review. Does not take external action. `POST /api/agentic/runs` with the Section 5 body. |
 | `GET /api/agentic/runs` | Bearer | None | List stored run traces. `GET /api/agentic/runs` |
 | `GET /api/agentic/runs/{run_id}` | Bearer | Path `run_id` | Read one trace and evaluation. `GET /api/agentic/runs/<run-id>` |
+| `DELETE /api/agentic/runs/{run_id}` | Bearer, ADMIN | Path `run_id` | Remove only the selected Agentic trace from the local trace database; upstream GDELT, operational, supplier-document, chunk, and vector records remain intact. `DELETE /api/agentic/runs/<run-id>` |
 | `POST /api/agentic/runs/{run_id}/approval` | Bearer, ADMIN or DOMAIN_EXPERT | Path `run_id`; JSON `decision` (`APPROVE` or `REJECT`) and non-empty `comment` | Record a human decision. `APPROVE` is accepted only when the returned `decision_case.status` is `READY_FOR_HUMAN_REVIEW`; `REJECT` remains available for an authorized reviewer. Neither action executes supplier or logistics work. `POST /api/agentic/runs/<run-id>/approval` with `{"decision":"REJECT","comment":"Supplier confirmation is still missing."}` |
 
 ## 5. JSON request examples

@@ -25,6 +25,11 @@
 
 .header-left {
   gap: 15px;
+  min-width: 0;
+}
+
+.heading-copy {
+  min-width: 0;
 }
 
 .breadcrumb {
@@ -138,8 +143,13 @@
 
 .dropdown-arrow {
   margin-left: 3px;
-  color: var(--ss-text-muted);
-  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ss-text-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   transition: transform .2s ease;
 }
 
@@ -154,13 +164,54 @@
   top: calc(100% + 12px);
   right: 0;
   z-index: 100;
-  width: 220px;
-  padding: 7px;
+  width: min(280px, calc(100vw - 24px));
+  padding: 8px;
   border: 1px solid var(--ss-border);
   border-radius: 10px;
   background: #111d30;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
   animation: dropdown-enter .15s ease-out;
+}
+
+.user-dropdown-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 10px;
+}
+
+.user-dropdown-profile > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.user-dropdown-profile strong {
+  color: var(--ss-text-primary);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.user-dropdown-profile small {
+  overflow: hidden;
+  color: var(--ss-text-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-dropdown-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 50%;
+  color: var(--ss-text-primary);
+  background: var(--ss-primary);
+  font-size: 9px;
+  font-weight: 800;
 }
 
 .dropdown-item {
@@ -185,10 +236,18 @@
 }
 
 .dropdown-item > span:first-child {
-  width: 18px;
-  color: var(--ss-text-secondary);
-  font-size: 15px;
-  text-align: center;
+  display: inline-flex;
+}
+
+.dropdown-item > svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--ss-text-secondary);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .dropdown-divider {
@@ -198,8 +257,9 @@
 }
 
 .dropdown-item.logout-item,
-.dropdown-item.logout-item > span:first-child {
+.dropdown-item.logout-item > svg {
   color: #f08080;
+  stroke: #f08080;
 }
 
 .dropdown-item.logout-item:hover {
@@ -256,6 +316,16 @@
   }
 
   .user-dropdown {
-    width: 210px;
+    top: calc(100% + 8px);
+    width: min(270px, calc(100vw - 24px));
   }
+}
+
+@media (max-width: 420px) {
+  .app-header { padding: 0 10px; }
+  .header-left { gap: 7px; }
+  .heading-copy h1 { max-width: 190px; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .breadcrumb { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-right { gap: 6px; }
+  .header-divider { display: none; }
 }

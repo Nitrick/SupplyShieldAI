@@ -1,7 +1,5 @@
 
-from typing import Literal
-
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field
 
 
 class ResearchChatRequest(BaseModel):
@@ -12,23 +10,6 @@ class ResearchChatRequest(BaseModel):
     )
     use_uploaded_data: bool = True
     use_public_research: bool = True
-
-    # AI provider configuration
-    provider: Literal[
-        "workspace",
-        "openrouter",
-        "openai",
-        "anthropic"
-    ] = "workspace"
-
-    # Optional user-supplied API key
-    api_key: SecretStr | None = None
-
-    # Optional model override
-    model: str | None = Field(
-        default=None,
-        max_length=160
-    )
 
 
 class ResearchSource(BaseModel):

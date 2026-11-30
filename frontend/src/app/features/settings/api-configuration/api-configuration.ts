@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
@@ -10,26 +9,44 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs/operators';
 
-type AIProvider = 'workspace' | 'openrouter' | 'openai' | 'anthropic';
+type ConfiguredProvider =
+  | 'workspace'
+  | 'openrouter'
+  | 'openai'
+  | 'anthropic'
+  | 'gemini'
+  | 'ollama'
+  | 'custom';
+
+type ProviderProtocol =
+  | 'openai_compatible'
+  | 'anthropic_messages'
+  | 'gemini_generate_content';
 
 interface ProviderConfig {
-  provider: AIProvider;
+  provider: string;
+  provider_name: string;
+  protocol: ProviderProtocol;
   model: string;
+  endpoint_url: string | null;
   has_api_key: boolean;
   masked_api_key: string | null;
   updated_at: string | null;
 }
 
 interface ProviderConfigRequest {
-  provider: AIProvider;
+  provider: string;
+  provider_name?: string;
+  protocol: ProviderProtocol;
   model: string;
+  endpoint_url?: string;
   api_key?: string;
 }
 
 interface ConnectionTestResponse {
   success: boolean;
   message: string;
-  provider: AIProvider;
+  provider: string;
   model: string;
 }
 
@@ -46,8 +63,11 @@ export class ApiConfiguration implements OnInit {
 
   private readonly baseUrl = '/api/ai/provider-config';
 
-  provider: AIProvider = 'workspace';
+  provider: ConfiguredProvider = 'workspace';
+  providerName = 'Workspace OpenRouter';
+  protocol: ProviderProtocol = 'openai_compatible';
   model = 'openai/gpt-4o-mini';
+  endpointUrl = '';
   apiKey = '';
 
   hasApiKey = false;
@@ -61,10 +81,14 @@ export class ApiConfiguration implements OnInit {
   success = '';
   connectionMessage = '';
 
-  readonly providers = [
+  readonly providers: Array<{
+    value: ConfiguredProvider;
+    label: string;
+    description: string;
+  }> = [
     {
       value: 'workspace',
-      label: 'Workspace',
+      label: 'Workspace OpenRouter',
       description: 'Use the platform-managed OpenRouter configuration.'
     },
     {
@@ -80,12 +104,48 @@ export class ApiConfiguration implements OnInit {
     {
       value: 'anthropic',
       label: 'Anthropic',
-      description: 'Connect directly to the Anthropic API.'
+      description: 'Connect directly to the Anthropic Messages API.'
+    },
+    {
+      value: 'gemini',
+      label: 'Google Gemini',
+      description: 'Connect using the Gemini Generate Content API.'
+    },
+    {
+      value: 'ollama',
+      label: 'Ollama / local model',
+      description: 'Connect to a local or self-hosted OpenAI-compatible model.'
+    },
+    {
+      value: 'custom',
+      label: 'Custom provider',
+      description: 'Add any provider with its endpoint and API protocol.'
+    }
+  ];
+
+  readonly protocols: Array<{
+    value: ProviderProtocol;
+    label: string;
+    description: string;
+  }> = [
+    {
+      value: 'openai_compatible',
+      label: 'OpenAI-compatible chat',
+      description: 'Used by OpenRouter, OpenAI, Ollama and many hosted APIs.'
+    },
+    {
+      value: 'anthropic_messages',
+      label: 'Anthropic Messages',
+      description: 'Anthropic-style /v1/messages request and response format.'
+    },
+    {
+      value: 'gemini_generate_content',
+      label: 'Gemini Generate Content',
+      description: 'Google Gemini contents/candidates request and response format.'
     }
   ];
 
   ngOnInit(): void {
-    console.log('[API Config] Component initialized');
     this.loadConfiguration();
   }
 
@@ -93,15 +153,32 @@ export class ApiConfiguration implements OnInit {
     return this.provider !== 'workspace';
   }
 
+  get apiKeyRequired(): boolean {
+    return ['openrouter', 'openai', 'anthropic', 'gemini']
+      .includes(this.provider);
+  }
+
+  get isCustomProvider(): boolean {
+    return this.provider === 'custom';
+  }
+
   get providerDescription(): string {
+    if (this.isCustomProvider) {
+      return 'Use a provider name, endpoint, model and compatible protocol of your choice.';
+    }
+
     return this.providers.find(
       item => item.value === this.provider
     )?.description ?? '';
   }
 
-  loadConfiguration(): void {
-    console.log('[API Config] Loading started');
+  get protocolDescription(): string {
+    return this.protocols.find(
+      item => item.value === this.protocol
+    )?.description ?? '';
+  }
 
+  loadConfiguration(): void {
     this.loading = true;
     this.error = '';
     this.cdr.detectChanges();
@@ -111,31 +188,16 @@ export class ApiConfiguration implements OnInit {
         finalize(() => {
           this.loading = false;
           this.cdr.detectChanges();
-
-          console.log(
-            '[API Config] Final loading state:',
-            this.loading
-          );
         })
       )
       .subscribe({
         next: config => {
-          console.log('[API Config] Configuration received');
-
-          this.provider = config.provider;
-          this.model = config.model;
-          this.hasApiKey = config.has_api_key;
-          this.maskedApiKey = config.masked_api_key;
-          this.apiKey = '';
-
+          this.applyConfiguration(config);
           this.cdr.detectChanges();
         },
         error: err => {
-          console.error('[API Config] Loading failed:', err);
-
           this.error = err?.error?.detail
             ?? 'Unable to load your AI provider configuration.';
-
           this.cdr.detectChanges();
         }
       });
@@ -150,55 +212,142 @@ export class ApiConfiguration implements OnInit {
     this.success = '';
 
     if (this.provider === 'workspace') {
+      this.providerName = 'Workspace OpenRouter';
+      this.protocol = 'openai_compatible';
       this.model = 'openai/gpt-4o-mini';
-    } else if (!this.model || this.model === 'openai/gpt-4o-mini') {
-      this.model = this.defaultModel(this.provider);
+      this.endpointUrl = '';
+      return;
     }
+
+    if (this.provider === 'custom') {
+      this.providerName = '';
+      this.protocol = 'openai_compatible';
+      this.model = '';
+      this.endpointUrl = '';
+      return;
+    }
+
+    this.providerName = this.providers.find(
+      item => item.value === this.provider
+    )?.label ?? this.provider;
+    this.protocol = this.defaultProtocol(this.provider);
+    this.model = this.defaultModel(this.provider);
+    this.endpointUrl = '';
   }
 
-  private defaultModel(provider: AIProvider): string {
+  private defaultProtocol(provider: ConfiguredProvider): ProviderProtocol {
+    if (provider === 'anthropic') {
+      return 'anthropic_messages';
+    }
+
+    if (provider === 'gemini') {
+      return 'gemini_generate_content';
+    }
+
+    return 'openai_compatible';
+  }
+
+  private defaultModel(provider: ConfiguredProvider): string {
     switch (provider) {
       case 'openai':
         return 'gpt-4o-mini';
-
       case 'anthropic':
         return 'claude-3-5-sonnet-latest';
-
+      case 'gemini':
+        return 'gemini-2.0-flash';
+      case 'ollama':
+        return 'llama3.2';
       case 'openrouter':
         return 'openai/gpt-4o-mini';
-
       default:
-        return 'openai/gpt-4o-mini';
+        return '';
     }
   }
 
-  testConnection(): void {
-    console.log('[API Config] Test Connection clicked');
+  private applyConfiguration(config: ProviderConfig): void {
+    const knownProvider = this.providers.some(
+      item => item.value !== 'custom' && item.value === config.provider
+    );
 
-    this.error = '';
-    this.success = '';
-    this.connectionMessage = '';
+    this.provider = knownProvider
+      ? config.provider as ConfiguredProvider
+      : 'custom';
+    this.providerName = knownProvider
+      ? config.provider_name ?? config.provider
+      : config.provider_name ?? config.provider;
+    this.protocol = config.protocol ?? this.defaultProtocol(this.provider);
+    this.model = config.model;
+    this.endpointUrl = config.endpoint_url ?? '';
+    this.hasApiKey = config.has_api_key;
+    this.maskedApiKey = config.masked_api_key;
+    this.apiKey = '';
+  }
 
-    if (this.requiresApiKey && !this.apiKey.trim() && !this.hasApiKey) {
-      this.error = 'Enter your API key before testing the connection.';
-      return;
+  private buildPayload(): ProviderConfigRequest | null {
+    if (this.isCustomProvider && !this.providerName.trim()) {
+      this.error = 'Enter a name for the custom provider.';
+      return null;
+    }
+
+    if (this.isCustomProvider && !this.endpointUrl.trim()) {
+      this.error = 'Enter the endpoint URL for the custom provider.';
+      return null;
+    }
+
+    if (this.apiKeyRequired
+      && !this.apiKey.trim()
+      && !this.hasApiKey) {
+      this.error = 'An API key is required for the selected provider.';
+      return null;
     }
 
     if (!this.model.trim()) {
       this.error = 'Enter a model identifier.';
-      return;
+      return null;
     }
 
-    this.testing = true;
-
     const payload: ProviderConfigRequest = {
-      provider: this.provider,
+      provider: this.isCustomProvider
+        ? this.providerName.trim()
+        : this.provider,
+      protocol: this.protocol,
       model: this.model.trim()
     };
+
+    if (this.isCustomProvider) {
+      payload.provider_name = this.providerName.trim();
+    }
+
+    if (this.endpointUrl.trim()) {
+      payload.endpoint_url = this.endpointUrl.trim();
+    }
 
     if (this.apiKey.trim()) {
       payload.api_key = this.apiKey.trim();
     }
+
+    return payload;
+  }
+
+  private providerLabel(): string {
+    return this.isCustomProvider
+      ? this.providerName || 'Custom provider'
+      : this.providers.find(item => item.value === this.provider)?.label
+        ?? this.provider;
+  }
+
+  testConnection(): void {
+    this.error = '';
+    this.success = '';
+    this.connectionMessage = '';
+
+    const payload = this.buildPayload();
+    if (!payload) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.testing = true;
 
     this.http.post<ConnectionTestResponse>(
       `${this.baseUrl}/test`,
@@ -212,40 +361,23 @@ export class ApiConfiguration implements OnInit {
       )
       .subscribe({
         next: response => {
-          console.log('[API Config] Connection test completed');
-
-          this.connectionMessage = response.message;
+          this.connectionMessage = `${response.message} ${this.providerLabel()} is ready for ${response.model}.`;
           this.cdr.detectChanges();
         },
         error: err => {
-          console.error('[API Config] Connection test failed:', err);
-
           this.error = err?.error?.detail
             ?? 'Connection test failed. Check your provider settings.';
-
           this.cdr.detectChanges();
         }
       });
   }
 
   saveConfiguration(): void {
-    console.log('[API Config] Save button clicked');
-
     this.error = '';
     this.success = '';
 
-    if (this.requiresApiKey && !this.apiKey.trim() && !this.hasApiKey) {
-      console.warn('[API Config] Save blocked: API key missing');
-
-      this.error = 'An API key is required for the selected provider.';
-      this.cdr.detectChanges();
-      return;
-    }
-
-    if (!this.model.trim()) {
-      console.warn('[API Config] Save blocked: model missing');
-
-      this.error = 'Enter a model identifier.';
+    const payload = this.buildPayload();
+    if (!payload) {
       this.cdr.detectChanges();
       return;
     }
@@ -253,50 +385,22 @@ export class ApiConfiguration implements OnInit {
     this.saving = true;
     this.cdr.detectChanges();
 
-    const payload: ProviderConfigRequest = {
-      provider: this.provider,
-      model: this.model.trim()
-    };
-
-    if (this.apiKey.trim()) {
-      payload.api_key = this.apiKey.trim();
-    }
-
-    console.log('[API Config] Sending save request', {
-      provider: payload.provider,
-      model: payload.model,
-      hasApiKey: Boolean(payload.api_key)
-    });
-
     this.http.put<ProviderConfig>(this.baseUrl, payload)
       .pipe(
         finalize(() => {
           this.saving = false;
           this.cdr.detectChanges();
-
-          console.log('[API Config] Save request finalized');
         })
       )
       .subscribe({
         next: config => {
-          console.log('[API Config] Save successful');
-
-          this.provider = config.provider;
-          this.model = config.model;
-          this.hasApiKey = config.has_api_key;
-          this.maskedApiKey = config.masked_api_key;
-          this.apiKey = '';
-
-          this.success = 'Your AI provider configuration has been saved.';
-
+          this.applyConfiguration(config);
+          this.success = 'Your AI provider configuration has been saved for this user.';
           this.cdr.detectChanges();
         },
         error: err => {
-          console.error('[API Config] Save failed:', err);
-
           this.error = err?.error?.detail
             ?? 'Unable to save your configuration.';
-
           this.cdr.detectChanges();
         }
       });

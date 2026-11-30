@@ -81,12 +81,17 @@
           <span class="eyebrow">TRACE HISTORY</span>
           <h2>Recent agent runs</h2>
         </div>
-        <span class="count-pill">{{ recentRuns.length }}</span>
+        <div class="history-actions">
+          <button class="history-refresh" type="button" (click)="loadRecentRuns()" [disabled]="historyLoading">
+            {{ historyLoading ? 'Refreshing…' : 'Refresh history' }}
+          </button>
+          <span class="count-pill">{{ recentRuns.length }}</span>
+        </div>
       </div>
 
       <button class="run-row" *ngFor="let item of recentRuns; trackBy: trackRun" type="button" (click)="openRun(item.run_id)" [class.selected]="run?.run_id === item.run_id">
         <span class="run-dot" [class]="statusClass(item.status)"></span>
-        <span class="run-copy"><strong>{{ item.goal }}</strong><small>{{ item.created_at | date:'dd MMM, HH:mm' }}</small></span>
+        <span class="run-copy"><strong>{{ item.goal }}</strong><small>Created {{ item.created_at | date:'dd MMM, HH:mm' }} · Updated {{ item.updated_at | date:'dd MMM, HH:mm' }}</small></span>
         <span class="status-badge" [class]="statusClass(item.status)">{{ item.status.replaceAll('_', ' ') }}</span>
       </button>
 
@@ -117,7 +122,10 @@
         <ng-container *ngIf="!detailLoading && run as activeRun">
           <div class="trace-status-row">
             <span class="status-badge large" [class]="statusClass(activeRun.status)">{{ activeRun.status.replaceAll('_', ' ') }}</span>
-            <span class="trace-updated">Updated {{ activeRun.updated_at | date:'dd MMM yyyy, HH:mm:ss' }}</span>
+            <div class="trace-status-meta">
+              <span class="trace-persistence"><i></i> Persisted trace</span>
+              <span class="trace-updated">Created {{ activeRun.created_at | date:'dd MMM yyyy, HH:mm' }} · Updated {{ activeRun.updated_at | date:'dd MMM yyyy, HH:mm:ss' }}</span>
+            </div>
           </div>
 
           <div class="trace-context" *ngIf="activeRun.decision_context as context">
@@ -127,7 +135,9 @@
             <p *ngIf="context.correlation_evidence_count !== undefined"><strong>Correlation evidence:</strong> {{ context.correlation_evidence_count }} attribute(s) persisted with the assessment.</p>
           </div>
 
-          <section class="decision-case-panel" *ngIf="activeRun.decision_case as decisionCase">
+          <section class="decision-case-panel" *ngIf="activeRun.decision_case as decisionCase"
+                   [class.decision-case-panel--blocked]="decisionCase.status === 'BLOCKED' || decisionCase.status === 'UNLINKED'"
+                   [class.decision-case-panel--review]="decisionCase.status === 'REVIEW_REQUIRED'">
             <div class="decision-case-heading">
               <div>
                 <span class="eyebrow">COMBINED DECISION CASE</span>
@@ -141,6 +151,18 @@
               <div><span>Documents scanned</span><strong>{{ decisionCase.indexed_documents_scanned }}</strong></div>
               <div><span>Supplier documents</span><strong>{{ decisionCase.supplier_documents_identified }}</strong></div>
               <div><span>Suppliers evaluated</span><strong>{{ decisionCase.suppliers_evaluated }}</strong></div>
+            </div>
+            <div class="decision-source-grid" aria-label="Decision case source linkage">
+              <article class="decision-source-card" *ngFor="let source of decisionCaseSources(decisionCase)"
+                       [class.decision-source-card--linked]="source.linked"
+                       [class.decision-source-card--missing]="!source.linked">
+                <div class="decision-source-card__topline">
+                  <span class="source-link-dot" [class.linked]="source.linked"></span>
+                  <span class="source-link-status">{{ source.status }}</span>
+                </div>
+                <strong>{{ source.label }}</strong>
+                <p>{{ source.detail }}</p>
+              </article>
             </div>
             <div class="decision-case-columns" *ngIf="decisionCase.review_reasons.length || decisionCase.required_actions.length">
               <div *ngIf="decisionCase.review_reasons.length">
@@ -282,24 +304,26 @@
               <h3>Recommendations</h3>
               <ul class="recommendation-list"><li *ngFor="let recommendation of activeRun.recommendations">{{ recommendation }}</li></ul>
 
-              <div class="approval-card recorded" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && activeRun.decision_case?.status === 'BLOCKED'">
-                <span class="eyebrow">COMBINED CASE BLOCKED</span>
-                <p>Resolve the missing supplier evidence or coverage warning before this proposal can be approved.</p>
-                <div class="approval-actions" *ngIf="canDecide">
-                  <button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject proposal</button>
-                </div>
-              </div>
-
-              <div class="approval-card recorded" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide && activeRun.decision_case && activeRun.decision_case.status !== 'READY_FOR_HUMAN_REVIEW' && activeRun.decision_case.status !== 'BLOCKED'">
-                <span class="eyebrow">UPSTREAM REVIEW REQUIRED</span>
-                <p>Review the linked GDELT incident and operational assessment before approval is available.</p>
-                <div class="approval-actions"><button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject proposal</button></div>
-              </div>
-
-              <div class="approval-card" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide && (!activeRun.decision_case || activeRun.decision_case.status === 'READY_FOR_HUMAN_REVIEW')">
-                <span class="eyebrow">HUMAN REVIEW REQUIRED</span>
+              <div class="approval-card" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && canDecide"
+                   [class.approval-card--ready]="canApprove(activeRun)"
+                   [class.approval-card--blocked]="!canApprove(activeRun)">
+                <span class="eyebrow">{{ approvalHeading(activeRun) }}</span>
+                <p>{{ approvalExplanation(activeRun) }}</p>
                 <textarea [(ngModel)]="approvalComment" rows="3" placeholder="Record why this proposal is approved or rejected"></textarea>
-                <div class="approval-actions"><button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject</button><button class="primary-button" type="button" (click)="decide('APPROVE')" [disabled]="deciding">Approve proposal</button></div>
+                <div class="approval-actions">
+                  <button class="danger-button" type="button" (click)="requestDelete()" [disabled]="deleting">Remove proposal</button>
+                  <button class="secondary-button" type="button" (click)="decide('REJECT')" [disabled]="deciding">Reject proposal</button>
+                  <button class="primary-button" type="button" (click)="decide('APPROVE')" [disabled]="deciding || !canApprove(activeRun)" [attr.title]="canApprove(activeRun) ? 'Record human approval' : 'Resolve the linked evidence gates before approval'">Approve proposal</button>
+                </div>
+                <small class="approval-disabled-note" *ngIf="!canApprove(activeRun)">Approve is intentionally unavailable until the combined case is ready for human review.</small>
+                <div class="delete-confirmation" *ngIf="deletePending">
+                  <strong>Remove this trace permanently?</strong>
+                  <span>This cannot be undone from the Agentic history.</span>
+                  <div>
+                    <button class="secondary-button" type="button" (click)="cancelDelete()" [disabled]="deleting">Keep proposal</button>
+                    <button class="danger-button" type="button" (click)="removeRun()" [disabled]="deleting">{{ deleting ? 'Removing…' : 'Yes, remove trace' }}</button>
+                  </div>
+                </div>
               </div>
 
               <div class="approval-card recorded" *ngIf="activeRun.status === 'WAITING_FOR_APPROVAL' && !canDecide">
@@ -312,6 +336,23 @@
                 <strong>{{ activeRun.approval.decision }}</strong>
                 <p>{{ activeRun.approval.comment }}</p>
               </div>
+
+              <section class="trace-management-card" *ngIf="canDelete && activeRun.status !== 'WAITING_FOR_APPROVAL'">
+                <div>
+                  <span class="eyebrow">TRACE MANAGEMENT</span>
+                  <strong>Remove this proposal from history</strong>
+                  <p>Removes only the Agentic proposal trace. GDELT events, operational records, supplier documents, chunks, and vectors remain unchanged.</p>
+                </div>
+                <button class="danger-button" type="button" (click)="requestDelete()" [disabled]="deleting">{{ deleting ? 'Removing…' : 'Remove from history' }}</button>
+                <div class="delete-confirmation" *ngIf="deletePending">
+                  <strong>Remove this trace permanently?</strong>
+                  <span>This cannot be undone from the Agentic history.</span>
+                  <div>
+                    <button class="secondary-button" type="button" (click)="cancelDelete()" [disabled]="deleting">Keep proposal</button>
+                    <button class="danger-button" type="button" (click)="removeRun()" [disabled]="deleting">{{ deleting ? 'Removing…' : 'Yes, remove trace' }}</button>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
         </ng-container>

@@ -61,7 +61,10 @@ def save_provider_configuration(
         return service.save_config(
             user_id=current_user["user_id"],
             provider=request.provider,
+            provider_name=request.provider_name,
+            protocol=request.protocol,
             model=request.model,
+            endpoint_url=request.endpoint_url,
             api_key=(
                 request.api_key.get_secret_value()
                 if request.api_key
@@ -97,14 +100,16 @@ async def test_provider_connection(
         return await service.test_connection(
             user_id=current_user["user_id"],
             provider=request.provider,
+            provider_name=request.provider_name,
+            protocol=request.protocol,
             model=request.model,
+            endpoint_url=request.endpoint_url,
             api_key=(
                 request.api_key.get_secret_value()
                 if request.api_key
                 else None
             ),
         )
-
     except UnicodeEncodeError:
         logger.exception(
             "Unicode encoding failure during AI provider connection test"

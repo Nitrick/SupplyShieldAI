@@ -42,6 +42,36 @@
           <small>{{ providerDescription }}</small>
         </div>
 
+        <div class="field-group" *ngIf="isCustomProvider">
+          <label for="providerName">Provider name</label>
+          <input
+            id="providerName"
+            name="providerName"
+            type="text"
+            [(ngModel)]="providerName"
+            placeholder="e.g. Together AI, Groq, DeepSeek"
+            autocomplete="off">
+          <small>
+            This name is stored with your user profile and will be shown when
+            you return to this page.
+          </small>
+        </div>
+
+        <div class="field-group" *ngIf="isCustomProvider">
+          <label for="protocol">API protocol</label>
+          <select
+            id="protocol"
+            name="protocol"
+            [(ngModel)]="protocol">
+            <option
+              *ngFor="let item of protocols"
+              [value]="item.value">
+              {{ item.label }}
+            </option>
+          </select>
+          <small>{{ protocolDescription }}</small>
+        </div>
+
         <div class="field-group">
           <label for="model">Model identifier</label>
           <input
@@ -52,12 +82,41 @@
             placeholder="Enter model identifier"
             autocomplete="off">
           <small>
-            Specify the model supported by your selected provider.
+            Enter the exact model identifier required by your provider.
+          </small>
+        </div>
+
+        <div class="field-group" *ngIf="provider !== 'workspace'">
+          <label for="endpointUrl">
+            Endpoint URL
+            <span class="optional-label">
+              {{ isCustomProvider ? 'required' : 'optional override' }}
+            </span>
+          </label>
+          <input
+            id="endpointUrl"
+            name="endpointUrl"
+            type="url"
+            [(ngModel)]="endpointUrl"
+            [placeholder]="isCustomProvider
+              ? 'https://api.example.com/v1/chat/completions'
+              : 'Leave blank to use the provider default'"
+            autocomplete="url">
+          <small *ngIf="protocol === 'gemini_generate_content'">
+            Use a complete Gemini endpoint or include <code>{{ '{model}' }}</code>
+            in the URL when the model is part of the path.
+          </small>
+          <small *ngIf="protocol !== 'gemini_generate_content'">
+            Custom providers must expose the selected protocol at this URL.
+            Local endpoints such as Ollama are supported.
           </small>
         </div>
 
         <div class="field-group" *ngIf="requiresApiKey">
-          <label for="apiKey">Personal API key</label>
+          <label for="apiKey">
+            Personal API key
+            <span class="optional-label" *ngIf="!apiKeyRequired">optional</span>
+          </label>
 
           <input
             id="apiKey"
@@ -79,8 +138,12 @@
             Leave blank to retain it.
           </small>
 
-          <small *ngIf="!hasApiKey">
+          <small *ngIf="!hasApiKey && apiKeyRequired">
             Your key will be encrypted before being stored.
+          </small>
+
+          <small *ngIf="!hasApiKey && !apiKeyRequired">
+            Leave blank for local providers that do not require credentials.
           </small>
         </div>
 
@@ -88,7 +151,7 @@
           <strong>Workspace-managed configuration</strong>
           <p>
             Requests will use the platform's existing OpenRouter
-            credentials. No personal API key is needed.
+            credentials and model. No personal API key is needed.
           </p>
         </div>
 
@@ -152,10 +215,21 @@
       <div class="information-item">
         <span class="information-number">03</span>
         <div>
-          <strong>Centralized usage</strong>
+          <strong>Provider-neutral usage</strong>
           <p>
-            Configured credentials can be used by Research Copilot
-            and other AI-powered modules.
+            OpenRouter, Gemini, Anthropic, OpenAI, Ollama and custom
+            OpenAI-compatible endpoints can use the same saved profile.
+          </p>
+        </div>
+      </div>
+
+      <div class="information-item">
+        <span class="information-number">04</span>
+        <div>
+          <strong>Persistent user profile</strong>
+          <p>
+            The provider, model, endpoint and encrypted credential reference
+            are tied to your authenticated user, not to browser storage.
           </p>
         </div>
       </div>

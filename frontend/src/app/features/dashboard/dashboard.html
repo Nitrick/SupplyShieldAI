@@ -70,7 +70,7 @@
 
       <article class="kpi-card">
         <div class="kpi-top">
-          <span>Assessed Risks</span>
+          <span>Operational Risks</span>
           <div class="kpi-icon red" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="m12 3 9 17H3L12 3Z"/>
@@ -81,7 +81,7 @@
         <div class="kpi-value">
           {{ formatNumber(riskData()?.riskCount) }}
         </div>
-        <div class="kpi-description">Currently recorded supply-chain risks</div>
+        <div class="kpi-description">Inventory and shortage risks from the operations model</div>
       </article>
 
       <article class="kpi-card">
@@ -111,7 +111,7 @@
         <div class="kpi-value">
           {{ formatNumber(incidentData()?.total_incidents) }}
         </div>
-        <div class="kpi-description">Incidents extracted from evidence</div>
+        <div class="kpi-description">Validated incidents persisted after the GDELT evidence gates</div>
       </article>
 
     </section>
@@ -279,7 +279,7 @@
           <div class="pipeline-stage">
             <div class="stage-number">04</div>
             <div>
-              <strong>Risk assessment</strong>
+              <strong>Operational risk assessment</strong>
               <span>{{ formatNumber(riskData()?.riskCount) }} recorded risks</span>
             </div>
             @if (riskData()) {
@@ -325,8 +325,8 @@
             </svg>
           </div>
           <div class="source-info">
-            <strong>Risk Assessment</strong>
-            <span>Recorded supply-chain risks</span>
+            <strong>Operational Risk Assessment</strong>
+            <span>Inventory and shortage risks from operations</span>
           </div>
           <span class="source-state"
             [class.source-error]="!riskData()">
@@ -359,7 +359,7 @@
           </div>
           <div class="source-info">
             <strong>Incident Intelligence</strong>
-            <span>Extracted incident evidence</span>
+            <span>Validated incidents persisted from GDELT evidence</span>
           </div>
           <span class="source-state"
             [class.source-error]="!incidentData()">

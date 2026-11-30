@@ -41,7 +41,6 @@ class RecoveryService:
             "strategyCount": len(self.STRATEGIES),
             "strategies": self.STRATEGIES,
         }
-
     def simulate(self, scenario_id: str):
         if scenario_id != "SCN-004":
             raise ValueError(

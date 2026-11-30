@@ -1,5 +1,6 @@
 
 import csv
+import threading
 from pathlib import Path
 from datetime import datetime
 
@@ -11,13 +12,40 @@ from app.services.gdelt.normalization_service import (
 )
 
 
+class GdeltIngestionInProgress(RuntimeError):
+    """Raised when a second ingestion is requested while one is running."""
+
+
 class GdeltIngestionService:
+
+    BATCH_SIZE = 1_000
 
     def __init__(self, repository: GdeltRepository):
         self.repository = repository
         self.normalizer = GdeltNormalizationService()
+        self._run_lock = threading.Lock()
 
     def ingest_file(
+        self,
+        file_path: Path,
+        *,
+        dataset_date: str | None = None,
+    ):
+        if not self._run_lock.acquire(blocking=False):
+            raise GdeltIngestionInProgress(
+                "A GDELT ingestion is already running. "
+                "Wait for it to finish before starting another run."
+            )
+
+        try:
+            return self._ingest_file(
+                file_path,
+                dataset_date=dataset_date,
+            )
+        finally:
+            self._run_lock.release()
+
+    def _ingest_file(
         self,
         file_path: Path,
         *,
@@ -43,6 +71,21 @@ class GdeltIngestionService:
         duplicate_events = 0
         record_widths: set[int] = set()
         rejected_rows = []
+        pending_events = []
+
+        def flush_pending_events() -> None:
+            nonlocal inserted_events, duplicate_events
+
+            if not pending_events:
+                return
+
+            inserted, duplicates = self.repository.save_events_batch(
+                pending_events,
+                dataset_date,
+            )
+            inserted_events += inserted
+            duplicate_events += duplicates
+            pending_events.clear()
 
         with file_path.open(
             "r",
@@ -93,17 +136,12 @@ class GdeltIngestionService:
                         )
                     )
 
-                    inserted = self.repository.save_event(
-                        event=event,
-                        canonical_url=canonical_url,
-                        source_domain=source_domain,
-                        dataset_date=dataset_date
+                    pending_events.append(
+                        (event, canonical_url, source_domain)
                     )
 
-                    if inserted:
-                        inserted_events += 1
-                    else:
-                        duplicate_events += 1
+                    if len(pending_events) >= self.BATCH_SIZE:
+                        flush_pending_events()
 
                 except (ValueError, TypeError) as exc:
                     malformed_rows += 1
@@ -114,6 +152,7 @@ class GdeltIngestionService:
                             "error": str(exc)
                         })
 
+        flush_pending_events()
         summary = self.repository.get_summary()
 
         return {
