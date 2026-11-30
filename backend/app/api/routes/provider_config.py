@@ -36,7 +36,13 @@ def get_provider_configuration(
     ),
 ):
     """Return the current user's provider configuration."""
-    return service.get_config(current_user["user_id"])
+    try:
+        return service.get_config(current_user["user_id"])
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
 
 @router.put(
@@ -67,6 +73,11 @@ def save_provider_configuration(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
 
 @router.post(
@@ -93,7 +104,6 @@ async def test_provider_connection(
                 else None
             ),
         )
-
     except UnicodeEncodeError:
         logger.exception(
             "Unicode encoding failure during AI provider connection test"
@@ -106,6 +116,12 @@ async def test_provider_connection(
                 "connection test. Check backend logs."
             ),
         )
+
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
     except ValueError as exc:
         logger.exception(

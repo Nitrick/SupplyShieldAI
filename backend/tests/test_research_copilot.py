@@ -91,7 +91,9 @@ def test_research_chat_keeps_internal_and_public_evidence_distinct():
     assert result["model"] == "test-model"
     assert result["research_status"] == {
         "uploaded_data": "searched",
-        "public_research": "searched",
+        "public_research": (
+            "metadata_only: 1 articles; full article text unavailable"
+        ),
     }
     assert [source["source_type"] for source in result["sources"]] == [
         "uploaded_document",

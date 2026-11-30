@@ -16,6 +16,73 @@ export interface AgentRunRequest {
     destination_region: string;
     required_by_days: number;
   };
+  decision_context?: AgentDecisionContext;
+}
+export interface AgentDecisionContext {
+  incident_id?: string;
+  assessment_id?: string;
+  correlation_id?: string;
+  entity_type?: string;
+  entity_id?: string;
+  entity_name?: string;
+  correlation_match_type?: string;
+  correlation_strength?: string;
+  correlation_explanation?: string;
+  correlation_evidence_count?: number;
+  assessment_status?: string;
+  exposure_level?: string;
+  risk_severity?: string;
+  incident?: AgentIncidentContext | null;
+  risk_assessment?: AgentRiskAssessmentContext | null;
+}
+
+export interface AgentIncidentContext {
+  incident_id: string;
+  incident_type: string;
+  title: string;
+  description: string | null;
+  event_country: string | null;
+  event_location: string | null;
+  operational_impact: string | null;
+  evidence_status: string;
+  extraction_method: string;
+  extraction_version: string;
+  affected_entities: string[];
+  commodities: string[];
+  source_articles: Array<Record<string, unknown>>;
+  evidence: Array<Record<string, unknown>>;
+  impact_assessments: Array<Record<string, unknown>>;
+}
+
+export interface AgentRiskAssessmentContext {
+  assessment_id: string;
+  incident_id: string;
+  correlation_id: string | null;
+  entity_type: string;
+  entity_id: string;
+  incident_status: string;
+  correlation_status: string;
+  assessment_status: string;
+  exposure_level: string;
+  risk_severity: string;
+  assessment_version: string;
+  assessment_reason: string;
+  evidence: Array<Record<string, unknown>>;
+  correlation: Record<string, unknown> | null;
+}
+
+export interface AgentDecisionCase {
+  status: string;
+  summary: string;
+  source_systems: string[];
+  intelligence_linked: boolean;
+  operational_assessment_linked: boolean;
+  supplier_evidence_status: string;
+  indexed_documents_scanned: number;
+  supplier_documents_identified: number;
+  suppliers_evaluated: number;
+  review_reasons: string[];
+  required_actions: string[];
 }
 
 export interface EvidenceReference {
@@ -99,11 +166,13 @@ export interface AgentRun {
   run_id: string;
   goal: string;
   scenario: AgentRunRequest['scenario'];
+  decision_context?: AgentDecisionContext | null;
   status: AgentRunStatus;
   created_at: string;
   updated_at: string;
   steps: AgentStep[];
   recovery_evaluation: RecoveryEvaluationResponse | null;
+  decision_case: AgentDecisionCase | null;
   recommendations: string[];
   approval_required: boolean;
   approval: AgentApproval | null;

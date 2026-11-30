@@ -1,6 +1,7 @@
 
 import json
 import sqlite3
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,22 @@ class GdeltRepository:
                     FOREIGN KEY (article_id)
                         REFERENCES gdelt_source_articles(article_id)
                 );
+
+                CREATE TABLE IF NOT EXISTS gdelt_ingestion_runs (
+                    run_id TEXT PRIMARY KEY,
+                    source_type TEXT NOT NULL,
+                    source_url TEXT,
+                    export_timestamp TEXT,
+                    dataset_date TEXT,
+                    status TEXT NOT NULL,
+                    fetched_at TEXT NOT NULL,
+                    result_json TEXT NOT NULL,
+                    error_message TEXT
+                );
+
+                CREATE INDEX IF NOT EXISTS
+                    idx_gdelt_ingestion_runs_fetched
+                    ON gdelt_ingestion_runs(fetched_at DESC);
 
                 CREATE INDEX IF NOT EXISTS
                     idx_gdelt_events_date
@@ -223,6 +240,76 @@ class GdeltRepository:
                     dict(row) for row in code_counts
                 ]
             }
+
+    def save_ingestion_run(
+        self,
+        result: dict[str, Any],
+        *,
+        status: str,
+        error_message: str | None = None,
+    ) -> str:
+        """Persist source provenance and the bounded ingestion result."""
+        run_id = str(result.get("run_id") or uuid.uuid4())
+        payload = {key: value for key, value in result.items() if key != "run_id"}
+
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO gdelt_ingestion_runs (
+                    run_id,
+                    source_type,
+                    source_url,
+                    export_timestamp,
+                    dataset_date,
+                    status,
+                    fetched_at,
+                    result_json,
+                    error_message
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    str(result.get("source_type") or "UNKNOWN"),
+                    result.get("source_url"),
+                    result.get("export_timestamp"),
+                    result.get("dataset_date"),
+                    status,
+                    str(result.get("fetched_at") or ""),
+                    json.dumps(payload, ensure_ascii=False),
+                    error_message,
+                ),
+            )
+
+        return run_id
+
+    def get_ingestion_runs(self, limit: int = 20) -> list[dict[str, Any]]:
+        limit = max(1, min(int(limit), 100))
+
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT run_id, source_type, source_url, export_timestamp,
+                       dataset_date, status, fetched_at, result_json,
+                       error_message
+                FROM gdelt_ingestion_runs
+                ORDER BY fetched_at DESC, run_id DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+
+        results = []
+        for row in rows:
+            item = dict(row)
+            payload = json.loads(item.pop("result_json") or "{}")
+            item.update(payload)
+            results.append(item)
+        return results
+
+    def get_latest_ingestion_run(self) -> dict[str, Any] | None:
+        runs = self.get_ingestion_runs(limit=1)
+        return runs[0] if runs else None
 
     def get_events(
         self,

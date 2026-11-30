@@ -479,7 +479,13 @@ class ResearchCopilotService:
                 )
 
                 response.raise_for_status()
-                payload = response.json()
+                try:
+                    payload = response.json()
+                except (TypeError, ValueError) as exc:
+                    raise RuntimeError(
+                        f"{provider.capitalize()} returned an invalid response. "
+                        "Try again or check the selected model."
+                    ) from exc
 
         except httpx.HTTPStatusError as exc:
             raise RuntimeError(
@@ -495,19 +501,45 @@ class ResearchCopilotService:
                 "Check your network connection and try again."
             ) from exc
 
+        if not isinstance(payload, dict):
+            raise RuntimeError(
+                f"{provider.capitalize()} returned an invalid response. "
+                "Try again or check the selected model."
+            )
+
         if provider == "anthropic":
             content_blocks = payload.get("content", [])
+
+            if not isinstance(content_blocks, list):
+                raise RuntimeError(
+                    f"{provider.capitalize()} returned an invalid response. "
+                    "Try again or check the selected model."
+                )
 
             answer = "\n".join(
                 block.get("text", "")
                 for block in content_blocks
-                if block.get("type") == "text"
+                if isinstance(block, dict)
+                and block.get("type") == "text"
             )
         else:
+            choices = payload.get("choices", [])
+            if not isinstance(choices, list) or not choices:
+                raise RuntimeError(
+                    f"{provider.capitalize()} returned an invalid response. "
+                    "Try again or check the selected model."
+                )
+
+            first_choice = choices[0]
+            message = (
+                first_choice.get("message")
+                if isinstance(first_choice, dict)
+                else None
+            )
             answer = (
-                payload.get("choices", [{}])[0]
-                .get("message", {})
-                .get("content", "")
+                message.get("content")
+                if isinstance(message, dict)
+                else None
             )
 
         if not answer or not isinstance(answer, str):
@@ -674,10 +706,8 @@ EVIDENCE AVAILABLE TO YOU
                         f"Content:\n{source['excerpt']}"
                     )
 
-            except Exception as exc:
-                statuses["uploaded_data"] = (
-                    f"unavailable: {str(exc)[:240]}"
-                )
+            except Exception:
+                statuses["uploaded_data"] = "unavailable"
 
         # ---------------------------------------------
         # Public research retrieval
@@ -742,21 +772,14 @@ EVIDENCE AVAILABLE TO YOU
                             "verified article content."
                         )
 
-            except httpx.HTTPStatusError as exc:
-                statuses["public_research"] = (
-                    f"unavailable: GDELT HTTP "
-                    f"{exc.response.status_code} after retries"
-                )
+            except httpx.HTTPStatusError:
+                statuses["public_research"] = "unavailable"
 
             except httpx.RequestError:
-                statuses["public_research"] = (
-                    "unavailable: Could not connect to GDELT"
-                )
+                statuses["public_research"] = "unavailable"
 
-            except Exception as exc:
-                statuses["public_research"] = (
-                    f"unavailable: {str(exc)[:240]}"
-                )
+            except Exception:
+                statuses["public_research"] = "unavailable"
 
         # ---------------------------------------------
         # Assemble evidence
