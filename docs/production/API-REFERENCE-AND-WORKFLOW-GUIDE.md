@@ -43,6 +43,11 @@ Set-Location D:\SupplyShieldAI
 .\run_local_api.ps1
 ```
 
+The script starts a stable single API process by default. Use
+`.\run_local_api.ps1 -Reload` only when file-watch reload is needed; on some
+Windows/Python combinations the Uvicorn reloader child process cannot spawn,
+while the normal API process remains reliable.
+
 Keep the generated `.env` file for later restarts; it is local-only and
 gitignored. Do not paste the key into screenshots, tickets, or chat. Replacing
 the key invalidates previously issued tokens. For a manual Uvicorn launch,

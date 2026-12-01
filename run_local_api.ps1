@@ -1,5 +1,6 @@
 param(
-    [switch]$InitializeOnly
+    [switch]$InitializeOnly,
+    [switch]$Reload
 )
 
 $ErrorActionPreference = "Stop"
@@ -110,5 +111,16 @@ if ($InitializeOnly) {
 Set-Location $projectRoot
 Write-Host "Starting SupplyShield API on http://127.0.0.1:8001"
 Write-Host "JWT and provider-encryption keys loaded from the ignored project-local .env file."
-& $python -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
+$uvicornArguments = @(
+    "-m", "uvicorn", "app.main:app",
+    "--host", "127.0.0.1",
+    "--port", "8001"
+)
+
+if ($Reload) {
+    $uvicornArguments += "--reload"
+    Write-Host "Reload mode enabled. If the Windows reloader cannot spawn, restart without -Reload."
+}
+
+& $python @uvicornArguments
 exit $LASTEXITCODE

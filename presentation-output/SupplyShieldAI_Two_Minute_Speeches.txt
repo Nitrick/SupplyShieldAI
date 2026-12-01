@@ -1,0 +1,69 @@
+SUPPLYSHIELDAI
+Five-person presentation script
+
+Use this as a separate speaking guide. The text is not included in the PowerPoint. Each section is written for approximately two minutes at a clear presentation pace. The slide references show where the speaker should advance the deck.
+
+
+1. ADITYA SHRIVASTAVA
+Role: Solution Architect and Platform Engineering Lead
+Suggested slides: 1 to 5
+
+Good morning everyone. Our project is SupplyShieldAI, a governed supply-chain decision platform. The problem we are addressing is not only that supply chains face disruptions. The deeper problem is that the evidence needed to respond is scattered across external signals, supplier documents and operational records. When those sources are reviewed separately, a team can identify a possible issue but still struggle to prove its impact, compare recovery options or explain the final decision.
+
+SupplyShieldAI is designed to create one traceable path from a signal to a human-reviewed recovery decision. The platform starts with external intelligence, validates the content, connects it with operational exposure, retrieves supplier-policy evidence and evaluates a recovery scenario against explicit business constraints. The final recommendation is prepared for a person to approve or reject. The system does not silently execute purchasing, dispatch or supplier-facing actions.
+
+From a platform perspective, the demo uses Angular for the operator experience and FastAPI for the application services. SQLite stores the application and document lifecycle data, while ChromaDB supports vector retrieval. The important design choice is the separation of responsibilities. Retrieval finds evidence, deterministic rules test feasibility, and AI assistance can help synthesize research without replacing the business decision boundary.
+
+This foundation gives us a controlled base for the next stages. We can now expand the domain model, connect more live data and add business workflows without losing traceability. I will hand over to Manish to explain how the intelligence and evidence stages work together.
+
+
+2. MANISH RANJAN
+Role: Research Copilot and Product Experience Lead
+Suggested slides: 6, 7, 8 and 11
+
+My focus is the research experience and the way users understand evidence. The first product stage is Global Intelligence. It captures external GDELT events and articles, then applies relevance and content-quality checks. A relevant article is not automatically a supply-chain incident. It is an investigation signal. The content must be usable, understandable and strong enough to move into later stages.
+
+That distinction is important because it prevents the application from turning every public event into an operational risk. Content Quality checks whether the fetched article has enough usable text and context. Only after the content passes the appropriate gates can the system attempt incident extraction. If the extracted incident is not confirmed or cannot be linked to an operational entity, the workflow deliberately stops instead of inventing an impact.
+
+The second evidence path starts with Knowledge and Documents. A supplier document is uploaded, chunked and indexed. The source register keeps the document record, extraction status and index status. Supplier Intelligence then provides a readiness view so a user can see which sources are actually available for deterministic recovery evaluation. Retrieval results retain document and chunk references, which makes the evidence inspectable rather than just a similarity score.
+
+Research Copilot is the user-facing layer for investigation. It can search uploaded evidence and public research within a selected scope. Its purpose is to accelerate investigation while showing where an answer came from and where evidence is missing. It supports the decision process, but it does not replace the evidence gates or human accountability. I will hand over to Parv for quality, evaluation and the verified results.
+
+
+3. PARV PANDEY
+Role: AI Evaluation and Quality Assurance Lead
+Suggested slides: 2, 6 and 12
+
+My responsibility is to make sure that the workflow is testable and that the output is not presented with more confidence than the evidence supports. In this project, quality is a sequence of checks. We test the integrity of article content, the quality of context, the eligibility of incidents, the consistency of operational links and the evidence available for a decision.
+
+The current demo regression gives us a clear baseline. Five hundred and thirty-seven backend tests passed, four frontend tests passed, and the production build passed. We also recorded two non-blocking warnings. These figures are not a claim of production scale. They show that the core paths can be exercised and that the system can expose its current boundaries.
+
+The live external snapshot is also interpreted carefully. It produced two incident candidates, but zero confirmed incidents. That is a meaningful result. It shows that the application is not treating screening output as a confirmed business risk. An unconfirmed or unlinked incident should remain visible for review, but it should not automatically create a risk assessment or a recovery proposal.
+
+The same principle applies to supplier evidence. If a policy document is incomplete, an index is inconsistent or the operational facts are stale, the result remains reviewable and the limitation is visible. This gives the user a reason to investigate instead of receiving a misleading yes or no. The test evidence therefore supports both reliability and restraint. Shikhar will now show how validated information becomes an operational recovery decision.
+
+
+4. SHIKHAR GUPTA
+Role: Data Engineering and Agentic Workflow Lead
+Suggested slides: 8, 9, 10 and 11
+
+My focus is the data and workflow layer that connects the screens. The Executive Dashboard gives the user a control-tower view of the current state. Operational Supply Chain provides the underlying supplier, inventory, shipment and freshness information. These records are necessary because a public event only becomes useful when the platform can identify what may be affected in the organisation’s operating model.
+
+Risk Management is the bridge between intelligence and operations. It correlates a validated incident with operational records and stores the supporting evidence. If there is no confirmed incident or no usable operational link, the page correctly shows that there is no assessment to make. This is not a missing result. It is a controlled stop that tells the user what evidence or linkage must be improved.
+
+Recovery Planning then evaluates a scenario such as a material, quantity, destination and required delivery window. The evaluator checks explicit constraints from indexed supplier documents and the operational model. It can identify whether a supplier is suitable, conditional or blocked because of lead time, availability, minimum order quantity, location or missing evidence.
+
+The Agentic Control Centre brings the relevant sources together. It prepares a traceable proposal using intelligence, operations and supplier evidence, then pauses at the human decision gate. The reviewer can approve, reject or remove a proposal, and the run history records what happened. The word agentic describes the controlled orchestration of evidence and workflow. It does not mean that the system is allowed to act on behalf of the business without approval. Arnav will close with the business value and next phase.
+
+
+5. ARNAV CHAKRAVORTY
+Role: Business Strategy and Solution Validation Lead
+Suggested slides: 2, 12 and 13
+
+From a business perspective, SupplyShieldAI is intended to reduce the time and uncertainty involved in responding to supply-chain disruption. A user should not have to search five systems, trust an unexplained score and then reconstruct the reasoning manually. The value of this platform is a connected decision record. It shows the signal, the content quality, the affected operation, the supplier evidence, the recovery constraints and the human decision in one workflow.
+
+The demo is deliberately honest about what it proves today. It demonstrates connected evidence ingestion, document indexing, operational visibility, deterministic recovery evaluation, research assistance and a human approval boundary. It also shows when no confirmed incident exists or when the available evidence is not enough. That makes the product more useful for a business user because the system explains why it is asking for review instead of hiding uncertainty behind a confident answer.
+
+The next roadmap is focused on business readiness. First, we should freeze the domain model and state machines, strengthen tenant and user isolation, and validate data freshness and evidence lineage. Next, we can connect supplier, inventory, shipment and proposal workflows and add scenario comparison for recovery trade-offs. Only after those foundations are validated should we expand into controlled integrations, live alerts, mobile workflows and governed multi-agent assistance.
+
+Our long-term direction is a supply-chain operating platform that helps companies detect exposure, compare responses and act with evidence. The key guardrail remains constant: decisions that affect suppliers or operations require explicit business rules and human approval. Thank you.
